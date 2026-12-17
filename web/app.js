@@ -226,6 +226,22 @@ $("subscribe").onclick = async () => {
 };
 
 // ---------- model card ----------
+function drawBacktest(bt) {
+  const f2 = (v) => v.toFixed(2);
+  Charts.columns($("backtest-chart"), {
+    title: "Every winter, predicted by a model that never saw it (dense fog)",
+    valueName: "PR-AUC",
+    refName: "Chance level",
+    items: bt.winters.map((w) => ({
+      label: w.label, value: w.dense.pr_auc, ref: w.dense.base_rate,
+      tip: `${w.label}: PR-AUC ${f2(w.dense.pr_auc)}, chance ${f2(w.dense.base_rate)} · recall ${pct(w.dense.recall)}, precision ${pct(w.dense.precision)}`,
+    })),
+    tableText: "Show as a table",
+    head: ["Winter", "Airports", "PR-AUC", "Chance", "Recall", "Precision"],
+    rows: bt.winters.map((w) => [w.label, w.stations, f2(w.dense.pr_auc), f2(w.dense.base_rate), pct(w.dense.recall), pct(w.dense.precision)]),
+  });
+}
+
 async function loadMetrics() {
   try {
     const m = await api("/model");
@@ -239,6 +255,7 @@ async function loadMetrics() {
       card("PR-AUC (any fog)", fg.pr_auc.toFixed(2), `chance level: ${fg.base_rate.toFixed(2)}`) +
       `<p class="hint">Tested on winters ${data.seasons[1] - 2}–${data.seasons[1]} the model never saw · ${data.stations.length} airports · ` +
       `${(data.rows_train + data.rows_val + data.rows_test).toLocaleString("en-IN")} labelled hours · top signals: ${dn.top_features.slice(0, 4).join(", ")}</p>`;
+    if (m.backtest) drawBacktest(m.backtest);
   } catch (_) {
     /* model card is optional */
   }

@@ -59,6 +59,15 @@ def _cache():
     return DynamoCache() if TABLE_NAME else None
 
 
+def _backtest():
+    """Leave-one-winter-out results from ml/backtest.py, or None if not built."""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "model", "backtest.json")) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return None
+
+
 def _resp(status, body):
     return {
         "statusCode": status,
@@ -108,7 +117,7 @@ def api_handler(event, context=None):
             return _resp(200, {k: {"name": v["name"], "waypoints": v["waypoints"]} for k, v in ROUTES.items()})
         if path == "/model" and method == "GET":
             m = service.get_model()
-            return _resp(200, {"features": m.features, "metrics": m.metrics, "trained_at": m.trained_at})
+            return _resp(200, {"features": m.features, "metrics": m.metrics, "trained_at": m.trained_at, "backtest": _backtest()})
         if path == "/forecast" and method == "POST":
             result = service.route_forecast(
                 _waypoints(body),

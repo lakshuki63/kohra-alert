@@ -86,3 +86,28 @@ button:disabled { opacity: .6; cursor: wait; }
 footer { padding: 18px 28px 30px; color: var(--muted); font-size: 12px; }
 footer a { color: var(--accent); }
 .leaflet-popup-content { font-size: 13px; }
+
+/* charts: --s1..3 validated for colour-vision deficiency on --panel */
+:root { --s1: #3987e5; --s2: #d95926; --s3: #00a888; }
+.chart { margin-top: 22px; }
+.chart h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.key.line { height: 2px; width: 14px; vertical-align: middle; }
+.key.s1 { background: var(--s1); } .key.s2 { background: var(--s2); } .key.s3 { background: var(--s3); } .key.ideal { background: var(--muted); }
+.chart-box { position: relative; }
+.chart-box svg { display: block; width: 100%; height: auto; }
+.chart .f1 { fill: var(--s1); } .chart .f2 { fill: var(--s2); } .chart .f3 { fill: var(--s3); }
+.chart .l1 { fill: none; stroke: var(--s1); stroke-width: 2; }
+.chart .d1 { fill: var(--s1); stroke: var(--panel); stroke-width: 2; }
+.chart .ref { stroke: var(--s2); stroke-width: 2; }
+.chart .grid { stroke: var(--line); } .chart .base { stroke: var(--muted); }
+.chart .diag { stroke: var(--muted); stroke-dasharray: 4 4; }
+.chart .lab { fill: var(--muted); font-size: 11px; } .chart .mid { text-anchor: middle; } .chart .end { text-anchor: end; }
+.chart .hit { fill: transparent; outline: none; } .chart .hit:hover, .chart .hit:focus-visible { fill: rgba(255, 255, 255, .06); }
+.chart-tip { position: absolute; top: 0; max-width: 260px; padding: 6px 10px; border-radius: 8px; background: #0b1320; border: 1px solid var(--line); font-size: 12px; pointer-events: none; }
+.chart-table { margin-top: 4px; font-size: 12px; color: var(--muted); }
+.chart-table summary { cursor: pointer; padding: 6px 0; }
+.table-wrap { overflow-x: auto; }
+.chart-table table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.chart-table th, .chart-table td { text-align: left; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
