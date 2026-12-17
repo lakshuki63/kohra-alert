@@ -7,7 +7,7 @@ SageMaker XGBoost 1.7 container):
 
 Time-based split (no leakage between seasons):
     train  winters 2010-11 .. 2023-24
-    val    winter  2024-25  (early stopping, alert threshold)
+    val    winter  2024-25  (early stopping, calibration, alert threshold)
     test   winter  2025-26  (reported metrics)
 
 ml/backtest.py repeats this for every winter.
@@ -29,6 +29,7 @@ for p in (os.path.join(HERE, "..", "src"), HERE):
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import xgboost as xgb  # noqa: E402
+from sklearn.isotonic import IsotonicRegression  # noqa: E402
 from sklearn.metrics import average_precision_score, brier_score_loss, precision_recall_fscore_support, roc_auc_score  # noqa: E402
 
 from kohra.features import FEATURE_NAMES  # noqa: E402
@@ -138,17 +139,37 @@ def dmatrix(df, target=None):
 
 
 def fit_target(tr, va, target, params=None, rounds=MAX_ROUNDS, verbose=False):
-    """Train on `tr`; `va` alone decides the number of trees and the alert threshold."""
+    """Train on `tr`; `va` alone decides the number of trees, calibration and alert threshold."""
     booster = xgb.train(params or params_for(target), dmatrix(tr, target), rounds, evals=[(dmatrix(va, target), "val")],
                         early_stopping_rounds=150, verbose_eval=verbose)
     n = booster.best_iteration + 1
     fit = {"booster": booster[:n], "trees": n}
+    raw = predict_raw(fit, va)
+    # Bounded away from 0 and 1: one winter can't justify "never" or "certain".
+    iso = IsotonicRegression(y_min=0.001, y_max=0.99, out_of_bounds="clip").fit(raw, labels(va, target))
+    fit["calibration"] = {"x": iso.X_thresholds_.tolist(), "y": iso.y_thresholds_.tolist()}
     fit["threshold"] = best_threshold(labels(va, target), predict(fit, va))
     return fit
 
 
+def predict_raw(fit, df):
+    """Uncalibrated model score."""
+    return fit["booster"].predict(dmatrix(df)).astype(np.float64)
+
+
 def predict(fit, df):
-    return fit["booster"].predict(dmatrix(df))
+    """Calibrated probability."""
+    return np.interp(predict_raw(fit, df), fit["calibration"]["x"], fit["calibration"]["y"])
+
+
+def reliability(y, p, bins=10, min_count=30):
+    """Per forecast band: mean forecast, how often it happened, and how many hours."""
+    which = np.minimum((p * bins).astype(int), bins - 1)
+    y = np.asarray(y)
+    return [
+        {"p": round(float(p[m].mean()), 4), "obs": round(float(y[m].mean()), 4), "n": int(m.sum())}
+        for m in (which == b for b in range(bins)) if m.sum() >= min_count
+    ]
 
 
 def main():
@@ -190,7 +211,9 @@ def main():
         m["threshold"] = round(thr, 2)
         m["trees"] = fit["trees"]
         m["tuned"] = params_for(name) != PARAMS
-        m["val_pr_auc"] = round(float(average_precision_score(labels(va, name), predict(fit, va))), 4)
+        m["brier_uncalibrated"] = round(float(brier_score_loss(yte, predict_raw(fit, te))), 4)
+        m["reliability"] = reliability(yte, pte)
+        m["val_pr_auc"] = round(float(average_precision_score(labels(va, name), predict_raw(fit, va))), 4)
         m["baseline_rule"] = rule_scores(te, yte)
         m["per_station_pr_auc"] = {
             st: round(float(average_precision_score(yte[mask], pte[mask.to_numpy()])), 4)
@@ -202,7 +225,7 @@ def main():
         m["top_features"] = [k for k, _ in sorted(gain.items(), key=lambda kv: -kv[1])[:8]]
 
         trees, base_margin = export_booster(booster, FEATURE_NAMES, te[FEATURE_NAMES])
-        out["models"][name] = {"base_margin": base_margin, "threshold": thr, "trees": trees}
+        out["models"][name] = {"base_margin": base_margin, "threshold": thr, "trees": trees, "calibration": fit["calibration"]}
 
         # parity: the Lambda evaluator must match what was evaluated above
         tm = TreeModel(out["models"][name])

@@ -61,11 +61,16 @@ def departure_options(prob_grid, points, start_index: int, horizon: int, speed_k
     return options
 
 
-def risk_level(p: float) -> str:
-    if p >= 0.6:
+def risk_level(p: float, threshold: float) -> str:
+    """Bands follow the alert threshold, so "high" always means "we'd warn you".
+
+    Dense fog is rare and the probabilities are calibrated, so even a clearly
+    dangerous hour is often 50%, not 90%. web/app.js uses the same multiples.
+    """
+    if p >= 2 * threshold:
         return "severe"
-    if p >= 0.35:
+    if p >= threshold:
         return "high"
-    if p >= 0.15:
+    if p >= 0.4 * threshold:
         return "moderate"
     return "low"

@@ -130,16 +130,54 @@
     }
   },
   "dense": {
-    "pr_auc": 0.4742,
-    "roc_auc": 0.9527,
-    "brier": 0.0375,
-    "precision": 0.3993,
+    "pr_auc": 0.4631,
+    "roc_auc": 0.9521,
+    "brier": 0.036,
+    "precision": 0.3962,
     "recall": 0.8081,
-    "f1": 0.5345,
+    "f1": 0.5317,
     "base_rate": 0.0559,
-    "threshold": 0.3,
+    "threshold": 0.24,
     "trees": 116,
     "tuned": false,
+    "brier_uncalibrated": 0.0375,
+    "reliability": [
+      {
+        "p": 0.0167,
+        "obs": 0.0048,
+        "n": 16788
+      },
+      {
+        "p": 0.1594,
+        "obs": 0.1027,
+        "n": 1237
+      },
+      {
+        "p": 0.2583,
+        "obs": 0.2182,
+        "n": 472
+      },
+      {
+        "p": 0.3354,
+        "obs": 0.3347,
+        "n": 965
+      },
+      {
+        "p": 0.4746,
+        "obs": 0.488,
+        "n": 166
+      },
+      {
+        "p": 0.5326,
+        "obs": 0.5354,
+        "n": 594
+      },
+      {
+        "p": 0.6538,
+        "obs": 0.5798,
+        "n": 188
+      }
+    ],
     "val_pr_auc": 0.3927,
     "baseline_rule": {
       "precision": 0.3632,
@@ -147,16 +185,16 @@
       "f1": 0.4536
     },
     "per_station_pr_auc": {
-      "VEBN": 0.3693,
-      "VEGY": 0.567,
-      "VEKI": 0.5934,
-      "VEPT": 0.1381,
-      "VIAR": 0.6307,
-      "VIDP": 0.3561,
-      "VIJP": 0.352,
-      "VILD": 0.3034,
-      "VILK": 0.4424,
-      "VIPT": 0.4881
+      "VEBN": 0.3569,
+      "VEGY": 0.5544,
+      "VEKI": 0.5762,
+      "VEPT": 0.1296,
+      "VIAR": 0.632,
+      "VIDP": 0.3254,
+      "VIJP": 0.346,
+      "VILD": 0.2798,
+      "VILK": 0.4265,
+      "VIPT": 0.4821
     },
     "top_features": [
       "dew_depression_min_6h",
@@ -168,19 +206,72 @@
       "rh",
       "radiation_sum_6h"
     ],
-    "export_max_abs_diff": 2.2077455358315845e-07
+    "export_max_abs_diff": 9.532675703430304e-06
   },
   "fog": {
-    "pr_auc": 0.7563,
-    "roc_auc": 0.9202,
-    "brier": 0.0968,
-    "precision": 0.6074,
-    "recall": 0.8232,
-    "f1": 0.699,
+    "pr_auc": 0.7468,
+    "roc_auc": 0.9198,
+    "brier": 0.0942,
+    "precision": 0.5981,
+    "recall": 0.8323,
+    "f1": 0.696,
     "base_rate": 0.2206,
-    "threshold": 0.4,
+    "threshold": 0.32,
     "trees": 193,
     "tuned": true,
+    "brier_uncalibrated": 0.0968,
+    "reliability": [
+      {
+        "p": 0.0332,
+        "obs": 0.0099,
+        "n": 9390
+      },
+      {
+        "p": 0.1563,
+        "obs": 0.0929,
+        "n": 2939
+      },
+      {
+        "p": 0.2694,
+        "obs": 0.1974,
+        "n": 1312
+      },
+      {
+        "p": 0.3276,
+        "obs": 0.2667,
+        "n": 1065
+      },
+      {
+        "p": 0.4528,
+        "obs": 0.3604,
+        "n": 1340
+      },
+      {
+        "p": 0.5406,
+        "obs": 0.5169,
+        "n": 708
+      },
+      {
+        "p": 0.6445,
+        "obs": 0.6175,
+        "n": 1187
+      },
+      {
+        "p": 0.7361,
+        "obs": 0.687,
+        "n": 690
+      },
+      {
+        "p": 0.8307,
+        "obs": 0.8337,
+        "n": 824
+      },
+      {
+        "p": 0.928,
+        "obs": 0.8901,
+        "n": 955
+      }
+    ],
     "val_pr_auc": 0.7057,
     "baseline_rule": {
       "precision": 0.7543,
@@ -188,16 +279,16 @@
       "f1": 0.4473
     },
     "per_station_pr_auc": {
-      "VEBN": 0.8425,
-      "VEGY": 0.7572,
-      "VEKI": 0.9718,
-      "VEPT": 0.572,
-      "VIAR": 0.8658,
-      "VIDP": 0.722,
-      "VIJP": 0.6963,
-      "VILD": 0.7393,
-      "VILK": 0.7379,
-      "VIPT": 0.698
+      "VEBN": 0.8355,
+      "VEGY": 0.7481,
+      "VEKI": 0.9675,
+      "VEPT": 0.5638,
+      "VIAR": 0.8596,
+      "VIDP": 0.7093,
+      "VIJP": 0.6803,
+      "VILD": 0.7248,
+      "VILK": 0.726,
+      "VIPT": 0.6841
     },
     "top_features": [
       "dew_depression_min_6h",
@@ -209,6 +300,6 @@
       "precip_sum_12h",
       "hour_cos"
     ],
-    "export_max_abs_diff": 2.4551532243344276e-07
+    "export_max_abs_diff": 2.5039611090099667e-05
   }
 }

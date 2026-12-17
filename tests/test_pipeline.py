@@ -91,3 +91,9 @@ def test_route_forecast_end_to_end(trained_model, monkeypatch):
     assert r["best"]["risk"] <= min(d["risk"] for d in r["departures"])
     assert r["readiness"]["tired"] is True and "under 6 hours" in r["advice"]
     json.dumps(r)  # API response must serialise
+
+
+def test_high_risk_means_we_would_warn():
+    from kohra.route import risk_level
+
+    assert [risk_level(p, 0.25) for p in (0.05, 0.1, 0.25, 0.5)] == ["low", "moderate", "high", "severe"]

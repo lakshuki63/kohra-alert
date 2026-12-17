@@ -4,7 +4,8 @@ const API = (window.KOHRA_API || "").replace(/\/$/, "");
 const $ = (id) => document.getElementById(id);
 const COLORS = { low: "#3fb68b", moderate: "#e8c547", high: "#f08a3c", severe: "#e5484d" };
 
-const level = (p) => (p >= 0.6 ? "severe" : p >= 0.35 ? "high" : p >= 0.15 ? "moderate" : "low");
+// Same multiples of the alert threshold as risk_level() in src/kohra/route.py.
+const level = (p, thr) => (p >= 2 * thr ? "severe" : p >= thr ? "high" : p >= 0.4 * thr ? "moderate" : "low");
 const pct = (p) => `${Math.round(p * 100)}%`;
 const fmt = (iso) =>
   new Date(iso).toLocaleString("en-IN", { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
@@ -200,7 +201,7 @@ function selectDeparture(i) {
     const k = Math.min(result.times.length - 1, k0 + Math.round(p.km / result.speed_kmh));
     const dense = result.dense[idx][k], fog = result.fog[idx][k];
     L.circleMarker([p.lat, p.lon], {
-      radius: 7 + dense * 8, color: "#0b1320", weight: 1, fillColor: COLORS[level(dense)], fillOpacity: 0.95,
+      radius: 7 + dense * 8, color: "#0b1320", weight: 1, fillColor: COLORS[level(dense, result.threshold)], fillOpacity: 0.95,
     })
       .bindPopup(`<b>km ${Math.round(p.km)}</b><br>Arrive ${fmt(result.times[k])}<br>Dense fog (&lt;200 m): <b>${pct(dense)}</b><br>Any fog (&lt;1 km): ${pct(fog)}`)
       .addTo(fogLayer);

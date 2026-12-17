@@ -91,7 +91,7 @@ def route_forecast(waypoints, *, speed_kmh=None, sleep_hours=None, depart_at=Non
         {
             "time": times[o["hour_index"]],
             "risk": round(o["risk"], 3),
-            "level": risk_level(o["risk"] / ready["factor"]),
+            "level": risk_level(o["risk"], threshold),
             "alert": o["risk"] >= threshold,
             "worst_km": points[o["worst_point"]]["km"],
         }
