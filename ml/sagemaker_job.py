@@ -28,6 +28,9 @@ def source_tarball() -> bytes:
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
         tar.add(os.path.join(HERE, "train.py"), arcname="train.py")
+        best = os.path.join(ROOT, "src", "model", "best_params.json")
+        if os.path.exists(best):
+            tar.add(best, arcname="best_params.json")
         tar.add(os.path.join(ROOT, "src", "kohra"), arcname="kohra", filter=lambda t: None if "__pycache__" in t.name else t)
     return buf.getvalue()
 
