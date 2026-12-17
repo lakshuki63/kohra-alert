@@ -39,7 +39,8 @@ Commit everything in `src/model/` (model, metrics, backtest, best parameters).
 ## 3. Deploy the backend
 
 ```bash
-sam build                # needs Python 3.13 on PATH
+.venv\Scripts\activate   # sam build needs a Python 3.13 that has pip
+sam build
 sam deploy --guided      # stack name: kohra-alert, region: ap-south-1, AlarmEmail: your email
 ```
 Confirm the "Kohra Alert ops" email from AWS to receive error alarms.
