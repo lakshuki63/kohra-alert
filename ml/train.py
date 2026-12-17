@@ -1,0 +1,184 @@
+"""Train the dense-fog (<200 m) and fog (<1000 m) classifiers.
+
+Runs the same way locally and as a SageMaker training job (script mode on the
+SageMaker XGBoost 1.7 container):
+
+    python ml/train.py --data ml/data/dataset.csv.gz --out src/model
+
+Time-based split (no leakage between seasons):
+    train  winters 2010-11 .. 2021-22
+    val    winter  2022-23  (early stopping, alert threshold)
+    test   winters 2023-24, 2024-25  (reported metrics)
+
+Writes kohra_model.json (compact trees for the Lambda) and metrics.json.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from datetime import datetime, timezone
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+for p in (os.path.join(HERE, "..", "src"), HERE):
+    sys.path.insert(0, p)
+
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+import xgboost as xgb  # noqa: E402
+from sklearn.metrics import average_precision_score, brier_score_loss, precision_recall_fscore_support, roc_auc_score  # noqa: E402
+
+from kohra.features import FEATURE_NAMES  # noqa: E402
+
+TARGETS = {"dense": 200.0, "fog": 1000.0}
+TEST_SEASONS = {2023, 2024}
+VAL_SEASONS = {2022}
+PARAMS = {
+    "objective": "binary:logistic",
+    "eval_metric": "aucpr",
+    "max_depth": 6,
+    "eta": 0.05,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "min_child_weight": 5,
+    "lambda": 1.0,
+    "tree_method": "hist",
+    "seed": 42,
+}
+
+
+def export_booster(booster: xgb.Booster, feature_names, sample: pd.DataFrame) -> tuple[list, float]:
+    """Booster -> [[feat, split, yes, no, missing, leaf], ...] per tree, plus base margin."""
+    df = booster.trees_to_dataframe()
+    fidx = {f: i for i, f in enumerate(feature_names)}
+    trees = []
+    for _, tdf in df.groupby("Tree", sort=True):
+        ids = {nid: k for k, nid in enumerate(tdf["ID"])}
+        nodes = []
+        for r in tdf.itertuples():
+            if r.Feature == "Leaf":
+                nodes.append([-1, 0.0, 0, 0, 0, float(r.Gain)])
+            else:
+                nodes.append([fidx[r.Feature], float(r.Split), ids[r.Yes], ids[r.No], ids[r.Missing], 0.0])
+        trees.append(nodes)
+
+    # base margin = xgboost margin - sum of leaves, measured on real rows
+    from kohra.model import TreeModel
+
+    tm = TreeModel({"base_margin": 0.0, "threshold": 0.5, "trees": trees})
+    sample = sample.head(200)
+    margins = booster.predict(xgb.DMatrix(sample, feature_names=feature_names), output_margin=True)
+    diffs = [
+        margins[i] - tm.margin([None if pd.isna(v) else float(v) for v in row])
+        for i, row in enumerate(sample.itertuples(index=False))
+    ]
+    return trees, float(np.median(diffs))
+
+
+def best_threshold(y, p):
+    """Alert threshold that maximises F1 on validation."""
+    best = (0.5, -1.0)
+    for t in np.arange(0.05, 0.95, 0.01):
+        _, _, f1, _ = precision_recall_fscore_support(y, p >= t, average="binary", zero_division=0)
+        if f1 > best[1]:
+            best = (float(t), float(f1))
+    return best[0]
+
+
+def rule_baseline(df):
+    """What a forecaster's rule of thumb says: saturated, calm night air."""
+    hour = pd.to_datetime(df["time"]).dt.hour
+    night = (hour >= 22) | (hour <= 9)
+    return ((df["rh"] >= 95) & (df["wind"] <= 7) & night).astype(int)
+
+
+def scores(y, p, thr):
+    pr, rc, f1, _ = precision_recall_fscore_support(y, p >= thr, average="binary", zero_division=0)
+    return {
+        "pr_auc": round(float(average_precision_score(y, p)), 4),
+        "roc_auc": round(float(roc_auc_score(y, p)), 4),
+        "brier": round(float(brier_score_loss(y, p)), 4),
+        "precision": round(float(pr), 4),
+        "recall": round(float(rc), 4),
+        "f1": round(float(f1), 4),
+        "base_rate": round(float(np.mean(y)), 4),
+    }
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", default=os.environ.get("SM_CHANNEL_TRAIN", os.path.join(HERE, "data")))
+    ap.add_argument("--out", default=os.environ.get("SM_MODEL_DIR", os.path.join(HERE, "..", "src", "model")))
+    ap.add_argument("--rounds", type=int, default=3000)
+    args = ap.parse_args()
+
+    path = args.data
+    if os.path.isdir(path):
+        path = os.path.join(path, "dataset.csv.gz")
+    df = pd.read_csv(path)
+    df = df.dropna(subset=["vis_m"])
+    print(f"{len(df)} rows, {df['station'].nunique()} stations, seasons {df['season'].min()}-{df['season'].max()}")
+
+    tr = df[~df["season"].isin(TEST_SEASONS | VAL_SEASONS)]
+    va = df[df["season"].isin(VAL_SEASONS)]
+    te = df[df["season"].isin(TEST_SEASONS)]
+
+    out = {"features": FEATURE_NAMES, "models": {}, "metrics": {}, "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    out["metrics"]["data"] = {
+        "rows_train": len(tr), "rows_val": len(va), "rows_test": len(te),
+        "stations": sorted(df["station"].unique().tolist()),
+        "seasons": [int(df["season"].min()), int(df["season"].max()) + 1],
+    }
+
+    for name, limit in TARGETS.items():
+        ytr, yva, yte = ((d["vis_m"] < limit).astype(int) for d in (tr, va, te))
+        dtr = xgb.DMatrix(tr[FEATURE_NAMES], label=ytr, feature_names=FEATURE_NAMES)
+        dva = xgb.DMatrix(va[FEATURE_NAMES], label=yva, feature_names=FEATURE_NAMES)
+        dte = xgb.DMatrix(te[FEATURE_NAMES], label=yte, feature_names=FEATURE_NAMES)
+        booster = xgb.train(PARAMS, dtr, args.rounds, evals=[(dva, "val")], early_stopping_rounds=150, verbose_eval=200)
+        best_it = booster.best_iteration + 1
+        booster = booster[:best_it]
+
+        pva = booster.predict(dva)
+        pte = booster.predict(dte)
+        thr = best_threshold(yva, pva)
+        m = scores(yte, pte, thr)
+        m["threshold"] = round(thr, 2)
+        m["trees"] = best_it
+
+        base = rule_baseline(te)
+        bp, br, bf, _ = precision_recall_fscore_support(yte, base, average="binary", zero_division=0)
+        m["baseline_rule"] = {"precision": round(float(bp), 4), "recall": round(float(br), 4), "f1": round(float(bf), 4)}
+        m["per_station_pr_auc"] = {
+            st: round(float(average_precision_score(yte[te["station"] == st], pte[(te["station"] == st).to_numpy()])), 4)
+            for st in sorted(te["station"].unique())
+            if yte[te["station"] == st].sum() > 0
+        }
+        gain = booster.get_score(importance_type="gain")
+        m["top_features"] = [k for k, _ in sorted(gain.items(), key=lambda kv: -kv[1])[:8]]
+
+        trees, base_margin = export_booster(booster, FEATURE_NAMES, te[FEATURE_NAMES])
+        out["models"][name] = {"base_margin": base_margin, "threshold": thr, "trees": trees}
+
+        # parity: the Lambda evaluator must match xgboost
+        from kohra.model import TreeModel
+
+        tm = TreeModel(out["models"][name])
+        sample = te[FEATURE_NAMES].head(2000)
+        mine = np.array([tm.predict_proba([None if pd.isna(v) else float(v) for v in row]) for row in sample.itertuples(index=False)])
+        ref = booster.predict(xgb.DMatrix(sample, feature_names=FEATURE_NAMES))
+        m["export_max_abs_diff"] = float(np.max(np.abs(mine - ref)))
+        out["metrics"][name] = m
+        print(name, json.dumps(m, indent=1))
+
+    os.makedirs(args.out, exist_ok=True)
+    with open(os.path.join(args.out, "kohra_model.json"), "w") as f:
+        json.dump(out, f, separators=(",", ":"))
+    with open(os.path.join(args.out, "metrics.json"), "w") as f:
+        json.dump(out["metrics"], f, indent=2)
+    print("saved model to", args.out)
+
+
+if __name__ == "__main__":
+    main()

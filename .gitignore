@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.aws-sam/
+samconfig.toml
+ml/data/
+node_modules/
+.env
+.venv/

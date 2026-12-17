@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kohra Alert: dense-fog forecast for your highway</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="logo">≋</span>
+      <div>
+        <h1>Kohra Alert</h1>
+        <p>Dense-fog forecast for your highway, hour by hour. Know when <em>not</em> to leave.</p>
+      </div>
+    </div>
+    <a class="pill" href="#model">How it works</a>
+  </header>
+
+  <div id="config-warning" class="banner" hidden>Set your API URL in <code>web/config.js</code> to load forecasts.</div>
+
+  <main>
+    <section class="panel" id="plan">
+      <h2>1 · Plan your trip</h2>
+      <label>Route
+        <select id="route"></select>
+      </label>
+      <p class="hint" id="custom-hint" hidden>Click the map to add points along your road (2 or more). <button type="button" id="clear-custom" class="link">Clear</button></p>
+
+      <div class="row">
+        <label>Leave
+          <select id="leave-mode">
+            <option value="now">Now: show best time</option>
+            <option value="at">At a planned time</option>
+          </select>
+        </label>
+        <label id="leave-at-wrap" hidden>Planned departure
+          <input type="datetime-local" id="leave-at" step="3600" />
+        </label>
+      </div>
+
+      <div class="row">
+        <label>Avg speed (km/h)
+          <input type="number" id="speed" min="20" max="110" value="60" />
+        </label>
+        <label title="Read it off your watch's sleep screen (Noise, or any tracker)">Sleep last night (h) <span class="tag">⌚ watch</span>
+          <input type="number" id="sleep" min="0" max="16" step="0.5" placeholder="optional" />
+        </label>
+      </div>
+
+      <button id="go" class="primary">Check fog on my route</button>
+    </section>
+
+    <section class="panel map-panel">
+      <div id="map"></div>
+      <div class="legend">
+        <span><i class="dot low"></i>Low</span>
+        <span><i class="dot moderate"></i>Moderate</span>
+        <span><i class="dot high"></i>High</span>
+        <span><i class="dot severe"></i>Severe dense fog (&lt;200 m)</span>
+      </div>
+    </section>
+
+    <section class="panel" id="result" hidden>
+      <h2>2 · When to leave</h2>
+      <div id="advice" class="advice"></div>
+      <div id="tired" class="tired" hidden></div>
+      <p class="hint">Each bar is a departure hour. Height = worst dense-fog chance you'd drive into. Tap a bar to see that trip on the map.</p>
+      <div id="timeline"></div>
+      <div id="selected" class="selected"></div>
+    </section>
+
+    <section class="panel" id="alerts">
+      <h2>3 · Get warned before you leave</h2>
+      <p class="hint">Every hour, AWS re-checks your route. If dense fog is likely within 12 hours of your usual departure, you get an email.</p>
+      <div class="row">
+        <label>Email <input type="email" id="email" placeholder="you@example.com" /></label>
+        <label>Daily departure <input type="time" id="depart-time" value="06:00" /></label>
+      </div>
+      <button id="subscribe" class="secondary">Alert me</button>
+      <p id="sub-status" class="hint"></p>
+    </section>
+
+    <section class="panel" id="model">
+      <h2>How it works</h2>
+      <ol class="how">
+        <li><b>Learn from airports.</b> Airports report real visibility every 30 minutes. We matched up to 15 winters of those reports at 8 fog-belt airports with the weather at that hour.</li>
+        <li><b>Predict anywhere.</b> The model uses only weather (humidity, dew point, wind, cooling, cloud, time), so it can score any point on a highway, not just airports.</li>
+        <li><b>Forecast your trip.</b> For every departure hour, we work out when you reach each stretch of road and take the worst fog you'd meet.</li>
+      </ol>
+      <div id="metrics" class="metrics"></div>
+    </section>
+  </main>
+
+  <footer>
+    Forecast guidance only. Always follow <a href="https://mausam.imd.gov.in/" target="_blank" rel="noopener">IMD</a> warnings.
+    Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0) · Labels: Iowa Environmental Mesonet METAR archive · Map © OpenStreetMap contributors.
+    Built on AWS: Amplify · API Gateway · Lambda · DynamoDB · EventBridge · SNS · SageMaker · S3.
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

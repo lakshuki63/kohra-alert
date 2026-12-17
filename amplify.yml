@@ -1,0 +1,11 @@
+version: 1
+frontend:
+  phases:
+    build:
+      commands:
+        # KOHRA_API is set in Amplify > Hosting > Environment variables
+        - 'echo "window.KOHRA_API = \"$KOHRA_API\";" > web/config.js'
+  artifacts:
+    baseDirectory: web
+    files:
+      - '**/*'
