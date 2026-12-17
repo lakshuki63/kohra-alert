@@ -1,23 +1,9 @@
-"""North Indian fog-belt airports. METAR visibility at these is the training label."""
+"""Re-export: the station table lives in src/kohra so the Lambda can use it too."""
+import os
+import sys
 
-STATIONS = {
-    "VIDP": ("Delhi", 28.5665, 77.1031),
-    "VILK": ("Lucknow", 26.7606, 80.8893),
-    "VIAR": ("Amritsar", 31.7096, 74.7973),
-    "VICG": ("Chandigarh", 30.6735, 76.7885),
-    "VIJP": ("Jaipur", 26.8242, 75.8122),
-    "VEPT": ("Patna", 25.5913, 85.0880),
-    "VEBN": ("Varanasi", 25.4524, 82.8593),
-    "VIAG": ("Agra", 27.1558, 77.9609),
-}
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
-# Winter seasons by starting year: 2010 means Nov 2010 - Feb 2011.
-FIRST_SEASON = 2010
-LAST_SEASON = 2024
-TEST_SEASONS = {2023, 2024}
-VAL_SEASONS = {2022}
-
-
-def season_range(season: int):
-    end_day = 29 if (season + 1) % 4 == 0 else 28
-    return f"{season}-11-01", f"{season + 1}-02-{end_day}"
+from kohra.stations import (  # noqa: E402,F401
+    ALIASES, FIRST_SEASON, LAST_SEASON, STATIONS, TEST_SEASONS, VAL_SEASONS, codes, season_range,
+)

@@ -6,9 +6,11 @@ SageMaker XGBoost 1.7 container):
     python ml/train.py --data ml/data/dataset.csv.gz --out src/model
 
 Time-based split (no leakage between seasons):
-    train  winters 2010-11 .. 2021-22
-    val    winter  2022-23  (early stopping, alert threshold)
-    test   winters 2023-24, 2024-25  (reported metrics)
+    train  winters 2010-11 .. 2023-24
+    val    winter  2024-25  (early stopping, alert threshold)
+    test   winter  2025-26  (reported metrics)
+
+ml/backtest.py repeats this for every winter.
 
 Writes kohra_model.json (compact trees for the Lambda) and metrics.json.
 """
@@ -30,10 +32,10 @@ import xgboost as xgb  # noqa: E402
 from sklearn.metrics import average_precision_score, brier_score_loss, precision_recall_fscore_support, roc_auc_score  # noqa: E402
 
 from kohra.features import FEATURE_NAMES  # noqa: E402
+from kohra.model import TreeModel  # noqa: E402
+from kohra.stations import TEST_SEASONS, VAL_SEASONS  # noqa: E402
 
 TARGETS = {"dense": 200.0, "fog": 1000.0}
-TEST_SEASONS = {2023, 2024}
-VAL_SEASONS = {2022}
 PARAMS = {
     "objective": "binary:logistic",
     "eval_metric": "aucpr",
@@ -46,6 +48,24 @@ PARAMS = {
     "tree_method": "hist",
     "seed": 42,
 }
+
+
+MAX_ROUNDS = 1500  # upper limit; early stopping normally ends well before this
+# Written by ml/tune.py. On SageMaker it sits next to this script.
+BEST_PARAMS = next(
+    (p for p in (os.path.join(HERE, "best_params.json"), os.path.join(HERE, "..", "src", "model", "best_params.json")) if os.path.exists(p)),
+    os.path.join(HERE, "..", "src", "model", "best_params.json"),
+)
+
+
+def params_for(target: str, path: str | None = None) -> dict:
+    """Tuned parameters if tuning found something better on validation, else the defaults."""
+    try:
+        with open(path or BEST_PARAMS) as f:
+            best = json.load(f).get(target, {})
+    except FileNotFoundError:
+        best = {}
+    return {**PARAMS, **(best["params"] if best.get("use") else {})}
 
 
 def export_booster(booster: xgb.Booster, feature_names, sample: pd.DataFrame) -> tuple[list, float]:
@@ -64,8 +84,6 @@ def export_booster(booster: xgb.Booster, feature_names, sample: pd.DataFrame) ->
         trees.append(nodes)
 
     # base margin = xgboost margin - sum of leaves, measured on real rows
-    from kohra.model import TreeModel
-
     tm = TreeModel({"base_margin": 0.0, "threshold": 0.5, "trees": trees})
     sample = sample.head(200)
     margins = booster.predict(xgb.DMatrix(sample, feature_names=feature_names), output_margin=True)
@@ -106,11 +124,38 @@ def scores(y, p, thr):
     }
 
 
+def rule_scores(df, y):
+    pr, rc, f1, _ = precision_recall_fscore_support(y, rule_baseline(df), average="binary", zero_division=0)
+    return {"precision": round(float(pr), 4), "recall": round(float(rc), 4), "f1": round(float(f1), 4)}
+
+
+def labels(df, target):
+    return (df["vis_m"] < TARGETS[target]).astype(int)
+
+
+def dmatrix(df, target=None):
+    return xgb.DMatrix(df[FEATURE_NAMES], label=None if target is None else labels(df, target), feature_names=FEATURE_NAMES)
+
+
+def fit_target(tr, va, target, params=None, rounds=MAX_ROUNDS, verbose=False):
+    """Train on `tr`; `va` alone decides the number of trees and the alert threshold."""
+    booster = xgb.train(params or params_for(target), dmatrix(tr, target), rounds, evals=[(dmatrix(va, target), "val")],
+                        early_stopping_rounds=150, verbose_eval=verbose)
+    n = booster.best_iteration + 1
+    fit = {"booster": booster[:n], "trees": n}
+    fit["threshold"] = best_threshold(labels(va, target), predict(fit, va))
+    return fit
+
+
+def predict(fit, df):
+    return fit["booster"].predict(dmatrix(df))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=os.environ.get("SM_CHANNEL_TRAIN", os.path.join(HERE, "data")))
     ap.add_argument("--out", default=os.environ.get("SM_MODEL_DIR", os.path.join(HERE, "..", "src", "model")))
-    ap.add_argument("--rounds", type=int, default=3000)
+    ap.add_argument("--rounds", type=int, default=MAX_ROUNDS)
     args = ap.parse_args()
 
     path = args.data
@@ -120,40 +165,38 @@ def main():
     df = df.dropna(subset=["vis_m"])
     print(f"{len(df)} rows, {df['station'].nunique()} stations, seasons {df['season'].min()}-{df['season'].max()}")
 
-    tr = df[~df["season"].isin(TEST_SEASONS | VAL_SEASONS)]
     va = df[df["season"].isin(VAL_SEASONS)]
     te = df[df["season"].isin(TEST_SEASONS)]
+    tr = df[~df["season"].isin(TEST_SEASONS | VAL_SEASONS)]
 
     out = {"features": FEATURE_NAMES, "models": {}, "metrics": {}, "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     out["metrics"]["data"] = {
         "rows_train": len(tr), "rows_val": len(va), "rows_test": len(te),
         "stations": sorted(df["station"].unique().tolist()),
         "seasons": [int(df["season"].min()), int(df["season"].max()) + 1],
+        "test_seasons": sorted(TEST_SEASONS),
+        "per_station": {
+            st: {"hours": len(g), "dense_hours": int((g["vis_m"] < TARGETS["dense"]).sum()),
+                 "test_hours": int(g["season"].isin(TEST_SEASONS).sum())}
+            for st, g in df.groupby("station")
+        },
     }
 
-    for name, limit in TARGETS.items():
-        ytr, yva, yte = ((d["vis_m"] < limit).astype(int) for d in (tr, va, te))
-        dtr = xgb.DMatrix(tr[FEATURE_NAMES], label=ytr, feature_names=FEATURE_NAMES)
-        dva = xgb.DMatrix(va[FEATURE_NAMES], label=yva, feature_names=FEATURE_NAMES)
-        dte = xgb.DMatrix(te[FEATURE_NAMES], label=yte, feature_names=FEATURE_NAMES)
-        booster = xgb.train(PARAMS, dtr, args.rounds, evals=[(dva, "val")], early_stopping_rounds=150, verbose_eval=200)
-        best_it = booster.best_iteration + 1
-        booster = booster[:best_it]
-
-        pva = booster.predict(dva)
-        pte = booster.predict(dte)
-        thr = best_threshold(yva, pva)
+    for name in TARGETS:
+        fit = fit_target(tr, va, name, rounds=args.rounds, verbose=200)
+        booster, thr = fit["booster"], fit["threshold"]
+        yte, pte = labels(te, name), predict(fit, te)
         m = scores(yte, pte, thr)
         m["threshold"] = round(thr, 2)
-        m["trees"] = best_it
-
-        base = rule_baseline(te)
-        bp, br, bf, _ = precision_recall_fscore_support(yte, base, average="binary", zero_division=0)
-        m["baseline_rule"] = {"precision": round(float(bp), 4), "recall": round(float(br), 4), "f1": round(float(bf), 4)}
+        m["trees"] = fit["trees"]
+        m["tuned"] = params_for(name) != PARAMS
+        m["val_pr_auc"] = round(float(average_precision_score(labels(va, name), predict(fit, va))), 4)
+        m["baseline_rule"] = rule_scores(te, yte)
         m["per_station_pr_auc"] = {
-            st: round(float(average_precision_score(yte[te["station"] == st], pte[(te["station"] == st).to_numpy()])), 4)
+            st: round(float(average_precision_score(yte[mask], pte[mask.to_numpy()])), 4)
             for st in sorted(te["station"].unique())
-            if yte[te["station"] == st].sum() > 0
+            for mask in [te["station"] == st]
+            if yte[mask].sum() >= 10  # fewer positives than this is noise
         }
         gain = booster.get_score(importance_type="gain")
         m["top_features"] = [k for k, _ in sorted(gain.items(), key=lambda kv: -kv[1])[:8]]
@@ -161,14 +204,11 @@ def main():
         trees, base_margin = export_booster(booster, FEATURE_NAMES, te[FEATURE_NAMES])
         out["models"][name] = {"base_margin": base_margin, "threshold": thr, "trees": trees}
 
-        # parity: the Lambda evaluator must match xgboost
-        from kohra.model import TreeModel
-
+        # parity: the Lambda evaluator must match what was evaluated above
         tm = TreeModel(out["models"][name])
-        sample = te[FEATURE_NAMES].head(2000)
-        mine = np.array([tm.predict_proba([None if pd.isna(v) else float(v) for v in row]) for row in sample.itertuples(index=False)])
-        ref = booster.predict(xgb.DMatrix(sample, feature_names=FEATURE_NAMES))
-        m["export_max_abs_diff"] = float(np.max(np.abs(mine - ref)))
+        sample = te.sample(min(2000, len(te)), random_state=0)
+        mine = np.array([tm.predict_proba([None if pd.isna(v) else float(v) for v in row]) for row in sample[FEATURE_NAMES].itertuples(index=False)])
+        m["export_max_abs_diff"] = float(np.max(np.abs(mine - predict(fit, sample))))
         out["metrics"][name] = m
         print(name, json.dumps(m, indent=1))
 

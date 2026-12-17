@@ -1,0 +1,214 @@
+{
+  "data": {
+    "rows_train": 264938,
+    "rows_val": 22065,
+    "rows_test": 20410,
+    "stations": [
+      "VEAB",
+      "VEBN",
+      "VEGK",
+      "VEGY",
+      "VEKI",
+      "VEPT",
+      "VIAG",
+      "VIAR",
+      "VIBY",
+      "VICG",
+      "VIDN",
+      "VIDP",
+      "VIGR",
+      "VIJP",
+      "VIJU",
+      "VILD",
+      "VILK",
+      "VIPT",
+      "VISP"
+    ],
+    "seasons": [
+      2010,
+      2026
+    ],
+    "test_seasons": [
+      2025
+    ],
+    "per_station": {
+      "VEAB": {
+        "hours": 788,
+        "dense_hours": 107,
+        "test_hours": 0
+      },
+      "VEBN": {
+        "hours": 35469,
+        "dense_hours": 1988,
+        "test_hours": 1324
+      },
+      "VEGK": {
+        "hours": 2537,
+        "dense_hours": 99,
+        "test_hours": 0
+      },
+      "VEGY": {
+        "hours": 28732,
+        "dense_hours": 976,
+        "test_hours": 2868
+      },
+      "VEKI": {
+        "hours": 1616,
+        "dense_hours": 129,
+        "test_hours": 198
+      },
+      "VEPT": {
+        "hours": 36946,
+        "dense_hours": 991,
+        "test_hours": 2875
+      },
+      "VIAG": {
+        "hours": 2664,
+        "dense_hours": 97,
+        "test_hours": 0
+      },
+      "VIAR": {
+        "hours": 42288,
+        "dense_hours": 4218,
+        "test_hours": 2833
+      },
+      "VIBY": {
+        "hours": 892,
+        "dense_hours": 141,
+        "test_hours": 0
+      },
+      "VICG": {
+        "hours": 4027,
+        "dense_hours": 100,
+        "test_hours": 0
+      },
+      "VIDN": {
+        "hours": 7028,
+        "dense_hours": 27,
+        "test_hours": 0
+      },
+      "VIDP": {
+        "hours": 43967,
+        "dense_hours": 2307,
+        "test_hours": 2837
+      },
+      "VIGR": {
+        "hours": 5468,
+        "dense_hours": 128,
+        "test_hours": 0
+      },
+      "VIJP": {
+        "hours": 42132,
+        "dense_hours": 331,
+        "test_hours": 2838
+      },
+      "VIJU": {
+        "hours": 3851,
+        "dense_hours": 111,
+        "test_hours": 0
+      },
+      "VILD": {
+        "hours": 2556,
+        "dense_hours": 57,
+        "test_hours": 683
+      },
+      "VILK": {
+        "hours": 41226,
+        "dense_hours": 2717,
+        "test_hours": 2819
+      },
+      "VIPT": {
+        "hours": 3878,
+        "dense_hours": 165,
+        "test_hours": 1135
+      },
+      "VISP": {
+        "hours": 1348,
+        "dense_hours": 292,
+        "test_hours": 0
+      }
+    }
+  },
+  "dense": {
+    "pr_auc": 0.4742,
+    "roc_auc": 0.9527,
+    "brier": 0.0375,
+    "precision": 0.3993,
+    "recall": 0.8081,
+    "f1": 0.5345,
+    "base_rate": 0.0559,
+    "threshold": 0.3,
+    "trees": 116,
+    "tuned": false,
+    "val_pr_auc": 0.3927,
+    "baseline_rule": {
+      "precision": 0.3632,
+      "recall": 0.6039,
+      "f1": 0.4536
+    },
+    "per_station_pr_auc": {
+      "VEBN": 0.3693,
+      "VEGY": 0.567,
+      "VEKI": 0.5934,
+      "VEPT": 0.1381,
+      "VIAR": 0.6307,
+      "VIDP": 0.3561,
+      "VIJP": 0.352,
+      "VILD": 0.3034,
+      "VILK": 0.4424,
+      "VIPT": 0.4881
+    },
+    "top_features": [
+      "dew_depression_min_6h",
+      "rh_max_6h",
+      "temp",
+      "dew_depression",
+      "precip_sum_12h",
+      "hour_sin",
+      "rh",
+      "radiation_sum_6h"
+    ],
+    "export_max_abs_diff": 2.2077455358315845e-07
+  },
+  "fog": {
+    "pr_auc": 0.7563,
+    "roc_auc": 0.9202,
+    "brier": 0.0968,
+    "precision": 0.6074,
+    "recall": 0.8232,
+    "f1": 0.699,
+    "base_rate": 0.2206,
+    "threshold": 0.4,
+    "trees": 193,
+    "tuned": true,
+    "val_pr_auc": 0.7057,
+    "baseline_rule": {
+      "precision": 0.7543,
+      "recall": 0.3179,
+      "f1": 0.4473
+    },
+    "per_station_pr_auc": {
+      "VEBN": 0.8425,
+      "VEGY": 0.7572,
+      "VEKI": 0.9718,
+      "VEPT": 0.572,
+      "VIAR": 0.8658,
+      "VIDP": 0.722,
+      "VIJP": 0.6963,
+      "VILD": 0.7393,
+      "VILK": 0.7379,
+      "VIPT": 0.698
+    },
+    "top_features": [
+      "dew_depression_min_6h",
+      "rh_max_6h",
+      "dew_depression",
+      "doy_cos",
+      "hour_sin",
+      "pressure",
+      "precip_sum_12h",
+      "hour_cos"
+    ],
+    "export_max_abs_diff": 2.4551532243344276e-07
+  }
+}

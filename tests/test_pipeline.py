@@ -6,6 +6,7 @@ import pytest
 import synthetic
 from kohra import service
 from kohra.features import FEATURE_NAMES, build_features
+from kohra.metar import hourly_min_visibility
 from kohra.model import KohraModel
 from kohra.route import departure_options, haversine_km, sample_route
 
@@ -28,15 +29,27 @@ def test_features_tolerate_nulls():
     assert rows[4][FEATURE_NAMES.index("rh")] is None
 
 
-def test_metar_hour_binning(tmp_path):
-    import build_dataset
-
-    p = tmp_path / "m.csv"
+def test_metar_hour_binning():
     # 00:00 UTC = 05:30 IST -> hour 06:00; 00:30 UTC = 06:00 IST -> hour 06:00
-    p.write_text("station,valid,vsby,metar\nVIDP,2024-01-05 00:00,0.06,M\nVIDP,2024-01-05 00:30,0.50,M\nVIDP,2024-01-05 01:00,M,M\n")
-    vis = build_dataset.hourly_min_visibility(str(p))
+    text = "station,valid,vsby\nVIDP,2024-01-05 00:00,0.06\nVIDP,2024-01-05 00:30,0.50\nVIDP,2024-01-05 01:00,M\n"
+    vis = hourly_min_visibility(text.splitlines())["VIDP"]
     assert list(vis) == ["2024-01-05T06:00"]
     assert vis["2024-01-05T06:00"] == pytest.approx(0.06 * 1609.344)
+
+
+def test_metar_alias_folds_into_current_code():
+    text = "station,valid,vsby\nVIBN,2012-01-05 00:00,0.06\nVEBN,2012-01-05 00:30,0.50\n"
+    out = hourly_min_visibility(text.splitlines())
+    assert list(out) == ["VEBN"]
+    assert out["VEBN"]["2012-01-05T06:00"] == pytest.approx(0.06 * 1609.344)
+
+
+def test_split_seasons_do_not_overlap():
+    from kohra.stations import FIRST_SEASON, LAST_SEASON, STATIONS, TEST_SEASONS, VAL_SEASONS
+
+    assert not TEST_SEASONS & VAL_SEASONS
+    assert (TEST_SEASONS | VAL_SEASONS) <= set(range(FIRST_SEASON, LAST_SEASON + 1))
+    assert 15 <= len(STATIONS) <= 20
 
 
 def test_route_sampling():
