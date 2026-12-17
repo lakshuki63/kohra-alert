@@ -4,8 +4,8 @@ Record at 1080p. Voice over the screen. Upload to YouTube as **Unlisted** and te
 
 | Time | Screen | Say |
 |---|---|---|
-| 0:00–0:20 | News clip or photo of a fog pile-up on an expressway, then the stat card | "Every winter, fog causes over 30,000 road accidents in India. IMD has no fog warning system for roads, so drivers find out when they're already in it." |
-| 0:20–0:35 | App home | "Kohra Alert tells you, hour by hour, when dense fog will be on *your* highway, and when it's safer to leave." |
+| 0:00–0:20 | News clip or photo of a fog pile-up on an expressway, then the stat card | "In 2022, fog and mist were behind over 34,000 road accidents in India. IMD tells you where fog is likely. Kohra Alert tells you, on your road, when to leave." |
+| 0:20–0:35 | App home | "Pick your highway, and for every departure hour you see the worst dense fog you'd drive into, and which hour is safer." |
 | 0:35–1:20 | Pick Yamuna Expressway, set sleep 4.5 h (show watch sleep screen for 2 s), click Check | "I'm driving Noida to Agra. My watch says I slept four and a half hours. Leaving now: 68% chance of dense fog near km 50. Each bar is a departure time. The star is the safest. If I leave at 11, it's 8%. Tap a bar and the map shows where on the road the fog will be when I get there." |
 | 1:20–1:35 | Alerts form → SNS confirmation email → alert email | "Subscribe once. Every hour AWS re-checks my route and emails me before I leave." |
 | 1:35–2:15 | Architecture diagram, then SageMaker training job page, Lambda, DynamoDB, EventBridge, SNS consoles (2–3 s each) | "Under the hood: the model learned from 15 winters of real visibility reports at 8 North Indian airports. We trained XGBoost on Amazon SageMaker. Because it only uses weather inputs, it can score any point on a highway. Lambda serves it behind API Gateway, DynamoDB caches forecasts and stores subscriptions, EventBridge runs the hourly check, SNS sends alerts, and Amplify hosts the app." |

@@ -1,6 +1,6 @@
 # Kohra Alert ≋
 
-**Dense-fog forecast for your highway, hour by hour. Know when *not* to leave.**
+**IMD tells you where fog is likely. Kohra Alert tells you, on your road, when to leave.**
 
 Built for **WeMakeDevs Winter Hacks 2026** (theme: helping people get through winter).
 
@@ -9,8 +9,8 @@ Built for **WeMakeDevs Winter Hacks 2026** (theme: helping people get through wi
 Every winter, dense fog (*kohra*) covers the Indo-Gangetic plain. Visibility drops below 50 m within minutes, and vehicles pile up on the Yamuna Expressway, NH44 and NH48.
 
 - **34,262 road accidents in 2022** were caused by fog and mist (MoRTH, via [PIB](https://pib.gov.in/PressReleasePage.aspx?PRID=2083424)).
-- The same government statement says **IMD has no advance fog warning system for roads**.
-- Drivers find out about fog when they are already in it.
+- IMD now publishes a [Fog Warning Portal](https://dss.imd.gov.in/dwr_img/GIS/fogwarningportal/main.html) with national-highway layers. It shows where fog is likely, day by day.
+- A driver still has to turn that into a decision: *if I leave at 6, will I hit dense fog, where, and is 10 better?* Kohra Alert answers that.
 
 ## What Kohra Alert does
 
@@ -79,6 +79,15 @@ python scripts/dev_server.py              # http://localhost:8000, real forecast
 ```
 
 Deploying to AWS: see [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+## Related work
+
+- **[IMD Fog Warning Portal](https://dss.imd.gov.in/dwr_img/GIS/fogwarningportal/main.html)**: the official source. It maps fog warnings for national highways and railways, by day, up to five days ahead. Check it first.
+- **WiFEX (IITM Pune / MoES)**: the Winter Fog Experiment at Delhi airport. [Pithani et al. (2020)](https://repository.ias.ac.in/120408) ran the WRF weather model at 2 km and report a hit rate of 0.78 over 43 very dense fog episodes.
+- **[Shankar, Kumar & Sinha (2024), MAUSAM 75(4)](https://mausamjournal.imd.gov.in/index.php/MAUSAM/article/view/5919)**: fog and dense-fog prediction at Patna airport with a stacked ensemble that includes XGBoost.
+- **Cerda Castillo (2025)**: XGBoost on METAR data, for [fog transfer between distant airports](https://arxiv.org/abs/2510.21819) and for [visibility nowcasting at 11 airports, including Delhi](https://arxiv.org/abs/2512.16967).
+
+We build on this work rather than claim to beat it. Those efforts forecast fog for an area or an airport. Kohra Alert applies a similar model to a driver's question: on this road, at this departure time, how bad is the worst stretch, and would leaving later help?
 
 ## Limitations (read before trusting it)
 
