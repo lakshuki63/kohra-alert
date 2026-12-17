@@ -18,7 +18,7 @@ MILE_M = 1609.344
 IST = timedelta(hours=5, minutes=30)
 
 
-def fetch_csv(station_codes, start: date, end: date, retries: int = 6, timeout: int = 120, backoff: float = 5) -> str:
+def fetch_csv(station_codes, start: date, end: date, retries: int = 8, timeout: int = 120, backoff: float = 3) -> str:
     """Visibility reports in [start, end) UTC as CSV text: station,valid,vsby."""
     params = [("station", c) for c in station_codes] + [
         ("data", "vsby"),
@@ -38,7 +38,7 @@ def fetch_csv(station_codes, start: date, end: date, retries: int = 6, timeout: 
             if text.startswith("station,valid"):
                 return text
             last = f"unexpected response: {text[:80]!r}"
-        except Exception as e:  # IEM resets connections when busy
+        except Exception as e:  # IEM resets connections at random; a retry usually works
             last = e
     raise RuntimeError(f"METAR download failed: {last}")
 

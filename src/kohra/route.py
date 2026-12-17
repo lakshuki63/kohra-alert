@@ -4,6 +4,8 @@ from __future__ import annotations
 import math
 
 EARTH_KM = 6371.0
+MAX_ROUTE_KM = 1000
+SEVERE = 0.4
 
 
 def haversine_km(a, b) -> float:
@@ -37,6 +39,8 @@ def sample_route(waypoints, step_km: float = 20.0):
                 }
             )
         done += seg
+    if done > MAX_ROUTE_KM:
+        raise ValueError(f"route is too long: {MAX_ROUTE_KM} km at most")
     return out
 
 
@@ -65,9 +69,9 @@ def risk_level(p: float, threshold: float) -> str:
     """Bands follow the alert threshold, so "high" always means "we'd warn you".
 
     Dense fog is rare and the probabilities are calibrated, so even a clearly
-    dangerous hour is often 50%, not 90%. web/app.js uses the same multiples.
+    dangerous hour is often 50%, not 90%. web/app.js uses the same rule.
     """
-    if p >= 2 * threshold:
+    if p >= max(SEVERE, 2 * threshold):
         return "severe"
     if p >= threshold:
         return "high"

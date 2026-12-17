@@ -15,12 +15,13 @@ from datetime import datetime
 
 # Variables requested from Open-Meteo. All exist in both the historical
 # archive (ERA5) and the forecast API.
+# Low cloud was tried and dropped: it added no skill on held-out winters, and
+# Open-Meteo's archive of day-ahead forecasts does not have it.
 OPEN_METEO_VARS = [
     "temperature_2m",
     "relative_humidity_2m",
     "dew_point_2m",
     "wind_speed_10m",
-    "cloud_cover_low",
     "surface_pressure",
     "shortwave_radiation",
     "precipitation",
@@ -32,7 +33,6 @@ FEATURE_NAMES = [
     "dewpoint",
     "dew_depression",
     "wind",
-    "cloud_low",
     "pressure",
     "radiation",
     "temp_change_3h",
@@ -41,7 +41,6 @@ FEATURE_NAMES = [
     "wind_mean_3h",
     "rh_max_6h",
     "dew_depression_min_6h",
-    "cloud_low_mean_6h",
     "radiation_sum_6h",
     "precip_sum_12h",
     "temp_drop_from_max_12h",
@@ -83,7 +82,7 @@ def build_features(hourly: dict) -> tuple[list[str], list[list[float | None]]]:
     n = len(times)
     s = {v: [_num(x) for x in hourly.get(v, [None] * n)] for v in OPEN_METEO_VARS}
     t, rh, td = s["temperature_2m"], s["relative_humidity_2m"], s["dew_point_2m"]
-    ws, cl, p = s["wind_speed_10m"], s["cloud_cover_low"], s["surface_pressure"]
+    ws, p = s["wind_speed_10m"], s["surface_pressure"]
     sw, pr = s["shortwave_radiation"], s["precipitation"]
     dd = [None if (a is None or b is None) else a - b for a, b in zip(t, td)]
 
@@ -95,7 +94,6 @@ def build_features(hourly: dict) -> tuple[list[str], list[list[float | None]]]:
         w_ws3 = _window(ws, i, 3)
         w_rh6 = _window(rh, i, 6)
         w_dd6 = _window(dd, i, 6)
-        w_cl6 = _window(cl, i, 6)
         w_sw6 = _window(sw, i, 6)
         w_pr12 = _window(pr, i, 12)
         w_t12 = _window(t, i, 12)
@@ -106,7 +104,6 @@ def build_features(hourly: dict) -> tuple[list[str], list[list[float | None]]]:
                 td[i],
                 dd[i],
                 ws[i],
-                cl[i],
                 p[i],
                 sw[i],
                 _diff(t, i, 3),
@@ -115,7 +112,6 @@ def build_features(hourly: dict) -> tuple[list[str], list[list[float | None]]]:
                 sum(w_ws3) / len(w_ws3) if w_ws3 else None,
                 max(w_rh6) if w_rh6 else None,
                 min(w_dd6) if w_dd6 else None,
-                sum(w_cl6) / len(w_cl6) if w_cl6 else None,
                 sum(w_sw6) if w_sw6 else None,
                 sum(w_pr12) if w_pr12 else None,
                 (max(w_t12) - t[i]) if (w_t12 and t[i] is not None) else None,

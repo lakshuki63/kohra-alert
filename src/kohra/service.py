@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from datetime import datetime, timedelta, timezone
 
 from . import openmeteo
@@ -12,10 +13,16 @@ from .route import departure_options, risk_level, sample_route
 
 IST = timezone(timedelta(hours=5, minutes=30))
 HORIZON_HOURS = 24
+DEPARTURE_HOURS = 18
 DEFAULT_SPEED_KMH = 60.0  # fog-season average incl. slowdowns
 TIRED_SLEEP_HOURS = 6.0
 
 _model = None
+
+
+class TooLate(ValueError):
+    """The planned departure is beyond the forecast."""
+
 
 
 def get_model() -> KohraModel:
@@ -71,22 +78,22 @@ def route_forecast(waypoints, *, speed_kmh=None, sleep_hours=None, depart_at=Non
     now = now or now_ist()
     start_hour = now.replace(minute=0, second=0, microsecond=0)
 
-    times = None
+    # Score only the hours a trip can touch: the last departure plus the drive.
+    window = max(HORIZON_HOURS, DEPARTURE_HOURS + math.ceil(points[-1]["km"] / speed) + 1)
+    all_times = hourly_list[0]["time"]
+    start = next((i for i, t in enumerate(all_times) if datetime.fromisoformat(t) >= start_hour), len(all_times) - 1)
+    times = all_times[start : start + window]
     dense, fog = [], []
     for hourly in hourly_list:
-        t, rows = build_features(hourly)
-        times = times or t
-        preds = [model.predict(r) for r in rows]
+        _, rows = build_features(hourly)
+        preds = [model.predict(r) for r in rows[start : start + window]]
         dense.append([p["dense"] for p in preds])
         fog.append([p["fog"] for p in preds])
-
-    start_index = next((i for i, t in enumerate(times) if datetime.fromisoformat(t) >= start_hour), len(times) - 1)
-    end_index = min(len(times), start_index + HORIZON_HOURS)
 
     ready = readiness(sleep_hours)
     threshold = model.models["dense"].threshold * ready["factor"]
 
-    options = departure_options(dense, points, start_index, HORIZON_HOURS - 6, speed)
+    options = departure_options(dense, points, 0, DEPARTURE_HOURS, speed)
     departures = [
         {
             "time": times[o["hour_index"]],
@@ -100,25 +107,27 @@ def route_forecast(waypoints, *, speed_kmh=None, sleep_hours=None, depart_at=Non
     best = min(departures, key=lambda d: (d["risk"], d["time"])) if departures else None
     planned = None
     if depart_at:
-        planned = next((d for d in departures if d["time"] >= depart_at[:13]), None)
+        planned = next((d for d in departures if d["time"] >= str(depart_at)[:13]), None)
+        if planned is None:
+            raise TooLate(f"pick a departure within the next {DEPARTURE_HOURS} hours")
 
     reference = planned or (departures[0] if departures else None)
-    advice = _advice(reference, best, ready, planned is not None)
 
     return {
         "generated_at": now.isoformat(timespec="minutes"),
         "speed_kmh": speed,
         "distance_km": points[-1]["km"],
         "points": points,
-        "times": times[start_index:end_index],
-        "dense": [[round(v, 3) for v in row[start_index:end_index]] for row in dense],
-        "fog": [[round(v, 3) for v in row[start_index:end_index]] for row in fog],
+        "times": times,
+        "dense": [[round(v, 3) for v in row] for row in dense],
+        "fog": [[round(v, 3) for v in row] for row in fog],
         "departures": departures,
         "best": best,
         "planned": planned,
         "readiness": ready,
         "threshold": round(threshold, 3),
-        "advice": advice,
+        "advice": _advice(reference, best, ready, planned is not None),
+        "advice_hi": _advice_hi(reference, best, ready, planned is not None),
     }
 
 
@@ -138,4 +147,28 @@ def _advice(ref, best, ready, is_planned) -> str:
         msg += f" Leaving {_hhmm(best['time'])} drops it to {best['risk']:.0%}."
     else:
         msg += " No clearly safer slot in the next 18 hours: use fog lights, keep 50+ m gap, stay under 40 km/h."
+    return msg + tired
+
+
+_DAYS_HI = ["सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार", "रविवार"]
+
+
+def _hhmm_hi(iso: str) -> str:
+    d = datetime.fromisoformat(iso)
+    return f"{_DAYS_HI[d.weekday()]} {d:%H:%M} बजे"
+
+
+def _advice_hi(ref, best, ready, is_planned) -> str:
+    """Same message as _advice, in Hindi."""
+    if not ref or not best:
+        return "अभी पूर्वानुमान उपलब्ध नहीं है।"
+    when = _hhmm_hi(ref["time"]) if is_planned else "अभी"
+    tired = " आपकी नींद 6 घंटे से कम रही, इसलिए हम सामान्य से पहले चेतावनी दे रहे हैं।" if ready["tired"] else ""
+    if not ref["alert"]:
+        return f"{when} निकलने पर घने कोहरे का ख़तरा कम है: ज़्यादा से ज़्यादा {ref['risk']:.0%}। ध्यान से चलाएँ।{tired}"
+    msg = f"कोहरे की चेतावनी: {when} निकलने पर {ref['worst_km']:.0f} किमी के पास घने कोहरे (200 मीटर से कम दृश्यता) की संभावना {ref['risk']:.0%} है।"
+    if best["risk"] < ref["risk"] * 0.6:
+        msg += f" {_hhmm_hi(best['time'])} निकलने पर यह घटकर {best['risk']:.0%} रह जाती है।"
+    else:
+        msg += " अगले 18 घंटों में कोई साफ़ तौर पर सुरक्षित समय नहीं है: फ़ॉग लाइट जलाएँ, 50 मीटर से ज़्यादा दूरी रखें और 40 किमी/घंटा से धीमे चलें।"
     return msg + tired

@@ -62,8 +62,12 @@ class TreeModel:
                     i = yes if x < split else no
         return total
 
+    def predict_raw(self, row) -> float:
+        """Score before calibration."""
+        return _sigmoid(self.margin(row))
+
     def predict_proba(self, row) -> float:
-        p = _sigmoid(self.margin(row))
+        p = self.predict_raw(row)
         if self.calibration:
             p = _interpolate(p, self.calibration["x"], self.calibration["y"])
         return p

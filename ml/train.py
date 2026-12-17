@@ -30,7 +30,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import xgboost as xgb  # noqa: E402
 from sklearn.isotonic import IsotonicRegression  # noqa: E402
-from sklearn.metrics import average_precision_score, brier_score_loss, precision_recall_fscore_support, roc_auc_score  # noqa: E402
+from sklearn.metrics import average_precision_score, brier_score_loss, fbeta_score, precision_recall_fscore_support, roc_auc_score  # noqa: E402
 
 from kohra.features import FEATURE_NAMES  # noqa: E402
 from kohra.model import TreeModel  # noqa: E402
@@ -96,13 +96,13 @@ def export_booster(booster: xgb.Booster, feature_names, sample: pd.DataFrame) ->
 
 
 def best_threshold(y, p):
-    """Alert threshold that maximises F1 on validation."""
-    best = (0.5, -1.0)
-    for t in np.arange(0.05, 0.95, 0.01):
-        _, _, f1, _ = precision_recall_fscore_support(y, p >= t, average="binary", zero_division=0)
-        if f1 > best[1]:
-            best = (float(t), float(f1))
-    return best[0]
+    """Alert threshold that maximises F2 on validation.
+
+    F2 counts recall as twice as important as precision: driving into fog we
+    missed is worse than a warning that came to nothing.
+    """
+    grid = np.arange(0.03, 0.95, 0.01)
+    return float(max(grid, key=lambda t: fbeta_score(y, p >= t, beta=2, zero_division=0)))
 
 
 def rule_baseline(df):
@@ -230,8 +230,10 @@ def main():
         # parity: the Lambda evaluator must match what was evaluated above
         tm = TreeModel(out["models"][name])
         sample = te.sample(min(2000, len(te)), random_state=0)
-        mine = np.array([tm.predict_proba([None if pd.isna(v) else float(v) for v in row]) for row in sample[FEATURE_NAMES].itertuples(index=False)])
-        m["export_max_abs_diff"] = float(np.max(np.abs(mine - predict(fit, sample))))
+        rows = [[None if pd.isna(v) else float(v) for v in row] for row in sample[FEATURE_NAMES].itertuples(index=False)]
+        m["export_max_abs_diff"] = float(np.max(np.abs([tm.predict_raw(r) for r in rows] - predict_raw(fit, sample))))
+        # Steep calibration steps magnify float32 rounding, so this one can be a little larger.
+        m["calibrated_max_abs_diff"] = float(np.max(np.abs([tm.predict_proba(r) for r in rows] - predict(fit, sample))))
         out["metrics"][name] = m
         print(name, json.dumps(m, indent=1))
 

@@ -4,7 +4,7 @@
 
 const Charts = (() => {
   const NS = "http://www.w3.org/2000/svg";
-  const W = 560, H = 210, L = 38, R = 10, T = 14, B = 26;
+  const W = 560, H = 210, L = 50, R = 12, T = 14, B = 26;
 
   const el = (tag, attrs = {}, text) => {
     const n = document.createElementNS(NS, tag);
@@ -99,7 +99,8 @@ const Charts = (() => {
       const x = L + step * i + (step - bw) / 2;
       f.svg.appendChild(column(x, y(it.value), bw, y(0), "f1"));
       f.svg.appendChild(el("line", { x1: x - 3, x2: x + bw + 3, y1: y(it.ref), y2: y(it.ref), class: "ref" }));
-      if (i % 3 === 0 || i === items.length - 1) f.svg.appendChild(el("text", { x: x + bw / 2, y: H - 8, class: "lab mid" }, it.label));
+      const last = i === items.length - 1;
+      if (i % 5 === 0 || last) f.svg.appendChild(el("text", { x: last ? W - R : x + bw / 2, y: H - 8, class: `lab ${last ? "end" : "mid"}` }, it.label));
     });
     items.forEach((it, i) => hit(f, L + step * i, step, it.tip));
     table(root, tableText, head, rows);

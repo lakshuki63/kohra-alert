@@ -97,3 +97,25 @@ def test_high_risk_means_we_would_warn():
     from kohra.route import risk_level
 
     assert [risk_level(p, 0.25) for p in (0.05, 0.1, 0.25, 0.5)] == ["low", "moderate", "high", "severe"]
+    assert risk_level(0.3, 0.1) == "high"  # a low threshold does not make 30% "severe"
+
+
+def test_long_trip_is_scored_to_its_end(trained_model, monkeypatch):
+    """The last departure must not be judged on the wrong hours for lack of data."""
+    monkeypatch.setattr(service, "_model", KohraModel.load(str(trained_model)))
+    fetch = lambda coords: [synthetic.hourly_block("2025-01-10T00:00", 96, seed=i) for i, _ in enumerate(coords)]
+    r = service.route_forecast([[28.7, 77.15], [25.3, 82.97]], speed_kmh=40, now=datetime(2025, 1, 11, 2, 0), hourly_fetcher=fetch)
+    assert len(r["times"]) >= 18 + r["distance_km"] / 40
+
+
+def test_web_text_exists_in_both_languages():
+    import os
+    import re
+
+    web = os.path.join(os.path.dirname(__file__), "..", "web")
+    text = {n: open(os.path.join(web, n), encoding="utf-8").read() for n in ("i18n.js", "app.js", "index.html")}
+    en, hi = text["i18n.js"].split("\n  hi: {")
+    keys = lambda block: set(re.findall(r'(?:^|[ {])(\w+): "', block))
+    used = set(re.findall(r'data-i18n(?:-ph)?="(\w+)"', text["index.html"])) | set(re.findall(r'\bt\("(\w+)"', text["app.js"])) | set(re.findall(r'AppError\("(\w+)"', text["app.js"]))
+    assert used <= keys(en), used - keys(en)
+    assert used <= keys(hi), used - keys(hi)

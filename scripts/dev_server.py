@@ -1,6 +1,7 @@
 """Run the web app and API locally, no AWS needed.
 
     python scripts/dev_server.py            # real Open-Meteo forecasts
+    python scripts/dev_server.py --track    # also fill the 30-day track record
     python scripts/dev_server.py --fake     # synthetic weather (offline UI work)
 
 Open http://localhost:8000. /subscribe is disabled locally (needs SNS).
@@ -12,12 +13,27 @@ import http.server
 import json
 import os
 import sys
+import urllib.parse
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 WEB = os.path.join(ROOT, "web")
 
 import handlers  # noqa: E402
+
+
+class MemoryTable:
+    """Stands in for DynamoDB so the track record works locally."""
+
+    def __init__(self):
+        self.items = {}
+
+    def put_item(self, Item, **_):
+        self.items[(Item["pk"], Item["sk"])] = Item
+
+    def query(self, ExpressionAttributeValues, **_):
+        v = ExpressionAttributeValues
+        return {"Items": [i for (pk, sk), i in sorted(self.items.items()) if pk == v[":p"] and v.get(":a", "") <= sk <= v.get(":b", "~")]}
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -30,7 +46,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.path == "/subscribe":
             out = {"statusCode": 400, "body": json.dumps({"error": "Alerts need the AWS deployment (SNS)."})}
         else:
-            out = handlers.api_handler({"requestContext": {"http": {"method": method}}, "rawPath": self.path, "body": body})
+            path, _, query = self.path.partition("?")
+            out = handlers.api_handler({
+                "requestContext": {"http": {"method": method}}, "rawPath": path, "body": body,
+                "queryStringParameters": dict(urllib.parse.parse_qsl(query)),
+            })
         self.send_response(out["statusCode"])
         self.send_header("content-type", "application/json")
         self.end_headers()
@@ -42,7 +62,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_header("content-type", "application/javascript")
             self.end_headers()
             self.wfile.write(f'window.KOHRA_API = "http://localhost:{self.server.server_port}";'.encode())
-        elif self.path in ("/routes", "/model"):
+        elif self.path.partition("?")[0] in ("/routes", "/model", "/track-record"):
             self._api("GET")
         else:
             super().do_GET()
@@ -55,6 +75,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--fake", action="store_true", help="synthetic weather instead of Open-Meteo")
+    ap.add_argument("--track", action="store_true", help="fill the track record from the past 30 days (takes a minute)")
     ap.add_argument("--model", help="path to kohra_model.json (default src/model)")
     args = ap.parse_args()
     from kohra import openmeteo, service
@@ -71,6 +92,12 @@ def main():
 
         first = (start - timedelta(days=1)).strftime("%Y-%m-%dT00:00")
         openmeteo.forecast = lambda pts: [synthetic.hourly_block(first, 72, seed=i // 3) for i in range(len(pts))]
+    table = MemoryTable()
+    handlers._table = lambda: table
+    if args.track:
+        from kohra import verify
+
+        print("track record:", verify.backfill(table, service.now_ist()), flush=True)
     print(f"Kohra Alert dev server on http://localhost:{args.port}")
     http.server.ThreadingHTTPServer(("", args.port), Handler).serve_forever()
 

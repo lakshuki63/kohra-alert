@@ -8,11 +8,19 @@ Parameters:
     Default: "*"
     Description: Frontend origin for CORS (your Amplify URL once you have it)
 
+  AlarmEmail:
+    Type: String
+    Default: ""
+    Description: Gets an email when a Lambda fails (leave empty for none)
+
+Conditions:
+  HasAlarmEmail: !Not [!Equals [!Ref AlarmEmail, ""]]
+
 Globals:
   Function:
-    Runtime: python3.12
+    Runtime: python3.13
     Architectures: [arm64]
-    MemorySize: 512
+    MemorySize: 1769  # one full vCPU: scoring trees is pure Python
     Timeout: 29
     CodeUri: src/
     Environment:
@@ -65,6 +73,7 @@ Resources:
         Routes: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /routes, Method: GET } }
         Model: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /model, Method: GET } }
         Forecast: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /forecast, Method: POST } }
+        TrackRecord: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /track-record, Method: GET } }
         Subscribe: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /subscribe, Method: POST } }
 
   SweepFunction:
@@ -80,6 +89,79 @@ Resources:
           Type: ScheduleV2
           Properties:
             ScheduleExpression: rate(1 hour)
+
+  VerifyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.verify_handler
+      Timeout: 300
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Table }
+      Events:
+        Daily:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: cron(0 18 * * ? *)
+            ScheduleExpressionTimezone: Asia/Kolkata
+
+  # Operations alarms. Separate from AlertTopic, which is for drivers.
+  OpsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: Kohra Alert ops
+
+  OpsEmail:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlarmEmail
+    Properties:
+      TopicArn: !Ref OpsTopic
+      Protocol: email
+      Endpoint: !Ref AlarmEmail
+
+  ApiErrors:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Forecast API Lambda is failing
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref ApiFunction }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsTopic]
+
+  SweepErrors:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Hourly alert sweep is failing, so drivers may miss warnings
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref SweepFunction }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsTopic]
+
+  VerifyErrors:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Daily track-record check is failing
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref VerifyFunction }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsTopic]
 
 Outputs:
   ApiUrl:

@@ -2,16 +2,18 @@
 
 api_handler    API Gateway HTTP API (payload v2): routes, forecast, subscribe, model card
 sweep_handler  EventBridge, hourly: re-forecast every subscription, alert via SNS
+verify_handler EventBridge, daily: store tomorrow's predictions, check yesterday's against METAR
 """
 from __future__ import annotations
 
 import json
 import os
+import re
 import time
 import uuid
 from datetime import datetime, timedelta
 
-from kohra import service
+from kohra import service, verify
 from kohra.presets import ROUTES
 
 TABLE_NAME = os.environ.get("TABLE_NAME", "")
@@ -87,21 +89,31 @@ def _waypoints(body):
         raise ValueError("give route_id, or 2-25 waypoints as [lat, lon]")
     out = []
     for wp in wps:
-        lat, lon = float(wp[0]), float(wp[1])
+        try:
+            lat, lon = float(wp[0]), float(wp[1])
+        except (TypeError, IndexError, KeyError):
+            raise ValueError("give waypoints as [lat, lon]")
         if not (5 <= lat <= 38 and 67 <= lon <= 98):
             raise ValueError("waypoints must be inside India")
         out.append([lat, lon])
     return out
 
 
-def _sleep(body):
-    v = body.get("sleep_hours")
+def _number(body, key, low, high):
+    v = body.get(key)
     if v in (None, ""):
         return None
-    v = float(v)
-    if not 0 <= v <= 16:
-        raise ValueError("sleep_hours must be 0-16")
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        raise ValueError(f"{key} must be a number")
+    if not low <= v <= high:
+        raise ValueError(f"{key} must be {low}-{high}")
     return v
+
+
+def _sleep(body):
+    return _number(body, "sleep_hours", 0, 16)
 
 
 def api_handler(event, context=None):
@@ -111,6 +123,8 @@ def api_handler(event, context=None):
         body = json.loads(event.get("body") or "{}")
     except json.JSONDecodeError:
         return _resp(400, {"error": "invalid JSON"})
+    if not isinstance(body, dict):
+        return _resp(400, {"error": "send a JSON object"})
 
     try:
         if path == "/routes" and method == "GET":
@@ -121,26 +135,34 @@ def api_handler(event, context=None):
         if path == "/forecast" and method == "POST":
             result = service.route_forecast(
                 _waypoints(body),
-                speed_kmh=body.get("speed_kmh"),
+                speed_kmh=_number(body, "speed_kmh", 20, 110),
                 sleep_hours=_sleep(body),
                 depart_at=body.get("depart_at"),
                 cache=_cache(),
             )
             return _resp(200, result)
+        if path == "/track-record" and method == "GET":
+            days = int((event.get("queryStringParameters") or {}).get("days") or 7)
+            if not 1 <= days <= 90:
+                raise ValueError("days must be 1-90")
+            return _resp(200, verify.track_record(_table(), days, service.now_ist()))
         if path == "/subscribe" and method == "POST":
             return _resp(200, subscribe(body))
+    except service.TooLate as e:
+        return _resp(400, {"error": str(e), "code": "too_late"})
     except ValueError as e:
         return _resp(400, {"error": str(e)})
     except RuntimeError as e:
-        return _resp(502, {"error": str(e)})
+        print(f"upstream failure: {e}")
+        return _resp(502, {"error": "weather service unavailable"})
     return _resp(404, {"error": "not found"})
 
 
 def subscribe(body):
-    email = (body.get("email") or "").strip()
-    if "@" not in email or len(email) > 254:
+    email = str(body.get("email") or "").strip()
+    if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         raise ValueError("valid email required")
-    depart = body.get("depart_time", "")
+    depart = str(body.get("depart_time") or "")
     try:
         datetime.strptime(depart, "%H:%M")
     except ValueError:
@@ -162,6 +184,7 @@ def subscribe(body):
             "depart_time": depart,
             "sleep_hours": str(_sleep(body)) if _sleep(body) is not None else "",
             "last_alert": "",
+            "lang": "hi" if body.get("lang") == "hi" else "en",
         }
     )
     return {"sub_id": sub_id, "status": "Check your inbox and confirm the AWS SNS email to start alerts."}
@@ -185,32 +208,56 @@ def sweep_handler(event=None, context=None):
             break
         kwargs["ExclusiveStartKey"] = page["LastEvaluatedKey"]
 
-    sent = 0
+    sent, failed = 0, 0
     for item in items:
-        depart = _next_departure(item["depart_time"], now)
-        if depart - now > timedelta(hours=12):
-            continue  # too early: the forecast will be better closer to the trip
-        trip_key = depart.isoformat(timespec="minutes")
-        if item.get("last_alert") == trip_key:
-            continue
-        sleep = float(item["sleep_hours"]) if item.get("sleep_hours") else None
-        result = service.route_forecast(
-            json.loads(item["waypoints"]), sleep_hours=sleep, depart_at=trip_key, now=now, cache=_cache()
-        )
-        planned = result["planned"]
-        if not planned or not planned["alert"]:
-            continue
-        sub_id = item["pk"].split("#", 1)[1]
-        _sns_client().publish(
-            TopicArn=TOPIC_ARN,
-            Subject=f"Kohra Alert: dense fog on {item['route_name']}"[:100],
-            Message=f"{result['advice']}\n\nRoute: {item['route_name']}\nPlanned departure: {trip_key.replace('T', ' ')} IST\n\nStay safe. Kohra Alert",
-            MessageAttributes={"sub_id": {"DataType": "String", "StringValue": sub_id}},
-        )
-        table.update_item(
-            Key={"pk": item["pk"], "sk": "SUB"},
-            UpdateExpression="SET last_alert = :k",
-            ExpressionAttributeValues={":k": trip_key},
-        )
-        sent += 1
-    return {"checked": len(items), "alerts_sent": sent}
+        try:
+            sent += _alert_if_foggy(item, now)
+        except Exception as e:  # one bad route must not stop everyone else's alerts
+            failed += 1
+            print(f"sweep failed for {item['pk']}: {e!r}")
+    result = {"checked": len(items), "alerts_sent": sent, "failed": failed}
+    if failed:
+        raise RuntimeError(f"sweep finished with failures: {result}")  # trips the CloudWatch alarm
+    return result
+
+
+def _alert_if_foggy(item, now) -> bool:
+    depart = _next_departure(item["depart_time"], now)
+    if depart - now > timedelta(hours=12):
+        return False  # too early: the forecast will be better closer to the trip
+    trip_key = depart.isoformat(timespec="minutes")
+    if item.get("last_alert") == trip_key:
+        return False
+    sleep = float(item["sleep_hours"]) if item.get("sleep_hours") else None
+    result = service.route_forecast(
+        json.loads(item["waypoints"]), sleep_hours=sleep, depart_at=trip_key, now=now, cache=_cache()
+    )
+    if not result["planned"]["alert"]:
+        return False
+    when = trip_key.replace("T", " ")
+    if item.get("lang") == "hi":
+        message = f"{result['advice_hi']}\n\nरास्ता: {item['route_name']}\nनिकलने का समय: {when} IST\n\nसुरक्षित रहें। कोहरा अलर्ट"
+    else:
+        message = f"{result['advice']}\n\nRoute: {item['route_name']}\nPlanned departure: {when} IST\n\nStay safe. Kohra Alert"
+    subject = f"Kohra Alert: dense fog on {item['route_name']}".replace("→", "to").replace("–", "-")
+    _sns_client().publish(
+        TopicArn=TOPIC_ARN,
+        Subject=subject.encode("ascii", "ignore").decode()[:100],  # SNS subjects must be ASCII
+        Message=message,
+        MessageAttributes={"sub_id": {"DataType": "String", "StringValue": item["pk"].split("#", 1)[1]}},
+    )
+    _table().update_item(
+        Key={"pk": item["pk"], "sk": "SUB"},
+        UpdateExpression="SET last_alert = :k",
+        ExpressionAttributeValues={":k": trip_key},
+    )
+    return True
+
+
+def verify_handler(event=None, context=None):
+    """Daily. Invoke by hand with {"backfill_days": 30} once, to fill the days before launch."""
+    now = service.now_ist()
+    days = int((event or {}).get("backfill_days") or 0)
+    result = verify.backfill(_table(), now, min(days, 60)) if days else verify.daily(_table(), now)
+    print(json.dumps(result))
+    return result
