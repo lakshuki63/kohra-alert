@@ -6,14 +6,15 @@ Region used throughout: **ap-south-1 (Mumbai)**. Time needed: about 1 hour, plus
 
 1. Create an AWS account (new accounts get Free Tier credits). Turn on MFA for the root user. Create an IAM user or use IAM Identity Center for daily work.
 2. Install the [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) and the [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html).
-3. Run `aws configure`, then set the region to `ap-south-1`.
-4. Set a billing alarm: Billing → Budgets → create a "Zero spend" budget.
+3. Run `aws configure`, then set the region to `ap-south-1`. Never paste keys into a chat or commit them.
+4. Set a budget alert: Billing → Budgets → monthly budget of $20, emails at 50 % and 100 %.
+5. Check the SageMaker quota early: Service Quotas → Amazon SageMaker → "ml.m5.xlarge for training job usage". New accounts can have 0, and an increase can take a day or more.
 
 ## 1. Get the data and build the dataset
 
 ```bash
 pip install -r requirements-dev.txt
-python ml/fetch_data.py        # ~15-30 min the first time, cached after
+python ml/fetch_data.py        # ~20 min the first time, cached after; rerun if a download fails
 python ml/build_dataset.py
 ```
 
@@ -31,19 +32,28 @@ python ml/build_dataset.py
 
 **Locally:** `python ml/train.py` (same script, same output).
 
-Commit `src/model/kohra_model.json` and `src/model/metrics.json`.
+**Tune overnight (optional):** `python ml/overnight.py --hours 7` tunes, retrains and reruns the backtest. Tuned parameters are used only if they beat the defaults on the validation winter.
+
+Commit everything in `src/model/` (model, metrics, backtest, best parameters).
 
 ## 3. Deploy the backend
 
 ```bash
-sam build
-sam deploy --guided      # stack name: kohra-alert, region: ap-south-1, accept defaults
+sam build                # needs Python 3.13 on PATH
+sam deploy --guided      # stack name: kohra-alert, region: ap-south-1, AlarmEmail: your email
 ```
+Confirm the "Kohra Alert ops" email from AWS to receive error alarms.
+
 Copy the **ApiUrl** output.
 
 Check it works:
 ```bash
 curl https://<api-id>.execute-api.ap-south-1.amazonaws.com/routes
+```
+
+Fill the 30-day track record once. After that it updates itself daily at 18:00 IST:
+```bash
+sam remote invoke VerifyFunction --stack-name kohra-alert --event '{"backfill_days": 30}'
 ```
 
 ## 4. Host the frontend on Amplify
@@ -52,7 +62,7 @@ curl https://<api-id>.execute-api.ap-south-1.amazonaws.com/routes
 2. Under Hosting → **Environment variables**, add `KOHRA_API` = your ApiUrl. Redeploy.
 3. Lock CORS to your site:
    ```bash
-   sam deploy --parameter-overrides AllowedOrigin=https://main.<id>.amplifyapp.com
+   sam deploy --parameter-overrides AllowedOrigin=https://main.<id>.amplifyapp.com AlarmEmail=<your email>
    ```
 
 ## 5. Test alerts end to end
@@ -63,7 +73,7 @@ curl https://<api-id>.execute-api.ap-south-1.amazonaws.com/routes
    ```bash
    sam remote invoke SweepFunction --stack-name kohra-alert
    ```
-   It returns `{"checked": n, "alerts_sent": m}`. An alert email arrives if your route crosses the threshold.
+   It returns `{"checked": n, "alerts_sent": m, "failed": 0}`. An alert email arrives if your route crosses the threshold.
 
 ## Cost
 

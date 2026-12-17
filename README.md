@@ -19,6 +19,8 @@ Every winter, dense fog (*kohra*) covers the Indo-Gangetic plain. Visibility dro
 3. **Get the safest slot**, e.g. *"Fog warning: 72% chance near km 48 if you leave at 06:00. Leaving at 11:00 drops it to 9%."*
 4. **⌚ Driver readiness:** enter last night's sleep from your watch. Under 6 hours, Kohra Alert warns at a lower fog probability, because a tired driver in fog is the worst combination.
 5. **Email alerts:** subscribe with your usual departure time. Every hour AWS re-checks your route and emails you if dense fog is coming.
+6. **Public track record:** every evening the app saves the next day's forecast for 19 airports, then scores it against the visibility they actually report. Hits and misses are shown in the app.
+7. **English and Hindi**, including the alert emails, on phone and desktop.
 
 ## The ML: learn at airports, predict anywhere
 
@@ -26,11 +28,13 @@ Airports report real visibility every 30 minutes (METAR). Highways don't. So:
 
 | Step | What |
 |---|---|
-| **Labels** | Hourly minimum visibility from METAR at 8 fog-belt airports (Delhi, Lucknow, Amritsar, Chandigarh, Jaipur, Patna, Varanasi, Agra), winters 2010-11 → 2024-25. Source: Iowa Environmental Mesonet archive. |
-| **Features** | 22 weather-only features from Open-Meteo for the same place and hour: humidity, dew-point depression, wind (3 h mean), night cooling since the 12 h max, low cloud, 6 h radiation, pressure tendency, time of day and season. |
+| **Labels** | Hourly minimum visibility from METAR at 19 North Indian airports, winters 2010-11 → 2025-26. Source: Iowa Environmental Mesonet archive. About 7 airports have dense records throughout; most of the others only from December 2023. |
+| **Features** | 20 weather-only features from Open-Meteo for the same place and hour: humidity, dew-point depression, wind (3 h mean), night cooling since the 12 h max, 6 h radiation, pressure tendency, time of day and season. |
 | **Why weather-only** | Open-Meteo's *forecast* API gives the same variables **for any lat/lon**. A model trained at airports therefore scores any point on a highway. |
 | **Model** | Two XGBoost classifiers: dense fog (< 200 m, IMD "dense") and any fog (< 1 km). |
-| **Honest evaluation** | Time-based split: train 2010–2022, validate 2022-23 (early stopping, alert threshold), **test on winters 2023-24 and 2024-25** that the model never saw. Compared against a forecaster's rule of thumb (RH ≥ 95 %, wind ≤ 7 km/h, night). |
+| **Honest evaluation** | Time-based split: train on winters 2010-11 to 2023-24, validate on 2024-25 (early stopping, calibration, alert threshold), **test on winter 2025-26**, which the model never saw. `ml/backtest.py` repeats this for all 16 winters. Compared against a forecaster's rule of thumb (RH ≥ 95 %, wind ≤ 7 km/h, night). |
+| **Calibration** | Isotonic regression on the validation winter, so a 30 % forecast means fog about 30 % of the time. The alert threshold counts a missed fog hour as worse than a false alarm (F2). |
+| **Tuning** | Optuna (`ml/tune.py`) on winters inside the training years only. |
 | **Serving** | Trees exported to compact JSON and evaluated by a ~60-line pure-Python scorer in Lambda. No numpy or xgboost in the Lambda, and parity with XGBoost is checked to 1e-4 on every training run. |
 
 Results (test winters): see [`src/model/metrics.json`](src/model/metrics.json). They are also shown live in the app's "How it works" card.
@@ -50,6 +54,8 @@ Results (test winters): see [`src/model/metrics.json`](src/model/metrics.json). 
                           └──▶ Amazon SNS       (email subscription, filter policy per user)
 
  Amazon EventBridge (hourly) ──▶ AWS Lambda  sweep_handler ──▶ SNS email "dense fog on your route"
+ Amazon EventBridge (daily)  ──▶ AWS Lambda  verify_handler ─▶ DynamoDB track record (forecast vs METAR)
+ Amazon CloudWatch alarms on every Lambda ──▶ SNS email to the operator
 
  Training:  METAR + Open-Meteo archive ──▶ Amazon S3 ──▶ Amazon SageMaker training job
             (XGBoost container, script mode) ──▶ model.tar.gz ──▶ bundled into the Lambda
@@ -59,10 +65,11 @@ Results (test winters): see [`src/model/metrics.json`](src/model/metrics.json). 
 |---|---|
 | **SageMaker** | Training job on the managed XGBoost container (`ml/sagemaker_job.py`) |
 | **S3** | Training dataset, source bundle, model artifacts |
-| **Lambda** | Forecast API and hourly alert sweep (Python 3.12, arm64) |
+| **Lambda** | Forecast API, hourly alert sweep, daily verification (Python 3.13, arm64) |
 | **API Gateway** | HTTP API with CORS and throttling |
-| **DynamoDB** | Subscriptions, plus an Open-Meteo response cache with TTL |
-| **EventBridge Scheduler** | Hourly sweep |
+| **DynamoDB** | Subscriptions, track record, and an Open-Meteo response cache with TTL |
+| **EventBridge Scheduler** | Hourly sweep, daily verification at 18:00 IST |
+| **CloudWatch** | Alarms when a Lambda fails |
 | **SNS** | Email alerts, one topic with a per-subscriber filter policy |
 | **Amplify Hosting** | Static frontend, auto-deployed from GitHub |
 | **SAM / CloudFormation** | All infrastructure as code (`template.yaml`) |
