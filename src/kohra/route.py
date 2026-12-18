@@ -44,19 +44,25 @@ def sample_route(waypoints, step_km: float = 20.0):
     return out
 
 
-def departure_options(prob_grid, points, start_index: int, horizon: int, speed_kmh: float):
+def eta_hours(pt, speed_kmh: float = 60.0) -> float:
+    eta = pt.get("eta_h")
+    return eta if eta is not None else pt["km"] / speed_kmh
+
+
+def departure_options(prob_grid, points, start_index: int, horizon: int, speed_kmh: float = 60.0):
     """Score each possible departure hour.
 
     prob_grid[p][h] is the dense-fog probability at point p, hour index h.
-    Leaving at hour d, you reach point p at hour d + km/speed. The risk of a
-    departure is the worst probability you drive through.
+    Leaving at hour d, you reach point p at hour d + eta_h (the road's own travel
+    time; km/speed when a point has none). The risk of a departure is the worst
+    probability you drive through.
     """
     n_hours = len(prob_grid[0]) if prob_grid else 0
     options = []
     for d in range(start_index, min(start_index + horizon, n_hours)):
         worst, worst_p = 0.0, 0
         for p, pt in enumerate(points):
-            h = d + int(round(pt["km"] / speed_kmh))
+            h = d + int(round(eta_hours(pt, speed_kmh)))
             if h >= n_hours:
                 h = n_hours - 1
             if prob_grid[p][h] > worst:

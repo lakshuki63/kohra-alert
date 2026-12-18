@@ -69,8 +69,16 @@ Resources:
             - Effect: Allow
               Action: sns:Subscribe
               Resource: !Ref AlertTopic
+            # Amazon Location (Places + Routes v2): IAM-signed, no API key
+            - Effect: Allow
+              Action: [geo-places:Suggest, geo-places:GetPlace]
+              Resource: !Sub "arn:${AWS::Partition}:geo-places:${AWS::Region}::provider/default"
+            - Effect: Allow
+              Action: geo-routes:CalculateRoutes
+              Resource: !Sub "arn:${AWS::Partition}:geo-routes:${AWS::Region}::provider/default"
       Events:
         Routes: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /routes, Method: GET } }
+        Places: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /places, Method: GET } }
         Model: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /model, Method: GET } }
         Forecast: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /forecast, Method: POST } }
         TrackRecord: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /track-record, Method: GET } }
@@ -84,6 +92,10 @@ Resources:
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref Table }
         - SNSPublishMessagePolicy: { TopicName: !GetAtt AlertTopic.TopicName }
+        - Statement:
+            - Effect: Allow
+              Action: geo-routes:CalculateRoutes
+              Resource: !Sub "arn:${AWS::Partition}:geo-routes:${AWS::Region}::provider/default"
       Events:
         Hourly:
           Type: ScheduleV2

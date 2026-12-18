@@ -1,0 +1,2 @@
+# Lambda's bundled boto3 may predate geo-places / geo-routes (Amazon Location v2), so pin a version we tested.
+boto3==1.45.2

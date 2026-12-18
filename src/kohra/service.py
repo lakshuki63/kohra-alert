@@ -9,7 +9,8 @@ from datetime import datetime, timedelta, timezone
 from . import openmeteo
 from .features import build_features
 from .model import KohraModel
-from .route import departure_options, risk_level, sample_route
+from . import geo
+from .route import departure_options, eta_hours, risk_level, sample_route
 
 IST = timezone(timedelta(hours=5, minutes=30))
 HORIZON_HOURS = 24
@@ -68,10 +69,17 @@ def readiness(sleep_hours):
     }
 
 
-def route_forecast(waypoints, *, speed_kmh=None, sleep_hours=None, depart_at=None, now=None, cache=None, hourly_fetcher=None):
+def route_forecast(waypoints=None, *, trip=None, speed_kmh=None, sleep_hours=None, depart_at=None, now=None, cache=None, hourly_fetcher=None):
+    """Forecast a trip. Give `trip` (from geo.route: real roads and ETAs) or `waypoints` (straight lines at speed_kmh)."""
     model = get_model()
     speed = float(speed_kmh or DEFAULT_SPEED_KMH)
-    points = sample_route(waypoints)
+    if trip is not None:
+        points = geo.sample_path(trip["path"])
+    else:
+        points = sample_route(waypoints)
+        for p in points:
+            p["eta_h"] = round(p["km"] / speed, 3)
+            p["limit_kmh"] = None
     coords = [(p["lat"], p["lon"]) for p in points]
     hourly_list = (hourly_fetcher or (lambda c: fetch_hourly(c, cache)))(coords)
 
@@ -79,7 +87,7 @@ def route_forecast(waypoints, *, speed_kmh=None, sleep_hours=None, depart_at=Non
     start_hour = now.replace(minute=0, second=0, microsecond=0)
 
     # Score only the hours a trip can touch: the last departure plus the drive.
-    window = max(HORIZON_HOURS, DEPARTURE_HOURS + math.ceil(points[-1]["km"] / speed) + 1)
+    window = max(HORIZON_HOURS, DEPARTURE_HOURS + math.ceil(eta_hours(points[-1], speed)) + 1)
     all_times = hourly_list[0]["time"]
     start = next((i for i, t in enumerate(all_times) if datetime.fromisoformat(t) >= start_hour), len(all_times) - 1)
     times = all_times[start : start + window]
@@ -113,10 +121,12 @@ def route_forecast(waypoints, *, speed_kmh=None, sleep_hours=None, depart_at=Non
 
     reference = planned or (departures[0] if departures else None)
 
-    return {
+    out = {
         "generated_at": now.isoformat(timespec="minutes"),
         "speed_kmh": speed,
         "distance_km": points[-1]["km"],
+        "duration_min": int(math.ceil(eta_hours(points[-1], speed) * 60)),
+        "routed": trip is not None,
         "points": points,
         "times": times,
         "dense": [[round(v, 3) for v in row] for row in dense],
@@ -129,6 +139,11 @@ def route_forecast(waypoints, *, speed_kmh=None, sleep_hours=None, depart_at=Non
         "advice": _advice(reference, best, ready, planned is not None),
         "advice_hi": _advice_hi(reference, best, ready, planned is not None),
     }
+    if trip is not None:
+        out["vehicle"] = trip["vehicle"]
+        out["duration_min"] = trip["duration_min"]
+        out["path"] = [[p[0], p[1]] for p in trip["path"]]
+    return out
 
 
 def _hhmm(iso: str) -> str:

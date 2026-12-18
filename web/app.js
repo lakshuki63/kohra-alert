@@ -36,6 +36,8 @@ async function api(path, body) {
   const data = await res.json().catch(() => ({}));
   if (res.ok) return data;
   if (data.code === "too_late") throw new AppError("err_late");
+  if (data.code === "no_route") throw new AppError("err_no_route");
+  if (data.code === "maps") throw new AppError("err_maps");
   if (res.status === 400) throw new AppError("err_input", { msg: data.error || "" });
   if (res.status === 429) throw new AppError("err_busy");
   if ([502, 503, 504].includes(res.status)) throw new AppError("err_weather");
@@ -80,38 +82,150 @@ const routeLayer = L.layerGroup().addTo(map);
 const fogLayer = L.layerGroup().addTo(map);
 
 let routes = {};
-let custom = [];
 let result = null;
 let selected = 0;
 let model = null;
 let track = null;
 let trackDays = 7;
 let subState = null; // key or AppError shown under the alerts form
+const trip = { from: null, to: null }; // {label, lat, lon}
+let userPos = null; // [lat, lon] once the user shares location
 
-function drawRoute(waypoints) {
+const shortName = (label) => String(label || "").split(",")[0].trim();
+
+function drawEnds() {
   routeLayer.clearLayers();
   fogLayer.clearLayers();
-  if (waypoints.length === 0) return;
-  waypoints.forEach((w) => L.circleMarker(w, { radius: 4, color: "#5b7cfa", weight: 2 }).addTo(routeLayer));
-  if (waypoints.length > 1) {
-    const line = L.polyline(waypoints, { color: "#5b7cfa", weight: 3, dashArray: "6 6" }).addTo(routeLayer);
-    map.fitBounds(line.getBounds(), { padding: [30, 30] });
-  }
+  const ends = [trip.from, trip.to].filter(Boolean).map((p) => [p.lat, p.lon]);
+  ends.forEach((ll, i) => L.circleMarker(ll, { radius: 7, color: i ? "#e5484d" : "#3fb68b", weight: 3, fillOpacity: 0.9 }).addTo(routeLayer));
+  if (ends.length === 2) map.fitBounds(L.latLngBounds(ends), { padding: [40, 40] });
+  else if (ends.length === 1) map.setView(ends[0], 9);
 }
 
-map.on("click", (e) => {
-  if ($("route").value !== "custom") return;
-  custom.push([+e.latlng.lat.toFixed(4), +e.latlng.lng.toFixed(4)]);
-  drawRoute(custom);
-});
+// ---------- place search ----------
+function setPlace(kind, place) {
+  trip[kind] = place;
+  $(kind).value = place ? place.label : "";
+  result = null;
+  $("result").hidden = true;
+  drawEnds();
+}
+
+function placeBox(kind) {
+  const input = $(kind), list = $(`${kind}-list`);
+  let items = [], active = -1, timer = null, seq = 0;
+
+  const close = () => {
+    list.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    active = -1;
+  };
+  const highlight = (i) => {
+    active = i;
+    [...list.children].forEach((li, k) => li.setAttribute("aria-selected", String(k === i)));
+    if (i >= 0) input.setAttribute("aria-activedescendant", `${kind}-opt-${i}`);
+  };
+  const render = () => {
+    list.replaceChildren(...(items.length ? items : [null]).map((it, i) => {
+      const li = document.createElement("li");
+      if (!it) {
+        li.className = "empty";
+        li.textContent = t("no_places");
+        return li;
+      }
+      li.id = `${kind}-opt-${i}`;
+      li.setAttribute("role", "option");
+      li.textContent = it.label;
+      li.onpointerdown = (e) => { e.preventDefault(); choose(i); };
+      return li;
+    }));
+    list.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    highlight(-1);
+  };
+  async function choose(i) {
+    let place = items[i];
+    close();
+    if (!place) return;
+    if (place.lat === undefined) {
+      try {
+        place = { ...place, ...(await api(`/places?id=${encodeURIComponent(place.place_id)}`)).place, label: place.label };
+      } catch (e) {
+        return showError("form-error", asAppError(e));
+      }
+    }
+    showError("form-error", null);
+    setPlace(kind, { label: place.label, lat: place.lat, lon: place.lon });
+  }
+  async function search(q) {
+    const mine = ++seq;
+    const c = userPos || [map.getCenter().lat, map.getCenter().lng];
+    try {
+      const r = await api(`/places?q=${encodeURIComponent(q)}&near=${c[0].toFixed(3)},${c[1].toFixed(3)}`);
+      if (mine !== seq || document.activeElement !== input) return; // the user typed on, or left
+      items = r.results;
+      render();
+    } catch (_) {
+      close(); // search is a helper: the form error appears if they submit without a place
+    }
+  }
+  input.addEventListener("input", () => {
+    trip[kind] = null;
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (q.length < 3) return close();
+    timer = setTimeout(() => search(q), 300);
+  });
+  input.addEventListener("keydown", (e) => {
+    if (list.hidden) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const n = items.length;
+      if (n) highlight(e.key === "ArrowDown" ? (active + 1) % n : active <= 0 ? n - 1 : active - 1);
+    } else if (e.key === "Enter" && active >= 0) {
+      e.preventDefault();
+      choose(active);
+    } else if (e.key === "Escape") {
+      close();
+    }
+  });
+  input.addEventListener("blur", () => setTimeout(close, 150));
+}
+placeBox("from");
+placeBox("to");
+
+$("use-loc").onclick = () => {
+  const st = $("loc-status");
+  if (!navigator.geolocation) return (st.textContent = t("loc_failed"));
+  st.textContent = t("locating");
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      st.textContent = "";
+      userPos = [pos.coords.latitude, pos.coords.longitude];
+      setPlace("from", { label: t("my_location"), lat: +userPos[0].toFixed(5), lon: +userPos[1].toFixed(5) });
+    },
+    (err) => { st.textContent = t(err.code === err.PERMISSION_DENIED ? "loc_denied" : "loc_failed"); },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+  );
+};
 
 // ---------- form ----------
-function fillRoutes() {
-  const sel = $("route"), current = sel.value;
-  sel.replaceChildren();
-  for (const [id, r] of Object.entries(routes)) sel.add(new Option(routeName(id, r.name), id));
-  sel.add(new Option(t("route_custom"), "custom"));
-  if (current) sel.value = current;
+function renderQuick() {
+  $("quick").replaceChildren(...Object.entries(routes).map(([id, r]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.textContent = routeName(id, r.name);
+    b.onclick = () => {
+      const [a, z] = [r.waypoints[0], r.waypoints[r.waypoints.length - 1]];
+      trip.from = { label: r.from, lat: a[0], lon: a[1] };
+      setPlace("to", { label: r.to, lat: z[0], lon: z[1] });
+      $("from").value = r.from;
+      showError("form-error", null);
+    };
+    return b;
+  }));
 }
 
 async function loadRoutes() {
@@ -122,23 +236,22 @@ async function loadRoutes() {
   } catch (e) {
     return showError("load-error", asAppError(e), loadRoutes);
   }
-  fillRoutes();
-  onRouteChange();
+  renderQuick();
   loadModel();
   loadTrack();
 }
 
-function onRouteChange() {
-  const id = $("route").value;
-  $("custom-hint").hidden = id !== "custom";
-  drawRoute(id === "custom" ? custom : routes[id].waypoints);
-}
-$("route").onchange = onRouteChange;
-
-$("clear-custom").onclick = () => {
-  custom = [];
-  drawRoute(custom);
-};
+const vehicle = () => document.querySelector("input[name=vehicle]:checked")?.value || "car";
+try {
+  const saved = localStorage.getItem("kohra-vehicle");
+  const radio = saved && document.querySelector(`input[name=vehicle][value=${saved}]`);
+  if (radio) radio.checked = true;
+} catch (_) { /* storage blocked */ }
+document.querySelectorAll("input[name=vehicle]").forEach((r) => {
+  r.onchange = () => {
+    try { localStorage.setItem("kohra-vehicle", r.value); } catch (_) { /* not saved */ }
+  };
+});
 
 $("leave-mode").onchange = () => {
   const at = $("leave-mode").value === "at";
@@ -151,12 +264,13 @@ $("leave-mode").onchange = () => {
 };
 
 function routeBody() {
-  const id = $("route").value;
-  if (id === "custom") {
-    if (custom.length < 2) throw new AppError("err_points");
-    return { waypoints: custom };
-  }
-  return { route_id: id };
+  if (!trip.from || !trip.to) throw new AppError("err_trip");
+  return {
+    origin: [trip.from.lat, trip.from.lon],
+    destination: [trip.to.lat, trip.to.lon],
+    vehicle: vehicle(),
+    label: `${shortName(trip.from.label)} → ${shortName(trip.to.label)}`,
+  };
 }
 
 async function check() {
@@ -165,7 +279,7 @@ async function check() {
   btn.disabled = true;
   btn.textContent = t("going");
   try {
-    const body = { ...routeBody(), speed_kmh: +$("speed").value || 60 };
+    const body = routeBody();
     if ($("sleep").value !== "") body.sleep_hours = +$("sleep").value;
     if ($("leave-mode").value === "at") body.depart_at = $("leave-at").value;
     result = await api("/forecast", body);
@@ -177,9 +291,9 @@ async function check() {
     // Never leave an old forecast on screen next to an error.
     result = null;
     $("result").hidden = true;
-    fogLayer.clearLayers();
+    drawEnds();
     const err = asAppError(e);
-    showError("form-error", err, ["err_points", "err_input", "err_late"].includes(err.key) ? null : check);
+    showError("form-error", err, ["err_trip", "err_input", "err_late", "err_no_route"].includes(err.key) ? null : check);
     $("form-error").scrollIntoView({ behavior: "smooth", block: "nearest" });
   } finally {
     btn.disabled = false;
@@ -195,6 +309,10 @@ function renderResult() {
   const adv = $("advice");
   adv.textContent = (lang === "hi" && result.advice_hi) || result.advice;
   adv.className = `advice ${ref ? ref.level : "low"}`;
+  const mins = result.duration_min;
+  $("trip-sum").textContent = result.routed
+    ? t("trip_sum", { km: Math.round(result.distance_km), veh: t(`veh_${result.vehicle}`), dur: t("dur", { h: Math.floor(mins / 60), m: mins % 60 }) })
+    : "";
 
   const r = result.readiness;
   $("tired").hidden = !r.tired;
@@ -252,17 +370,19 @@ function selectDeparture(i) {
   const k0 = result.times.indexOf(d.time);
   fogLayer.clearLayers();
   routeLayer.clearLayers();
-  const latlngs = result.points.map((p) => [p.lat, p.lon]);
-  L.polyline(latlngs, { color: "#56657a", weight: 6, opacity: 0.6 }).addTo(routeLayer);
+  const latlngs = result.path || result.points.map((p) => [p.lat, p.lon]);
+  L.polyline(latlngs, { color: "#7cc4ff", weight: 5, opacity: 0.7 }).addTo(routeLayer);
   result.points.forEach((p, idx) => {
-    const k = Math.min(result.times.length - 1, k0 + Math.round(p.km / result.speed_kmh));
+    const eta = p.eta_h ?? p.km / result.speed_kmh;
+    const k = Math.min(result.times.length - 1, k0 + Math.round(eta));
     const dense = result.dense[idx][k], fog = result.fog[idx][k];
     L.circleMarker([p.lat, p.lon], {
       radius: 7 + dense * 8, color: "#0b1320", weight: 1, fillColor: COLORS[level(dense, result.threshold)], fillOpacity: 0.95,
     })
-      .bindPopup(t("popup", { km: Math.round(p.km), time: fmt(result.times[k]), dense: pct(dense), fog: pct(fog) }))
+      .bindPopup(t("popup", { km: Math.round(p.km), time: fmt(new Date(new Date(d.time).getTime() + eta * 3600e3)), dense: pct(dense), fog: pct(fog) }))
       .addTo(fogLayer);
   });
+  map.invalidateSize(); // the panels beside the map may have grown
   map.fitBounds(L.latLngBounds(latlngs), { padding: [30, 30] });
   $("selected").textContent =
     t("selected", { time: fmt(d.time), risk: pct(d.risk), km: Math.round(d.worst_km), total: Math.round(result.distance_km) }) +
@@ -423,7 +543,7 @@ function renderAll() {
   renderModel();
   renderTrack();
   renderSubscribe();
-  if (Object.keys(routes).length) fillRoutes();
+  if (Object.keys(routes).length) renderQuick();
   if (result) renderResult();
   for (const [id, [err, retry]] of [...shownErrors]) showError(id, err, retry);
 }

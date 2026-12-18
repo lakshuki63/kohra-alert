@@ -30,10 +30,30 @@
   <main>
     <section class="panel" id="plan">
       <h2 data-i18n="plan_h"></h2>
-      <label><span data-i18n="route"></span>
-        <select id="route"></select>
-      </label>
-      <p class="hint" id="custom-hint" hidden><span data-i18n="custom_hint"></span> <button type="button" id="clear-custom" class="link" data-i18n="clear"></button></p>
+      <div class="place">
+        <label for="from" data-i18n="from"></label>
+        <input id="from" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list"
+               aria-expanded="false" aria-controls="from-list" data-i18n-ph="search_ph" />
+        <ul id="from-list" class="suggest" role="listbox" hidden></ul>
+        <button type="button" id="use-loc" class="link" data-i18n="use_loc"></button>
+        <span id="loc-status" class="hint" role="status"></span>
+      </div>
+      <div class="place">
+        <label for="to" data-i18n="to"></label>
+        <input id="to" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list"
+               aria-expanded="false" aria-controls="to-list" data-i18n-ph="search_ph" />
+        <ul id="to-list" class="suggest" role="listbox" hidden></ul>
+      </div>
+      <div class="quick"><span class="hint" data-i18n="quick"></span><div id="quick" class="chips"></div></div>
+
+      <fieldset class="vehicle">
+        <legend data-i18n="vehicle"></legend>
+        <div class="switch">
+          <label><input type="radio" name="vehicle" value="bike" /><span data-i18n="v_bike"></span></label>
+          <label><input type="radio" name="vehicle" value="car" checked /><span data-i18n="v_car"></span></label>
+          <label><input type="radio" name="vehicle" value="truck" /><span data-i18n="v_truck"></span></label>
+        </div>
+      </fieldset>
 
       <div class="row">
         <label><span data-i18n="leave"></span>
@@ -47,14 +67,9 @@
         </label>
       </div>
 
-      <div class="row">
-        <label><span data-i18n="speed"></span>
-          <input type="number" id="speed" inputmode="numeric" min="20" max="110" value="60" />
-        </label>
-        <label><span data-i18n="sleep"></span> <span class="tag" data-i18n="sleep_tag"></span>
-          <input type="number" id="sleep" inputmode="decimal" min="0" max="16" step="0.5" data-i18n-ph="optional" />
-        </label>
-      </div>
+      <label><span data-i18n="sleep"></span> <span class="tag" data-i18n="sleep_tag"></span>
+        <input type="number" id="sleep" inputmode="decimal" min="0" max="16" step="0.5" data-i18n-ph="optional" />
+      </label>
 
       <button id="go" type="button" class="primary" data-i18n="go"></button>
       <div id="form-error" class="error" role="alert" hidden></div>
@@ -73,6 +88,7 @@
 
     <section class="panel" id="result" hidden>
       <h2 data-i18n="result_h"></h2>
+      <p id="trip-sum" class="hint"></p>
       <div id="advice" class="advice" aria-live="polite"></div>
       <div id="tired" class="tired" hidden></div>
       <div id="timeline"></div>

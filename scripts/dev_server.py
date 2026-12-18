@@ -62,7 +62,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_header("content-type", "application/javascript")
             self.end_headers()
             self.wfile.write(f'window.KOHRA_API = "http://localhost:{self.server.server_port}";'.encode())
-        elif self.path.partition("?")[0] in ("/routes", "/model", "/track-record"):
+        elif self.path.partition("?")[0] in ("/routes", "/model", "/track-record", "/places"):
             self._api("GET")
         else:
             super().do_GET()

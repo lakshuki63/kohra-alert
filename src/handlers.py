@@ -1,6 +1,6 @@
 """AWS Lambda entry points.
 
-api_handler    API Gateway HTTP API (payload v2): routes, forecast, subscribe, model card
+api_handler    API Gateway HTTP API (payload v2): routes, places, forecast, subscribe, model card
 sweep_handler  EventBridge, hourly: re-forecast every subscription, alert via SNS
 verify_handler EventBridge, daily: store tomorrow's predictions, check yesterday's against METAR
 """
@@ -13,7 +13,7 @@ import time
 import uuid
 from datetime import datetime, timedelta
 
-from kohra import service, verify
+from kohra import geo, service, verify
 from kohra.presets import ROUTES
 
 TABLE_NAME = os.environ.get("TABLE_NAME", "")
@@ -43,22 +43,29 @@ def _sns_client():
 
 
 class DynamoCache:
-    """Caches Open-Meteo responses so a busy hour costs one upstream call per route."""
+    """Caches upstream responses: Open-Meteo (FC, 45 min) and Amazon Location routes (RT, 6 h)."""
+
+    def __init__(self, prefix="FC", ttl_s=CACHE_TTL_S):
+        self.prefix, self.ttl_s = prefix, ttl_s
 
     def get(self, key):
-        item = _table().get_item(Key={"pk": f"FC#{key}", "sk": "FC"}).get("Item")
+        item = _table().get_item(Key={"pk": f"{self.prefix}#{key}", "sk": self.prefix}).get("Item")
         if item and int(item["expires"]) > time.time():
             return json.loads(item["data"])
         return None
 
     def put(self, key, data):
         _table().put_item(
-            Item={"pk": f"FC#{key}", "sk": "FC", "data": json.dumps(data), "expires": int(time.time()) + CACHE_TTL_S}
+            Item={"pk": f"{self.prefix}#{key}", "sk": self.prefix, "data": json.dumps(data), "expires": int(time.time()) + self.ttl_s}
         )
 
 
 def _cache():
     return DynamoCache() if TABLE_NAME else None
+
+
+def _route_cache():
+    return DynamoCache("RT", geo.ROUTE_TTL_S) if TABLE_NAME else None
 
 
 def _backtest():
@@ -99,6 +106,53 @@ def _waypoints(body):
     return out
 
 
+def _point(v, name):
+    """[lat, lon] or {"lat", "lon"} inside India."""
+    try:
+        lat, lon = (float(v["lat"]), float(v["lon"])) if isinstance(v, dict) else (float(v[0]), float(v[1]))
+    except (TypeError, IndexError, KeyError, ValueError):
+        raise ValueError(f"{name} must be [lat, lon]")
+    if not geo.in_india(lat, lon):
+        raise ValueError(f"{name} must be inside India")
+    return [lat, lon]
+
+
+def _trip_input(body):
+    """(origin, destination, vehicle) if the request is a real-road trip, else None."""
+    if body.get("origin") is None and body.get("destination") is None:
+        return None
+    vehicle = body.get("vehicle") or "car"
+    if vehicle not in geo.VEHICLES:
+        raise ValueError(f"vehicle must be one of {', '.join(geo.VEHICLES)}")
+    return _point(body.get("origin"), "origin"), _point(body.get("destination"), "destination"), vehicle
+
+
+def _trip(body):
+    t = _trip_input(body)
+    return geo.route(*t, cache=_route_cache()) if t else None
+
+
+def _label(body):
+    """Short trip name for alert emails, from the client's place labels."""
+    raw = str(body.get("label") or "Custom route")
+    return re.sub(r"[\x00-\x1f<>]", "", raw)[:80] or "Custom route"
+
+
+def places(q):
+    if q.get("id"):
+        return {"place": geo.get_place(str(q["id"])[:500])}
+    text = str(q.get("q") or "").strip()
+    if not 2 <= len(text) <= 100:
+        raise ValueError("q must be 2-100 characters")
+    near = None
+    if q.get("near"):
+        try:
+            near = _point(q["near"].split(","), "near")
+        except ValueError:
+            near = None  # bias only: outside India or malformed, just ignore it
+    return {"results": geo.suggest(text, near)}
+
+
 def _number(body, key, low, high):
     v = body.get(key)
     if v in (None, ""):
@@ -128,13 +182,20 @@ def api_handler(event, context=None):
 
     try:
         if path == "/routes" and method == "GET":
-            return _resp(200, {k: {"name": v["name"], "waypoints": v["waypoints"]} for k, v in ROUTES.items()})
+            return _resp(200, {k: {"name": v["name"], "from": v["from"], "to": v["to"], "waypoints": v["waypoints"]} for k, v in ROUTES.items()})
         if path == "/model" and method == "GET":
             m = service.get_model()
-            return _resp(200, {"features": m.features, "metrics": m.metrics, "trained_at": m.trained_at, "backtest": _backtest()})
+            import boto3
+
+            return _resp(200, {"features": m.features, "metrics": m.metrics, "trained_at": m.trained_at, "backtest": _backtest(),
+                               "runtime": {"boto3": boto3.__version__}})
+        if path == "/places" and method == "GET":
+            return _resp(200, places(event.get("queryStringParameters") or {}))
         if path == "/forecast" and method == "POST":
+            trip = _trip(body)
             result = service.route_forecast(
-                _waypoints(body),
+                None if trip else _waypoints(body),
+                trip=trip,
                 speed_kmh=_number(body, "speed_kmh", 20, 110),
                 sleep_hours=_sleep(body),
                 depart_at=body.get("depart_at"),
@@ -150,8 +211,13 @@ def api_handler(event, context=None):
             return _resp(200, subscribe(body))
     except service.TooLate as e:
         return _resp(400, {"error": str(e), "code": "too_late"})
+    except geo.NoRoute as e:
+        return _resp(400, {"error": str(e), "code": "no_route"})
     except ValueError as e:
         return _resp(400, {"error": str(e)})
+    except geo.MapsError as e:
+        print(f"maps failure: {e}")
+        return _resp(502, {"error": "maps service unavailable", "code": "maps"})
     except RuntimeError as e:
         print(f"upstream failure: {e}")
         return _resp(502, {"error": "weather service unavailable"})
@@ -167,7 +233,14 @@ def subscribe(body):
         datetime.strptime(depart, "%H:%M")
     except ValueError:
         raise ValueError("depart_time must be HH:MM")
-    wps = _waypoints(body)
+    trip = _trip_input(body)
+    if trip:
+        geo.route(*trip, cache=_route_cache())  # fail now, not in the hourly sweep, if there's no road
+        where = {"trip": json.dumps({"origin": trip[0], "destination": trip[1], "vehicle": trip[2]})}
+        name = _label(body)
+    else:
+        where = {"waypoints": json.dumps(_waypoints(body))}
+        name = ROUTES.get(body.get("route_id"), {}).get("name", "Custom route")
     sub_id = uuid.uuid4().hex[:12]
     _sns_client().subscribe(
         TopicArn=TOPIC_ARN,
@@ -179,8 +252,8 @@ def subscribe(body):
         Item={
             "pk": f"SUB#{sub_id}",
             "sk": "SUB",
-            "route_name": ROUTES.get(body.get("route_id"), {}).get("name", "Custom route"),
-            "waypoints": json.dumps(wps),
+            "route_name": name,
+            **where,
             "depart_time": depart,
             "sleep_hours": str(_sleep(body)) if _sleep(body) is not None else "",
             "last_alert": "",
@@ -229,9 +302,12 @@ def _alert_if_foggy(item, now) -> bool:
     if item.get("last_alert") == trip_key:
         return False
     sleep = float(item["sleep_hours"]) if item.get("sleep_hours") else None
-    result = service.route_forecast(
-        json.loads(item["waypoints"]), sleep_hours=sleep, depart_at=trip_key, now=now, cache=_cache()
-    )
+    if item.get("trip"):
+        t = json.loads(item["trip"])
+        kw = {"trip": geo.route(t["origin"], t["destination"], t["vehicle"], cache=_route_cache())}
+    else:
+        kw = {"waypoints": json.loads(item["waypoints"])}
+    result = service.route_forecast(**kw, sleep_hours=sleep, depart_at=trip_key, now=now, cache=_cache())
     if not result["planned"]["alert"]:
         return False
     when = trip_key.replace("T", " ")
