@@ -1,4 +1,4 @@
-# Kohra Alert: writeup (draft, fill the metrics after training)
+# Kohra Alert: writeup
 
 ## Problem
 Dense winter fog across North India causes tens of thousands of road accidents a year (34,262 fog/mist accidents in 2022, MoRTH). IMD's Fog Warning Portal shows, day by day, where fog is likely, including on national highways. What commuters, truckers, bus drivers and families still have to work out alone is the decision: *on my road, if I leave at this hour, will I drive into a wall of fog, and would leaving later help?*
@@ -12,8 +12,9 @@ Anyone driving the fog belt between November and February: the Yamuna and Agra鈥
 A web app that forecasts dense fog (< 200 m) along a route for every departure hour in the next 18 hours, picks the safest slot, adjusts for a tired driver (sleep hours read off the user's watch), and emails alerts before a planned trip.
 
 ## How it works
-- **ML:** XGBoost classifiers trained on METAR visibility from 8 fog-belt airports (15 winters), paired with Open-Meteo weather features. The model uses weather-only inputs, so it predicts anywhere on a highway, not only at airports.
-- **Evaluation:** tested on two unseen winters (2023-24, 2024-25). Dense-fog PR-AUC __, recall __ at precision __, against a rule-of-thumb baseline at recall __ / precision __.
+- **ML:** XGBoost classifiers trained on METAR visibility from 19 North Indian airports (16 winters, 2010-11 to 2025-26), paired with Open-Meteo weather features. The model uses weather-only inputs, so it predicts anywhere on a highway, not only at airports.
+- **Evaluation:** tested on winter 2025-26, which the model never saw. Dense-fog PR-AUC 0.474 (chance 0.056); it catches 91 % of dense-fog hours, and 31 % of its warnings are right. A forecaster's rule of thumb catches 60 % at 36 %. Holding out each of the 16 winters in turn, the model beats chance in every one (mean PR-AUC 0.382 vs 0.048). Probabilities are calibrated with isotonic regression.
+- **Live skill is lower:** on real day-ahead forecasts for Nov 17 to Dec 16 2026, the model (before tuning) caught 30 % of dense-fog hours, and 24 % of its warnings were right. The app publishes this track record and updates it daily.
 - **Trip logic:** for each departure hour, compute the arrival time at every ~20 km of road and take the worst fog probability on the way.
 
 ## Related work
@@ -29,7 +30,8 @@ We build on this work rather than claim to beat it. Those efforts forecast fog f
 - **SageMaker** training job (XGBoost container) with data and artifacts in **S3**
 - **Lambda** + **API Gateway** serve forecasts
 - **DynamoDB** caches forecasts (TTL) and stores subscriptions
-- **EventBridge Scheduler** runs an hourly sweep
+- **EventBridge Scheduler** runs an hourly alert sweep and a daily check of yesterday's forecasts against airport reports
+- **CloudWatch** alarms email the operator when a Lambda fails
 - **SNS** sends the email alerts
 - **Amplify** hosts the frontend
 - Everything is defined in **SAM**
@@ -38,4 +40,4 @@ We build on this work rather than claim to beat it. Those efforts forecast fog f
 Claude Code (Anthropic) for research, scaffolding, code and documentation.
 
 ## Links
-Repo: __ 路 Live app: __ 路 Demo video: __
+Repo: https://github.com/lakshuki63/kohra-alert 路 Live app: __ 路 Demo video: __

@@ -37,7 +37,24 @@ Airports report real visibility every 30 minutes (METAR). Highways don't. So:
 | **Tuning** | Optuna (`ml/tune.py`) on winters inside the training years only. |
 | **Serving** | Trees exported to compact JSON and evaluated by a ~60-line pure-Python scorer in Lambda. No numpy or xgboost in the Lambda, and parity with XGBoost is checked to 1e-4 on every training run. |
 
-Results (test winters): see [`src/model/metrics.json`](src/model/metrics.json). They are also shown live in the app's "How it works" card.
+## Results
+
+**Test winter 2025-26**, which the model never saw, scored on recorded weather:
+
+| Dense fog (< 200 m) | PR-AUC | Fog hours caught (recall) | Warnings that were right (precision) |
+|---|---|---|---|
+| Kohra Alert model | **0.474** (chance 0.056) | **91 %** | 31 % |
+| Rule of thumb (RH ≥ 95 %, wind ≤ 7 km/h, night) | n/a | 60 % | 36 % |
+
+- **Any fog (< 1 km):** PR-AUC 0.741 (chance 0.221), recall 95 %, precision 45 %.
+- **All 16 winters, each held out in turn** (`ml/backtest.py`): the model beats chance in every one. Mean dense-fog PR-AUC is 0.382 against 0.048 for chance, ranging from 0.176 (2018-19) to 0.505 (2017-18).
+- **Calibration:** on the test winter, forecasts of about 25 % came true about 25 % of the time. Brier score 0.036.
+- **Tuning:** Optuna tried 3,913 settings for the dense-fog model and 1,841 for any fog. The tuned dense-fog model won on the validation winter (PR-AUC 0.405 vs 0.394) and is used. The tuned any-fog model did not win, so it keeps the defaults.
+- **The trade-off:** the alert threshold favours catching fog over avoiding false alarms. The model catches far more fog hours than the rule of thumb, but at this threshold slightly fewer of its warnings are right.
+
+**Live skill is lower.** The test above uses recorded weather. On real day-ahead forecasts for Nov 17 to Dec 16 2026, early in the season, the model (before tuning) caught 30 % of dense-fog hours (51 of 169), and 24 % of its warnings were right. Early-season fog was also harder to predict in past winters. The app's track record shows this live number and updates it daily.
+
+Full numbers: [`src/model/metrics.json`](src/model/metrics.json) and [`src/model/backtest.json`](src/model/backtest.json). They are also shown in the app's "How it works" card.
 
 ## Architecture on AWS
 
