@@ -121,10 +121,15 @@ def _trip_input(body):
     """(origin, destination, vehicle) if the request is a real-road trip, else None."""
     if body.get("origin") is None and body.get("destination") is None:
         return None
-    vehicle = body.get("vehicle") or "car"
-    if vehicle not in geo.VEHICLES:
-        raise ValueError(f"vehicle must be one of {', '.join(geo.VEHICLES)}")
+    vehicle = _vehicle(body)
     return _point(body.get("origin"), "origin"), _point(body.get("destination"), "destination"), vehicle
+
+
+def _vehicle(body):
+    v = body.get("vehicle") or "car"
+    if v not in geo.VEHICLES:
+        raise ValueError(f"vehicle must be one of {', '.join(geo.VEHICLES)}")
+    return v
 
 
 def _trip(body):
@@ -196,6 +201,7 @@ def api_handler(event, context=None):
             result = service.route_forecast(
                 None if trip else _waypoints(body),
                 trip=trip,
+                vehicle=_vehicle(body),
                 speed_kmh=_number(body, "speed_kmh", 20, 110),
                 sleep_hours=_sleep(body),
                 depart_at=body.get("depart_at"),

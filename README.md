@@ -14,13 +14,14 @@ Every winter, dense fog (*kohra*) covers the Indo-Gangetic plain. Visibility dro
 
 ## What Kohra Alert does
 
-1. **Pick your highway**: a preset (Yamuna Expressway, Delhi→Chandigarh, …) or draw your own on the map.
+1. **Search From and To** (or "Use my location", or tap a quick pick) and choose bike, car or truck. Amazon Location Service finds the real road, and its travel times give an arrival time for each stretch.
 2. **See every departure hour for the next 18 hours.** Each one shows the worst dense-fog chance you'd drive into, accounting for *when* you reach each stretch of road.
 3. **Get the safest slot**, e.g. *"Fog warning: 72% chance near km 48 if you leave at 06:00. Leaving at 11:00 drops it to 9%."*
-4. **⌚ Driver readiness:** enter last night's sleep from your watch. Under 6 hours, Kohra Alert warns at a lower fog probability, because a tired driver in fog is the worst combination.
-5. **Email alerts:** subscribe with your usual departure time. Every hour AWS re-checks your route and emails you if dense fog is coming.
-6. **Public track record:** every evening the app saves the next day's forecast for 19 airports, then scores it against the visibility they actually report. Hits and misses are shown in the app.
-7. **English and Hindi**, including the alert emails, on phone and desktop.
+4. **IMD fog levels and a safe speed per stretch:** each point shows the expected visibility (under 50 m, 50-200 m, 200-500 m, 500 m-1 km) and a safe speed for your vehicle, from stopping sight distance (see below).
+5. **⌚ Driver readiness:** enter last night's sleep from your watch. Under 6 hours, Kohra Alert warns at a lower fog probability, because a tired driver in fog is the worst combination.
+6. **Email alerts:** subscribe with your usual departure time. Every hour AWS re-checks your route and emails you if dense fog is coming.
+7. **Public track record:** every evening the app saves the next day's forecast for 19 airports, then scores it against the visibility they actually report. Hits and misses are shown in the app.
+8. **English and Hindi**, including the alert emails, on phone and desktop.
 
 ## The ML: learn at airports, predict anywhere
 
@@ -64,9 +65,25 @@ All four IMD levels on the test winter:
 - **Tuning:** Optuna tried 3,913 settings for the dense-fog model and 1,841 for any fog (on the earlier labels). The tuned dense-fog settings still win on the validation winter with corrected labels (PR-AUC 0.372 vs 0.357), so they are used for dense fog; the other three levels use the defaults.
 - **The trade-off:** the alert threshold favours catching fog over avoiding false alarms. The model catches far more fog hours than the rule of thumb, but at this threshold slightly fewer of its warnings are right.
 
-**Live skill is lower.** The test above uses recorded weather. On real day-ahead forecasts for Nov 18 to Dec 17 2026, early in the season, the deployed model caught 35 % of dense-fog hours (70 of 199), and 24 % of its warnings were right (measured before the label fix above). Early-season fog was also harder to predict in past winters. The app's track record shows this live number and updates it daily.
+**Live skill is lower.** The test above uses recorded weather. On real day-ahead forecasts for Nov 18 to Dec 17 2026, early in the season, the current model caught 41 % of dense-fog hours (67 of 165), and 26 % of its warnings were right (with the old labels and model it was 35 % and 24 %). Early-season fog was also harder to predict in past winters. The app's track record shows this live number and updates it daily.
 
 Full numbers: [`src/model/metrics.json`](src/model/metrics.json) and [`src/model/backtest.json`](src/model/backtest.json). They are also shown in the app's "How it works" card.
+
+## Safe speed
+
+You should be able to stop within the distance you can see: `d = v·t + v²/(2a)`, with reaction time t = 2.5 s and braking a = 3.4 m/s² for a car (×0.7 on a road wet from fog), 2.5 for a bike and 2.0 for a truck. Solved for v (`src/kohra/safety.py`).
+
+- **d** is the lower edge of the expected visibility band ×0.75. Across 16 winters, fog was thicker than the band's lower edge in about 1 in 4 foggy hours, so we plan for less than the edge.
+- Capped at the road's speed limit from the route (or 120 km/h car, 80 bike/truck when unknown), rounded down to 5 km/h, at least 10 km/h.
+
+| Expected visibility | Plan for | Car | Bike | Truck |
+|---|---|---|---|---|
+| Under 50 m | 0 m | 10 km/h (minimum) | 10 | 10 |
+| 50-200 m | 37.5 m | 30 km/h | 30 | 25 |
+| 200-500 m | 150 m | 75 km/h | 75 | 70 |
+| 500 m-1 km | 375 m | road limit | road limit | road limit |
+
+Even 75 % of the lower edge isn't a guarantee: if you can see less, slow down more.
 
 ## Architecture on AWS
 
@@ -130,7 +147,8 @@ We build on this work rather than claim to beat it. Those efforts forecast fog f
 - **Guidance, not an official warning.** Always follow IMD.
 - Training features come from ERA5 reanalysis (~25 km), while live forecasts come from Open-Meteo's forecast models. The two have different biases, so probabilities are approximate.
 - Airports are flat and open. Fog over a river crossing or a low-lying highway stretch can be denser than any airport sees.
-- Highway waypoints are approximate: points are sampled every ~20 km along straight segments between towns.
+- Forecast points are every ~10 km along the road (~40 points at most), so a fog patch between two points can be missed.
+- The safe speed assumes a dry-road braking figure ×0.7 for cars and fixed figures for bikes and trucks; worn tyres, loads and road surface can make real stopping distances longer.
 
 ## Credits & licences
 
