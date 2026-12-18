@@ -265,21 +265,35 @@ def main():
     va = df[df["season"].isin(VAL_SEASONS)]
     te = df[df["season"].isin(TEST_SEASONS)]
     tr = df[~df["season"].isin(TEST_SEASONS | VAL_SEASONS)]
+    out = build_model(df, tr, va, te, rounds=args.rounds)
 
+    os.makedirs(args.out, exist_ok=True)
+    with open(os.path.join(args.out, "kohra_model.json"), "w") as f:
+        json.dump(out, f, separators=(",", ":"))
+    with open(os.path.join(args.out, "metrics.json"), "w") as f:
+        json.dump(out["metrics"], f, indent=2)
+    print("saved model to", args.out)
+
+
+def build_model(df, tr, va, te, rounds=MAX_ROUNDS, params=None, verbose=200):
+    """Fit every level on tr (va: early stopping, calibration, thresholds), score on te, export.
+
+    Returns the kohra_model.json dict. ml/hf_experiment.py trains its candidates through here too.
+    """
     out = {"features": FEATURE_NAMES, "models": {}, "metrics": {}, "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     out["metrics"]["data"] = {
         "rows_train": len(tr), "rows_val": len(va), "rows_test": len(te),
         "stations": sorted(df["station"].unique().tolist()),
         "seasons": [int(df["season"].min()), int(df["season"].max()) + 1],
-        "test_seasons": sorted(TEST_SEASONS),
+        "test_seasons": sorted(int(x) for x in te["season"].unique()),
         "per_station": {
             st: {"hours": len(g), "dense_hours": int((snapped(g) < TARGETS["dense"]).sum()),
-                 "test_hours": int(g["season"].isin(TEST_SEASONS).sum())}
+                 "test_hours": int(g["season"].isin(te["season"].unique()).sum())}
             for st, g in df.groupby("station")
         },
     }
 
-    fits = {name: fit_target(tr, va, name, rounds=args.rounds, verbose=200) for name in TARGETS}
+    fits = {name: fit_target(tr, va, name, params=(params or {}).get(name), rounds=rounds, verbose=verbose) for name in TARGETS}
     test_preds = order_levels({name: predict(fit, te) for name, fit in fits.items()})
     for name in TARGETS:
         fit = fits[name]
@@ -321,13 +335,7 @@ def main():
         **band_scores(snapped(te).to_numpy(), test_preds, {k: f["threshold"] for k, f in fits.items()}),
     }
     print("bands", json.dumps(out["metrics"]["bands"]))
-
-    os.makedirs(args.out, exist_ok=True)
-    with open(os.path.join(args.out, "kohra_model.json"), "w") as f:
-        json.dump(out, f, separators=(",", ":"))
-    with open(os.path.join(args.out, "metrics.json"), "w") as f:
-        json.dump(out["metrics"], f, indent=2)
-    print("saved model to", args.out)
+    return out
 
 
 if __name__ == "__main__":

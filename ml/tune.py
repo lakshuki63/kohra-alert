@@ -31,7 +31,8 @@ from train import BEST_PARAMS, MAX_ROUNDS, PARAMS, TARGETS, dmatrix, fit_target,
 from kohra.stations import TEST_SEASONS, VAL_SEASONS  # noqa: E402
 
 HELD_OUT = (2017, 2020, 2023)
-SHARE = {"dense": 0.65, "fog": 0.35}  # dense fog drives the alerts, so it gets more time
+# Dense fog drives the alerts, so it gets the most time.
+SHARE = {"very_dense": 0.2, "dense": 0.45, "moderate": 0.15, "fog": 0.2}
 
 
 def pick_device() -> str:
@@ -131,10 +132,12 @@ def main():
     ap.add_argument("--data", default=os.path.join(HERE, "data", "dataset.csv.gz"))
     ap.add_argument("--hours", type=float, default=7)
     ap.add_argument("--target", choices=list(TARGETS))
+    # tune_v2.db: trials scored on the snapped (IMD) labels; tune.db holds the older mile-rounded ones
+    ap.add_argument("--db", default=os.path.join(HERE, "data", "tune_v2.db"))
     a = ap.parse_args()
     device = pick_device()
     df = pd.read_csv(a.data).dropna(subset=["vis_m"])
-    storage = "sqlite:///" + os.path.join(HERE, "data", "tune.db").replace("\\", "/")
+    storage = "sqlite:///" + a.db.replace("\\", "/")
     targets = [a.target] if a.target else list(TARGETS)
     total = sum(SHARE[t] for t in targets)
     for t in targets:
