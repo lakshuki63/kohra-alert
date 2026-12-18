@@ -84,7 +84,10 @@ Resources:
         # ---- Feature IAM for the API function: add Statements under your feature only ----
         # ask-kohra: (none yet)
         # safe-arrival: (none yet)
-        # rider-guard: (none yet)
+        # rider-guard: warm-up stops near the route (Amazon Location SearchNearby)
+            - Effect: Allow
+              Action: geo-places:SearchNearby
+              Resource: !Sub "arn:${AWS::Partition}:geo-places:${AWS::Region}::provider/default"
         # hill-mode: (none yet)
         # ---- end feature IAM ----
       Environment:
