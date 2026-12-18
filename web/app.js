@@ -19,6 +19,52 @@ const bandName = (i) => t(`band_${result?.band_defs?.[i]?.key ?? "clear"}`);
 const safeText = (band, kmh) => (kmh == null ? "–" : band === 0 ? t("stop_short") : `${kmh} ${lang === "hi" ? "किमी/घंटा" : "km/h"}`);
 const seasonLabel = (s) => `${s}-${String((s + 1) % 100).padStart(2, "0")}`;
 
+// ---------- plug-in points for optional features (web/features/<name>.js) ----------
+/* window.Kohra: a tiny event bus plus read-only app state. Features listen, never
+   edit core files. Events (payload):
+     forecast       the /forecast result, after it is shown (also after a ride re-route)
+     view           "home" | "plan" | "how", when the tab changes
+     lang           "en" | "hi", after the page text has switched
+     ride:start     { sim, vehicle, result }
+     ride:position  { lat, lon, speed, km, sim, offRoute, accuracy }   speed km/h or null, km along the route
+     ride:fogzone   { zone, inside, km, aheadKm }   zone null = no fog ahead; fires when it changes
+     ride:arrive    { km, sim }
+     ride:end       { km, sim, arrived }
+   Kohra.state: result, trip, selected, lang, view, riding (getters, always current).
+   Kohra.i18n({ en: {...}, hi: {...} }) merges a feature's strings (then call t with the key).
+   Kohra.api(path, body) calls the API (GET without body, POST with). Mount points:
+   #plan-extras, #ride-extras, #how-extras. A throwing listener is logged, never breaks the app. */
+window.Kohra = (() => {
+  const handlers = {};
+  const on = (name, fn) => {
+    (handlers[name] ||= []).push(fn);
+    return () => off(name, fn);
+  };
+  const off = (name, fn) => {
+    handlers[name] = (handlers[name] || []).filter((f) => f !== fn);
+  };
+  const emit = (name, payload) => {
+    for (const fn of [...(handlers[name] || [])]) {
+      try { fn(payload); } catch (e) { console.error(`Kohra "${name}" listener failed`, e); }
+    }
+  };
+  const i18n = (dict) => {
+    for (const [code, strings] of Object.entries(dict || {})) {
+      if (STRINGS[code]) Object.assign(STRINGS[code], strings);
+    }
+    applyLanguage();
+  };
+  const state = {
+    get result() { return result; },
+    get trip() { return trip; },
+    get selected() { return selected; },
+    get lang() { return lang; },
+    get view() { return currentView(); },
+    get riding() { return Kohra.riding; },
+  };
+  return { on, off, emit, i18n, state, t, riding: false, api: (path, body) => api(path, body) };
+})();
+
 // ---------- API and errors ----------
 class AppError extends Error {
   constructor(key, vals) {
@@ -295,6 +341,7 @@ async function check() {
     const pick = result.departures.findIndex((d) => d.time === result.planned?.time);
     selected = Math.max(0, pick);
     renderResult();
+    Kohra.emit("forecast", result);
     $("result").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) {
     // Never leave an old forecast on screen next to an error.
@@ -675,9 +722,11 @@ function currentView() {
   if (h === "#plan" || h.startsWith("#plan")) return "plan";
   return "home"; // no hash, or #home: the landing page
 }
+let lastView = null;
 function showView() {
   const v = currentView();
   for (const name of ["home", "plan", "how"]) $(`view-${name}`).hidden = name !== v;
+  if (v !== lastView) Kohra.emit("view", (lastView = v));
   document.querySelectorAll(".tab").forEach((a) => a.setAttribute("aria-current", String(a.dataset.view === v)));
   if (v === "plan") {
     map.invalidateSize();
@@ -692,6 +741,7 @@ window.addEventListener("hashchange", () => {
 $("lang").onclick = () => {
   setLanguage(lang === "en" ? "hi" : "en");
   renderAll();
+  Kohra.emit("lang", lang);
 };
 
 let resizeTimer;

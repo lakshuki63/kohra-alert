@@ -172,6 +172,8 @@ const Ride = (() => {
     drawMap();
     pointVehicle(0);
     render();
+    Kohra.riding = true;
+    Kohra.emit("ride:start", { sim: simulate, vehicle: result.vehicle, result });
     if (simulate) {
       st.simulator = new C.Simulator(st.route, result, () => st.zones);
       st.timer = setInterval(() => {
@@ -228,9 +230,14 @@ const Ride = (() => {
     st.remainingH = C.etaHours(st.result, st.k0, st.startFrac, elapsedH, st.km, actual);
     st.clock = st.clock0 === null ? Date.now() : now;
     for (const item of st.ann.update(st.km, st.zones)) speak(line(item));
+    Kohra.emit("ride:position", {
+      lat, lon, speed: st.speed == null ? null : Math.round(st.speed), km: st.km, sim: st.sim, offRoute: st.ann.offRoute, accuracy,
+    });
+    emitZone();
     if (!st.arrived && st.km >= st.route.total - 0.3) {
       st.arrived = true;
       speak(t("v_arrive"));
+      Kohra.emit("ride:arrive", { km: st.km, sim: st.sim });
     }
     if (meMarker) {
       const shown = st.sim || st.ann.offRoute ? st.pos : C.pointAt(st.route, st.km);
@@ -241,6 +248,16 @@ const Ride = (() => {
     }
     drawZones();
     render();
+  }
+
+  /* ride:fogzone fires when the next fog zone changes, or when we enter or leave it. */
+  function emitZone() {
+    const zone = st.zones.find((z) => z.endKm > st.km) || null;
+    const inside = !!zone && st.km >= zone.startKm;
+    const key = zone ? `${zone.id}|${zone.band}|${zone.stop}|${inside}` : "none";
+    if (key === st.fogKey) return;
+    st.fogKey = key;
+    Kohra.emit("ride:fogzone", { zone, inside, km: st.km, aheadKm: zone && !inside ? zone.startKm - st.km : 0 });
   }
 
   function onGpsError(err) {
@@ -274,6 +291,7 @@ const Ride = (() => {
       result = fresh;
       selected = 0;
       end(true);
+      Kohra.emit("forecast", result);
       start(false);
     } catch (e) {
       btn.textContent = asAppError(e).text;
@@ -289,7 +307,10 @@ const Ride = (() => {
     clearInterval(st.gpsTimer);
     st.lock?.release().catch(() => {});
     if (!quiet) window.speechSynthesis?.cancel();
+    const ended = { km: st.km, sim: st.sim, arrived: st.arrived };
     st = null;
+    Kohra.riding = false;
+    Kohra.emit("ride:end", ended);
     $("ride").hidden = true;
     document.body.classList.remove("riding");
   }

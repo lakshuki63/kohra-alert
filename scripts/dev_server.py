@@ -3,6 +3,7 @@
     python scripts/dev_server.py            # real Open-Meteo forecasts
     python scripts/dev_server.py --track    # also fill the 30-day track record
     python scripts/dev_server.py --fake     # synthetic weather (offline UI work)
+    python scripts/dev_server.py --port 8001  # run several worktrees side by side
 
 Open http://localhost:8000. /subscribe is disabled locally (needs SNS).
 """
@@ -20,6 +21,9 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 WEB = os.path.join(ROOT, "web")
 
 import handlers  # noqa: E402
+from kohra import routes  # noqa: E402
+
+API_GETS = ("/routes", "/model", "/track-record", "/places", "/features")
 
 
 class MemoryTable:
@@ -62,7 +66,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_header("content-type", "application/javascript")
             self.end_headers()
             self.wfile.write(f'window.KOHRA_API = "http://localhost:{self.server.server_port}";'.encode())
-        elif self.path.partition("?")[0] in ("/routes", "/model", "/track-record", "/places"):
+        elif self.path.partition("?")[0] in API_GETS or routes.known_path(self.path.partition("?")[0]):
             self._api("GET")
         else:
             super().do_GET()

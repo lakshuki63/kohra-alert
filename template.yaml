@@ -13,6 +13,11 @@ Parameters:
     Default: ""
     Description: Gets an email when a Lambda fails (leave empty for none)
 
+  Features:
+    Type: String
+    Default: "*"
+    Description: Optional features switched on in the API, "*" for all or e.g. "ask-kohra,hill-mode"
+
 Conditions:
   HasAlarmEmail: !Not [!Equals [!Ref AlarmEmail, ""]]
 
@@ -76,6 +81,21 @@ Resources:
             - Effect: Allow
               Action: geo-routes:CalculateRoutes
               Resource: !Sub "arn:${AWS::Partition}:geo-routes:${AWS::Region}::provider/default"
+        # ---- Feature IAM for the API function: add Statements under your feature only ----
+        # ask-kohra: (none yet)
+        # safe-arrival: (none yet)
+        # rider-guard: (none yet)
+        # hill-mode: (none yet)
+        # ---- end feature IAM ----
+      Environment:
+        Variables:
+          FEATURES: !Ref Features
+          # ---- Feature env vars: add under your feature only ----
+          # ask-kohra: (none yet)
+          # safe-arrival: (none yet)
+          # rider-guard: (none yet)
+          # hill-mode: (none yet)
+          # ---- end feature env vars ----
       Events:
         Routes: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /routes, Method: GET } }
         Places: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /places, Method: GET } }
@@ -83,6 +103,22 @@ Resources:
         Forecast: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /forecast, Method: POST } }
         TrackRecord: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /track-record, Method: GET } }
         Subscribe: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /subscribe, Method: POST } }
+        FeaturesList: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /features, Method: GET } }
+        # Catch-all for feature routes registered in src/kohra/routes.py: features need no new Events.
+        # Unknown paths get a 404 from the Lambda.
+        FeatureGet: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: "/{proxy+}", Method: GET } }
+        FeaturePost: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: "/{proxy+}", Method: POST } }
+
+  # ==== Feature resources: each feature adds its own resources inside its block only ====
+  # ---- ask-kohra ----
+  # ---- end ask-kohra ----
+  # ---- safe-arrival ----
+  # ---- end safe-arrival ----
+  # ---- rider-guard ----
+  # ---- end rider-guard ----
+  # ---- hill-mode ----
+  # ---- end hill-mode ----
+  # ==== end feature resources ====
 
   SweepFunction:
     Type: AWS::Serverless::Function

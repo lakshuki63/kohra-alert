@@ -13,8 +13,12 @@ import time
 import uuid
 from datetime import datetime, timedelta
 
-from kohra import geo, service, verify
+from kohra import geo, routes, service, verify
 from kohra.presets import ROUTES
+
+# Feature routes: one import line per feature, kept in alphabetical order.
+# Each module registers its routes with kohra.routes (see that file).
+# from kohra import ask_kohra  # noqa: F401  (example)
 
 TABLE_NAME = os.environ.get("TABLE_NAME", "")
 TOPIC_ARN = os.environ.get("TOPIC_ARN", "")
@@ -215,6 +219,11 @@ def api_handler(event, context=None):
             return _resp(200, verify.track_record(_table(), days, service.now_ist()))
         if path == "/subscribe" and method == "POST":
             return _resp(200, subscribe(body))
+        if path == "/features" and method == "GET":
+            return _resp(200, {"features": routes.features()})
+        out = routes.dispatch(method, path, body, event)
+        if out is not None:
+            return _resp(*out)
     except service.TooLate as e:
         return _resp(400, {"error": str(e), "code": "too_late"})
     except geo.NoRoute as e:
