@@ -2,10 +2,10 @@
 
 const API = (window.KOHRA_API || "").replace(/\/$/, "");
 const $ = (id) => document.getElementById(id);
-const COLORS = { low: "#3fb68b", moderate: "#e8c547", high: "#f08a3c", severe: "#e5484d" };
-
-// Same rule as risk_level() in src/kohra/route.py.
-const level = (p, thr) => (p >= Math.max(0.4, 2 * thr) ? "severe" : p >= thr ? "high" : p >= 0.4 * thr ? "moderate" : "low");
+const TONE_COLORS = { green: "#3fb68b", yellow: "#e8c547", red: "#e5484d" };
+// Route colour by expected visibility band: under 50 m, 50-200 m, 200-500 m; lighter fog keeps the route colour.
+const BAND_COLORS = ["#e5484d", "#f08a3c", "#e8c547"];
+const ROUTE_COLOR = "#7cc4ff";
 const pct = (p) => `${Math.round(p * 100)}%`;
 const f2 = (v) => v.toFixed(2);
 const fmt = (iso) =>
@@ -105,12 +105,17 @@ function drawEnds() {
   else if (ends.length === 1) map.setView(ends[0], 9);
 }
 
+function showResult(on) {
+  $("result").hidden = !on;
+  $("view-plan").classList.toggle("has-result", on); // the answer goes to the top
+}
+
 // ---------- place search ----------
 function setPlace(kind, place) {
   trip[kind] = place;
   $(kind).value = place ? place.label : "";
   result = null;
-  $("result").hidden = true;
+  showResult(false);
   drawEnds();
 }
 
@@ -286,14 +291,15 @@ async function check() {
     if ($("sleep").value !== "") body.sleep_hours = +$("sleep").value;
     if ($("leave-mode").value === "at") body.depart_at = $("leave-at").value;
     result = await api("/forecast", body);
-    const pick = result.departures.findIndex((d) => d.time === (result.planned || result.best)?.time);
+    // The answer is about leaving now (or at the planned time); the timeline shows the alternatives.
+    const pick = result.departures.findIndex((d) => d.time === result.planned?.time);
     selected = Math.max(0, pick);
     renderResult();
-    $("result").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) {
     // Never leave an old forecast on screen next to an error.
     result = null;
-    $("result").hidden = true;
+    showResult(false);
     drawEnds();
     const err = asAppError(e);
     showError("form-error", err, ["err_trip", "err_input", "err_late", "err_no_route"].includes(err.key) ? null : check);
@@ -306,22 +312,46 @@ async function check() {
 $("go").onclick = check;
 
 // ---------- results ----------
+/* One plain answer per departure: green, yellow or red. */
+function tone(d) {
+  if (!d) return "green";
+  if (d.level === "high" || d.level === "severe" || d.stop_km != null) return "red";
+  if (d.level === "moderate" || d.safe_kmh != null) return "yellow";
+  return "green";
+}
+
+function verdict(d) {
+  const isNow = d === result.departures[0] && !result.planned;
+  const best = result.best;
+  const better = best && best.time !== d.time && tone(best) !== "red";
+  const c = tone(d);
+  const head =
+    c === "green" ? (isNow ? t("v_green_now") : t("v_green_at", { time: fmt(d.time) }))
+    : c === "yellow" ? t("v_yellow")
+    : better ? t("v_red_better", { time: fmt(best.time) }) : t("v_red_avoid");
+  const sub = [];
+  if (c === "green") sub.push(t("v_green_sub"));
+  if (d.stop_km != null) sub.push(t("v_stop_sub", { km: Math.round(d.stop_km) }));
+  if (d.safe_kmh != null) sub.push(t("v_slow_sub", { km: Math.round(d.safe_km), vis: visShort(d.safe_band), v: d.safe_kmh }));
+  else if (c !== "green") sub.push(t("v_yellow_sub"));
+  if (c === "red" && !better && best && best.time !== d.time) sub.push(t("v_least", { time: fmt(best.time) }));
+  if (c === "yellow" && better && tone(best) === "green") sub.push(t("v_clear_at", { time: fmt(best.time) }));
+  return { c, when: isNow ? t("when_now") : t("when_at", { time: fmt(d.time) }), head, sub: sub.join(" ") };
+}
+const visShort = (b) => t(`vis_${result.band_defs[b]?.key ?? "clear"}`);
+const ICON = { green: "🟢", yellow: "🟡", red: "🔴" };
+
 function renderResult() {
-  $("result").hidden = false;
-  const ref = result.planned || result.departures[0];
-  const adv = $("advice");
-  adv.textContent = (lang === "hi" && result.advice_hi) || result.advice;
-  adv.className = `advice ${ref ? ref.level : "low"}`;
+  showResult(true);
   const mins = result.duration_min;
   $("trip-sum").textContent = result.routed
     ? t("trip_sum", { km: Math.round(result.distance_km), veh: t(`veh_${result.vehicle}`), dur: t("dur", { h: Math.floor(mins / 60), m: mins % 60 }) })
     : "";
-
   const r = result.readiness;
   $("tired").hidden = !r.tired;
-  if (r.tired) $("tired").textContent = t("tired", { h: r.sleep_hours, from: pct(result.threshold / r.factor), to: pct(result.threshold) });
-
+  if (r.tired) $("tired").textContent = t("tired", { h: r.sleep_hours });
   if (!result.departures.length) return;
+  result.route = result.route || RideCore.prepareRoute(result.path || result.points.map((p) => [p.lat, p.lon]));
   drawTimeline();
   selectDeparture(selected);
 }
@@ -330,7 +360,7 @@ function drawTimeline() {
   const deps = result.departures;
   // On a phone, draw at close to real size so labels stay readable.
   const W = Math.max(320, Math.min(640, $("timeline").clientWidth || 640));
-  const H = 180, left = 34, right = 6, pad = 24, bw = (W - left - right) / deps.length;
+  const H = 150, left = 4, right = 4, pad = 24, bw = (W - left - right) / deps.length;
   const ns = "http://www.w3.org/2000/svg";
   const make = (tag, attrs, text) => {
     const n = document.createElementNS(ns, tag);
@@ -339,19 +369,16 @@ function drawTimeline() {
     return n;
   };
   const svg = make("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": t("timeline_label") });
-
-  // Scale to the data so small risks stay readable; the dashed line is the alert threshold.
-  const top = Math.min(1, Math.max(0.25, result.threshold * 1.3, ...deps.map((d) => d.risk * 1.15)));
+  // Height = how bad the worst stretch is; colour = the same answer as the box above.
+  const top = Math.max(0.2, ...deps.map((d) => d.risk * 1.15));
   const y = (p) => H - pad - (p / top) * (H - pad * 2);
-  for (const v of [0, top / 2, top]) svg.appendChild(make("text", { x: 2, y: y(v) + 4, class: "axis" }, pct(v)));
-
   deps.forEach((d, i) => {
-    const h = Math.max(3, H - pad - y(d.risk)), x = left + i * bw;
-    const tip = t("bar_tip", { time: fmt(d.time), risk: pct(d.risk) });
+    const h = Math.max(6, H - pad - y(d.risk)), x = left + i * bw, c = tone(d);
+    const tip = t("bar_tip", { time: fmt(d.time), ans: t(`ans_${c}`) });
     const g = make("g", { class: "bar", tabindex: 0, role: "button", "aria-label": tip, "data-i": i });
     g.appendChild(make("title", {}, tip));
     g.appendChild(make("rect", { x, y: 0, width: bw, height: H, class: "hit" }));
-    g.appendChild(make("rect", { x: x + 2, y: H - pad - h, width: Math.max(4, bw - 4), height: h, rx: 3, fill: COLORS[d.level], class: "fill" }));
+    g.appendChild(make("rect", { x: x + 2, y: H - pad - h, width: Math.max(4, bw - 4), height: h, rx: 3, fill: TONE_COLORS[c], class: "fill" }));
     if (i % 3 === 0) g.appendChild(make("text", { x: x + bw / 2, y: H - 6, class: "tick" }, d.time.slice(11, 16)));
     if (d.time === result.best.time) g.appendChild(make("text", { x: x + bw / 2, y: H - pad - h - 6, class: "star" }, "★"));
     g.onclick = () => selectDeparture(i);
@@ -362,40 +389,58 @@ function drawTimeline() {
     };
     svg.appendChild(g);
   });
-  svg.appendChild(make("line", { x1: left, x2: W - right, y1: y(result.threshold), y2: y(result.threshold), class: "thr" }));
   $("timeline").replaceChildren(svg);
+}
+
+/* Band and hour at each forecast point, for leaving at departure d. */
+function pointHours(d) {
+  const k0 = result.times.indexOf(d.time);
+  return result.points.map((p) => {
+    const eta = p.eta_h ?? p.km / result.speed_kmh;
+    return { eta, k: Math.min(result.times.length - 1, k0 + Math.round(eta)) };
+  });
+}
+
+function drawRoute(d) {
+  fogLayer.clearLayers();
+  routeLayer.clearLayers();
+  const route = result.route, pts = result.points, at = pointHours(d);
+  L.polyline(route.path, { color: ROUTE_COLOR, weight: 5, opacity: 0.75 }).addTo(routeLayer);
+  pts.forEach((p, i) => {
+    const { eta, k } = at[i], band = result.bands?.[i][k] ?? 4;
+    if (band <= 2) {
+      const a = i ? (pts[i - 1].km + p.km) / 2 : 0, b = i < pts.length - 1 ? (p.km + pts[i + 1].km) / 2 : p.km;
+      L.polyline(RideCore.slice(route, a, b), { color: BAND_COLORS[band], weight: 9, opacity: 0.95, interactive: false }).addTo(fogLayer);
+    }
+    L.circleMarker([p.lat, p.lon], {
+      radius: 5, color: "#0b1320", weight: 1, fillColor: band <= 2 ? BAND_COLORS[band] : "#e6edf5", fillOpacity: 0.95,
+    })
+      .bindPopup(t("popup", {
+        km: Math.round(p.km), time: fmt(new Date(new Date(d.time).getTime() + eta * 3600e3)),
+        vis: result.bands ? bandName(result.bands[i][k]) : "–", safe: safeText(result.bands?.[i][k], result.safe_kmh?.[i][k]),
+      }))
+      .addTo(fogLayer);
+  });
 }
 
 function selectDeparture(i) {
   selected = i;
   const d = result.departures[i];
   document.querySelectorAll("#timeline .bar").forEach((g) => g.classList.toggle("active", +g.dataset.i === i));
-  const k0 = result.times.indexOf(d.time);
-  fogLayer.clearLayers();
-  routeLayer.clearLayers();
-  const latlngs = result.path || result.points.map((p) => [p.lat, p.lon]);
-  L.polyline(latlngs, { color: "#7cc4ff", weight: 5, opacity: 0.7 }).addTo(routeLayer);
-  result.points.forEach((p, idx) => {
-    const eta = p.eta_h ?? p.km / result.speed_kmh;
-    const k = Math.min(result.times.length - 1, k0 + Math.round(eta));
-    const dense = result.dense[idx][k], fog = result.fog[idx][k];
-    L.circleMarker([p.lat, p.lon], {
-      radius: 7 + dense * 8, color: "#0b1320", weight: 1, fillColor: COLORS[level(dense, result.threshold)], fillOpacity: 0.95,
-    })
-      .bindPopup(t("popup", {
-        km: Math.round(p.km), time: fmt(new Date(new Date(d.time).getTime() + eta * 3600e3)),
-        vis: result.bands ? bandName(result.bands[idx][k]) : "–", safe: safeText(result.bands?.[idx][k], result.safe_kmh?.[idx][k]), dense: pct(dense), fog: pct(fog),
-      }))
-      .addTo(fogLayer);
-  });
-  map.invalidateSize(); // the panels beside the map may have grown
-  map.fitBounds(L.latLngBounds(latlngs), { padding: [30, 30] });
+  const v = verdict(d);
+  $("verdict").className = `verdict ${v.c}`;
+  $("verdict-head").replaceChildren(
+    Object.assign(document.createElement("small"), { textContent: v.when }),
+    document.createTextNode(`${ICON[v.c]} ${v.head}`),
+  );
+  $("verdict-sub").textContent = v.sub;
+  drawRoute(d);
+  if (!$("view-plan").hidden) {
+    map.invalidateSize(); // the panels beside the map may have grown
+    map.fitBounds(L.latLngBounds(result.route.path), { padding: [30, 30] });
+  }
   $("ride-sim").textContent = t("ride_sim", { time: fmt(d.time) });
-  $("selected").textContent =
-    t("selected", { time: fmt(d.time), risk: pct(d.risk), km: Math.round(d.worst_km), total: Math.round(result.distance_km) }) +
-    (d.time === result.best.time ? ` · ${t("safest")}` : "") +
-    (d.stop_km != null ? ` · ${t("sel_stop", { km: Math.round(d.stop_km) })}` : "") +
-    (d.safe_kmh != null ? ` · ${t("sel_safe", { v: d.safe_kmh, km: Math.round(d.safe_km), band: bandName(d.safe_band) })}` : "");
+  $("selected").textContent = t("selected", { time: fmt(d.time) }) + (d.time === result.best.time ? ` · ${t("safest")}` : "");
 }
 
 // ---------- alerts ----------
@@ -500,11 +545,27 @@ async function loadModel() {
   }
 }
 
+const LEVELS = ["very_dense", "dense", "moderate", "fog"];
+
+function table(el, head, rows) {
+  const tr = (cells, tag) => {
+    const r = document.createElement("tr");
+    cells.forEach((c) => r.appendChild(Object.assign(document.createElement(tag), { textContent: c })));
+    return r;
+  };
+  const thead = document.createElement("thead"), tbody = document.createElement("tbody");
+  thead.appendChild(tr(head, "th"));
+  rows.forEach((row) => tbody.appendChild(tr(row, "td")));
+  el.replaceChildren(thead, tbody);
+}
+
 function renderModel() {
-  const dn = model?.metrics?.dense, fg = model?.metrics?.fog, data = model?.metrics?.data;
+  const m = model?.metrics, dn = m?.dense, fg = m?.fog, data = m?.data;
   const n = data ? data.stations.length : 19, w = data ? data.seasons[1] - data.seasons[0] : 16;
   // These strings are ours and contain only <b>; the values are numbers.
   ["how1", "how2", "how3"].forEach((k) => { $(k).innerHTML = t(k, { n, w }); });
+  renderSafeTable();
+  renderStatic();
   if (!dn) return;
   cards($("metrics"), [
     [t("recall"), pct(dn.recall), t("rule", { v: pct(dn.baseline_rule.recall) })],
@@ -515,6 +576,13 @@ function renderModel() {
   $("model-note").textContent = t("model_note", {
     w: data.test_seasons.map(seasonLabel).join(", "), h: (data.rows_train + data.rows_val + data.rows_test).toLocaleString(locale()),
   });
+  const mean = model.backtest?.mean || {};
+  table($("levels-table"), [t("lv_level"), t("lv_vis"), "PR-AUC", t("bt_chance"), t("caught_short"), t("right_short"), t("lv_thr"), t("lv_bt")],
+    LEVELS.filter((k) => m[k]).map((k) => [
+      t(`lv_${k}`), t(`lvv_${k}`), f2(m[k].pr_auc), f2(m[k].base_rate), pct(m[k].recall), pct(m[k].precision),
+      pct(m[k].threshold), mean[k] ? f2(mean[k].pr_auc) : "–",
+    ]));
+  if (m.bands) $("bands-note").textContent = t("bands_note", { e: pct(m.bands.exact), w1: pct(m.bands.within_one), worse: pct(m.bands.worse_than_band_in_fog) });
   if (dn.reliability) {
     Charts.reliability($("reliability-chart"), {
       title: t("rel_title"), name: t("rel_name"), idealName: t("rel_ideal"), bins: dn.reliability,
@@ -526,7 +594,7 @@ function renderModel() {
   if (model.backtest) {
     const ws = model.backtest.winters;
     Charts.columns($("backtest-chart"), {
-      title: t("bt_title"), valueName: "PR-AUC", refName: t("bt_chance"),
+      title: t("bt_title", { n: ws.length }), valueName: "PR-AUC", refName: t("bt_chance"),
       items: ws.map(({ label, dense: d }) => ({
         label, value: d.pr_auc, ref: d.base_rate,
         tip: t("bt_tip", { w: label, a: f2(d.pr_auc), c: f2(d.base_rate), r: pct(d.recall), p: pct(d.precision) }),
@@ -535,6 +603,49 @@ function renderModel() {
       rows: ws.map((x) => [x.label, x.stations, f2(x.dense.pr_auc), f2(x.dense.base_rate), pct(x.dense.recall), pct(x.dense.precision)]),
     });
   }
+}
+
+/* Same formula and constants as src/kohra/safety.py. */
+const SAFETY = { reaction: 2.5, wet: 0.7, margin: 0.75, decel: { car: 3.4, bike: 2.5, truck: 2.0 }, max: { car: 120, bike: 80, truck: 80 } };
+function renderSafeTable() {
+  const speed = (veh, sightM) => {
+    const a = SAFETY.decel[veh] * SAFETY.wet, tr = SAFETY.reaction;
+    const v = a * (Math.sqrt(tr * tr + (2 * sightM) / a) - tr) * 3.6;
+    return v >= SAFETY.max[veh] ? t("road_limit_max", { v: SAFETY.max[veh] }) : `${Math.max(10, Math.floor(v / 5) * 5)} ${t("ride_kmh")}`;
+  };
+  const vehs = ["car", "bike", "truck"];
+  const rows = [["very_dense", 0], ["dense", 50], ["moderate", 200], ["shallow", 500]].map(([k, lo]) => {
+    const d = lo * SAFETY.margin;
+    return [t(`vis_${k}`), `${d} m`, ...vehs.map((v) => (lo === 0 ? t("stop_short") : speed(v, d)))];
+  });
+  table($("safe-table"), [t("lv_vis"), t("safe_plan"), t("v_car"), t("v_bike"), t("v_truck")], rows);
+}
+
+/* Data sources, architecture and limitations: our own strings, links built here. */
+function renderStatic() {
+  const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+  $("sources").innerHTML = [
+    t("src_metar", { l: link("https://mesonet.agron.iastate.edu/request/download.phtml", "Iowa Environmental Mesonet") }),
+    t("src_era5", { l: link("https://open-meteo.com/en/docs/historical-weather-api", "Open-Meteo") }),
+    t("src_live", { l: link("https://open-meteo.com/", "Open-Meteo") }),
+    t("src_loc", { l: link("https://aws.amazon.com/location/", "Amazon Location Service") }),
+    t("src_map", { l: link("https://www.openstreetmap.org/copyright", "OpenStreetMap") }),
+    t("src_imd", { l: link("https://dss.imd.gov.in/dwr_img/GIS/fogwarningportal/main.html", "IMD") }),
+  ].map((x) => `<li>${x}</li>`).join("");
+  $("limits").innerHTML = ["lim1", "lim2", "lim3", "lim4", "lim5", "lim6"].map((k) => `<li>${t(k)}</li>`).join("");
+  const flows = [
+    ["arch_req", ["📱 " + t("arch_phone"), "AWS Amplify Hosting", "Amazon API Gateway", "AWS Lambda · " + t("arch_forecast"), "XGBoost ×4"],
+      ["Open-Meteo", "Amazon Location Service", "Amazon DynamoDB"]],
+    ["arch_alerts", ["Amazon EventBridge · " + t("arch_hourly"), "AWS Lambda · sweep", "Amazon SNS", "✉️ " + t("arch_email")]],
+    ["arch_track", ["Amazon EventBridge · 18:00 IST", "AWS Lambda · verify", "METAR", "Amazon DynamoDB"]],
+    ["arch_ops", ["Amazon CloudWatch " + t("arch_alarms"), "Amazon SNS", "✉️ " + t("arch_operator")]],
+    ["arch_train", ["METAR + ERA5", "Amazon S3", "Amazon SageMaker · XGBoost", "AWS Lambda"]],
+  ];
+  const esc = (x) => x.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  $("arch").innerHTML = flows.map(([title, chain, side]) =>
+    `<div class="flow"><h3>${t(title)}</h3><div class="chain">${chain.map((x) => `<span class="node">${esc(x)}</span>`).join('<span class="arrow" aria-hidden="true">→</span>')}</div>` +
+    (side ? `<div class="chain side-calls"><span class="hint">${t("arch_calls")}</span>${side.map((x) => `<span class="node small">${esc(x)}</span>`).join("")}</div>` : "") +
+    "</div>").join("") + `<p class="hint">${t("arch_note")}</p>`;
 }
 
 // ---------- language ----------
@@ -557,6 +668,22 @@ function renderAll() {
   for (const [id, [err, retry]] of [...shownErrors]) showError(id, err, retry);
 }
 
+// ---------- tabs: #plan and #how, shareable ----------
+function showView() {
+  const how = ["#how", "#model"].includes(location.hash);
+  $("view-plan").hidden = how;
+  $("view-how").hidden = !how;
+  document.querySelectorAll(".tab").forEach((a) => a.setAttribute("aria-current", String((a.dataset.view === "how") === how)));
+  if (!how) {
+    map.invalidateSize();
+    if (result) map.fitBounds(L.latLngBounds(result.route.path), { padding: [30, 30] });
+  }
+}
+window.addEventListener("hashchange", () => {
+  showView();
+  window.scrollTo(0, 0);
+});
+
 $("lang").onclick = () => {
   setLanguage(lang === "en" ? "hi" : "en");
   renderAll();
@@ -573,4 +700,5 @@ window.addEventListener("resize", () => {
 });
 
 renderAll();
+showView();
 loadRoutes();

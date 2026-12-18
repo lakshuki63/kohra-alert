@@ -18,17 +18,19 @@
         <h1>Kohra Alert</h1>
         <p data-i18n="tagline"></p>
       </div>
-    </div>
-    <nav>
-      <a class="pill" href="#model" data-i18n="nav_how"></a>
       <button type="button" class="pill" id="lang" data-i18n="other_lang"></button>
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <a class="tab" href="#plan" data-view="plan" data-i18n="tab_plan"></a>
+      <a class="tab" href="#how" data-view="how" data-i18n="tab_how"></a>
     </nav>
   </header>
 
   <div id="load-error" class="error banner" role="alert" hidden></div>
 
-  <main>
-    <section class="panel" id="plan">
+  <!-- Plan a trip: plain words, one answer -->
+  <main id="view-plan" class="view plan-view">
+    <section class="panel" id="trip-form">
       <h2 data-i18n="plan_h"></h2>
       <div class="place">
         <label for="from" data-i18n="from"></label>
@@ -48,58 +50,63 @@
 
       <fieldset class="vehicle">
         <legend data-i18n="vehicle"></legend>
-        <div class="switch">
-          <label><input type="radio" name="vehicle" value="bike" /><span data-i18n="v_bike"></span></label>
-          <label><input type="radio" name="vehicle" value="car" checked /><span data-i18n="v_car"></span></label>
-          <label><input type="radio" name="vehicle" value="truck" /><span data-i18n="v_truck"></span></label>
+        <div class="veh-pick">
+          <label><input type="radio" name="vehicle" value="bike" /><span><i aria-hidden="true">🏍️</i><b data-i18n="v_bike"></b></span></label>
+          <label><input type="radio" name="vehicle" value="car" checked /><span><i aria-hidden="true">🚗</i><b data-i18n="v_car"></b></span></label>
+          <label><input type="radio" name="vehicle" value="truck" /><span><i aria-hidden="true">🚚</i><b data-i18n="v_truck"></b></span></label>
         </div>
       </fieldset>
 
-      <div class="row">
-        <label><span data-i18n="leave"></span>
-          <select id="leave-mode">
-            <option value="now" data-i18n="leave_now"></option>
-            <option value="at" data-i18n="leave_at"></option>
-          </select>
-        </label>
-        <label id="leave-at-wrap" hidden><span data-i18n="planned"></span>
-          <input type="datetime-local" id="leave-at" step="3600" />
-        </label>
-      </div>
-
-      <label><span data-i18n="sleep"></span> <span class="tag" data-i18n="sleep_tag"></span>
-        <input type="number" id="sleep" inputmode="decimal" min="0" max="16" step="0.5" data-i18n-ph="optional" />
-      </label>
-
-      <button id="go" type="button" class="primary" data-i18n="go"></button>
+      <button id="go" type="button" class="primary big" data-i18n="go"></button>
       <div id="form-error" class="error" role="alert" hidden></div>
+
+      <details class="more" id="more">
+        <summary data-i18n="more"></summary>
+        <div class="row">
+          <label><span data-i18n="leave"></span>
+            <select id="leave-mode">
+              <option value="now" data-i18n="leave_now"></option>
+              <option value="at" data-i18n="leave_at"></option>
+            </select>
+          </label>
+          <label id="leave-at-wrap" hidden><span data-i18n="planned"></span>
+            <input type="datetime-local" id="leave-at" step="3600" />
+          </label>
+        </div>
+        <label><span data-i18n="sleep"></span>
+          <input type="number" id="sleep" inputmode="decimal" min="0" max="16" step="0.5" data-i18n-ph="optional" />
+        </label>
+        <p class="hint" data-i18n="sleep_hint"></p>
+      </details>
+    </section>
+
+    <section class="panel" id="result" hidden>
+      <div id="verdict" class="verdict" aria-live="polite">
+        <div id="verdict-head" class="verdict-head"></div>
+        <p id="verdict-sub" class="verdict-sub"></p>
+      </div>
+      <p id="trip-sum" class="trip-sum"></p>
+      <div id="tired" class="tired" hidden></div>
+      <div class="ride-actions">
+        <button id="ride-start" type="button" class="primary big" data-i18n="ride_start"></button>
+        <button id="ride-sim" type="button" class="secondary big"></button>
+      </div>
+      <p class="hint" data-i18n="ride_hint"></p>
+
+      <h3 class="sub-h" data-i18n="times_h"></h3>
+      <div id="timeline"></div>
+      <p id="selected" class="selected"></p>
+      <p class="hint" data-i18n="timeline_hint"></p>
     </section>
 
     <section class="panel map-panel">
       <div id="map"></div>
       <div class="legend">
-        <span><i class="dot low"></i><span data-i18n="low"></span></span>
-        <span><i class="dot moderate"></i><span data-i18n="moderate"></span></span>
-        <span><i class="dot high"></i><span data-i18n="high"></span></span>
-        <span><i class="dot severe"></i><span data-i18n="severe"></span></span>
-        <span data-i18n="legend_note"></span>
+        <span><i class="seg clear"></i><span data-i18n="lg_clear"></span></span>
+        <span><i class="seg moderate"></i><span data-i18n="lg_moderate"></span></span>
+        <span><i class="seg dense"></i><span data-i18n="lg_dense"></span></span>
+        <span><i class="seg very-dense"></i><span data-i18n="lg_very_dense"></span></span>
       </div>
-    </section>
-
-    <section class="panel" id="result" hidden>
-      <h2 data-i18n="result_h"></h2>
-      <p id="trip-sum" class="hint"></p>
-      <div id="advice" class="advice" aria-live="polite"></div>
-      <div id="tired" class="tired" hidden></div>
-      <div id="timeline"></div>
-      <div id="selected" class="selected"></div>
-      <p class="hint" data-i18n="timeline_hint"></p>
-      <p class="hint" data-i18n="safe_note"></p>
-      <div class="ride-actions">
-        <button id="ride-start" type="button" class="primary" data-i18n="ride_start"></button>
-        <button id="ride-sim" type="button" class="secondary"></button>
-      </div>
-      <p class="hint" data-i18n="ride_hint"></p>
     </section>
 
     <section class="panel" id="alerts">
@@ -113,6 +120,32 @@
         <button id="subscribe" type="submit" class="secondary" data-i18n="subscribe"></button>
       </form>
       <p id="sub-status" class="hint" role="status"></p>
+    </section>
+  </main>
+
+  <!-- How it works: the technical detail -->
+  <main id="view-how" class="view how-view" hidden>
+    <section class="panel" id="model">
+      <h2 data-i18n="how_h"></h2>
+      <ol class="how"><li id="how1"></li><li id="how2"></li><li id="how3"></li></ol>
+      <h3 class="sub-h" data-i18n="card_h"></h3>
+      <div id="metrics" class="metrics"></div>
+      <p class="hint" id="model-note"></p>
+    </section>
+
+    <section class="panel">
+      <h2 data-i18n="levels_h"></h2>
+      <p class="hint" data-i18n="levels_hint"></p>
+      <div class="table-wrap"><table class="data" id="levels-table"></table></div>
+      <p class="hint" id="bands-note"></p>
+    </section>
+
+    <section class="panel">
+      <h2 data-i18n="charts_h"></h2>
+      <div class="side">
+        <div id="reliability-chart"></div>
+        <div id="backtest-chart"></div>
+      </div>
     </section>
 
     <section class="panel" id="track">
@@ -133,15 +166,28 @@
       </div>
     </section>
 
-    <section class="panel" id="model">
-      <h2 data-i18n="how_h"></h2>
-      <ol class="how"><li id="how1"></li><li id="how2"></li><li id="how3"></li></ol>
-      <div id="metrics" class="metrics"></div>
-      <p class="hint" id="model-note"></p>
-      <div class="side">
-        <div id="reliability-chart"></div>
-        <div id="backtest-chart"></div>
-      </div>
+    <section class="panel">
+      <h2 data-i18n="safe_h"></h2>
+      <p data-i18n="safe_p1"></p>
+      <p class="formula">d = v·t + v² / (2a) &nbsp;⇒&nbsp; v = a·(√(t² + 2d/a) − t)</p>
+      <p data-i18n="safe_p2"></p>
+      <div class="table-wrap"><table class="data" id="safe-table"></table></div>
+      <p class="hint" data-i18n="safe_p3"></p>
+    </section>
+
+    <section class="panel">
+      <h2 data-i18n="sources_h"></h2>
+      <ul class="plain" id="sources"></ul>
+    </section>
+
+    <section class="panel">
+      <h2 data-i18n="arch_h"></h2>
+      <div class="arch" id="arch"></div>
+    </section>
+
+    <section class="panel">
+      <h2 data-i18n="limits_h"></h2>
+      <ul class="plain" id="limits"></ul>
     </section>
   </main>
 
@@ -155,6 +201,16 @@
       <span id="ride-sim-from" class="ride-sim-from" hidden></span>
     </div>
     <div id="ride-map"></div>
+    <div id="sim-ctl" class="sim-ctl" hidden>
+      <div class="sim-speeds" role="group" data-i18n-label="sim_speed_label">
+        <button type="button" data-x="1">1×</button>
+        <button type="button" data-x="10">10×</button>
+        <button type="button" data-x="30">30×</button>
+        <button type="button" data-x="60">60×</button>
+        <button type="button" data-x="120">120×</button>
+      </div>
+      <button id="sim-pause" type="button" class="sim-pause"></button>
+    </div>
     <section id="ride-zone" class="ride-zone" aria-live="polite">
       <div id="ride-zone-label" class="ride-zone-label"></div>
       <div id="ride-zone-band"></div>
@@ -176,8 +232,8 @@
   <script src="config.js"></script>
   <script src="i18n.js"></script>
   <script src="charts.js"></script>
-  <script src="app.js"></script>
   <script src="ride-core.js"></script>
+  <script src="app.js"></script>
   <script src="ride.js"></script>
 </body>
 </html>

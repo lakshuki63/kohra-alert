@@ -135,3 +135,49 @@ test("leaving a zone that cleared while we were in it is still announced", () =>
   assert.deepEqual(a.update(21, []).map((s) => s.kind), ["leave"]);
   assert.deepEqual(a.update(22, []), []);
 });
+
+test("planned time slows to the safe speed in fog zones ahead", () => {
+  const z = [{ startKm: 40, endKm: 60, band: 1, safe: 30, stop: false }];
+  // 0-40 and 60-100 at 60 km/h, 40-60 at 30 km/h
+  const h = C.plannedHours(points, z, 0, route.total);
+  assert.ok(Math.abs(h - ((route.total - 20) / 60 + 20 / 30)) < 0.02, h);
+  assert.ok(Math.abs(C.remainingHours(points, 0, route.total, null, z) - h) < 1e-9);
+  // driving exactly to plan (planH = hours) keeps the estimate: no balloon after a slow fog stretch
+  const after = C.remainingHours(points, 60, route.total, { startKm: 0, km: 60, hours: 40 / 60 + 20 / 30, planH: 40 / 60 + 20 / 30 }, z);
+  assert.ok(Math.abs(after - (route.total - 60) / 60) < 0.02, after);
+});
+
+test("simulated ETA stays put when the ride goes to plan", () => {
+  // fog on points 4-6 from hour 1: driving slowly through it must not move the arrival estimate
+  const r = result((i, h) => (i >= 4 && i <= 6 && h >= 1 ? 1 : 4));
+  let zs = C.zones(r, 0, 0, 0, 0, null);
+  const sim = new C.Simulator(route, r, () => zs);
+  const first = C.etaHours(r, 0, 0, 0, 0, null);
+  assert.ok(first > route.total / 60 + 0.2, first); // the fog slowdown is in the first estimate
+  let km = 0, planH = 0, fix;
+  while (!(fix && fix.done)) {
+    fix = sim.tick(12);
+    planH += C.plannedHours(points, zs, km, sim.km);
+    km = sim.km;
+    const hours = fix.simT / 3600, actual = { startKm: 0, km, hours, planH };
+    zs = C.zones(r, 0, 0, hours, km, actual);
+    const eta = hours + C.etaHours(r, 0, 0, hours, km, actual);
+    assert.ok(Math.abs(eta - first) < 0.1, `${km.toFixed(1)} km: ETA ${eta} h vs ${first} h at the start`);
+  }
+});
+
+test("fog early on pushes later stretches into later hours", () => {
+  // points 1-2 stop-level fog at every hour (15 km/h), points 8-10 dense only from hour 2 on
+  const r = result((i, h) => (i === 1 || i === 2 ? 0 : i >= 8 && h >= 2 ? 1 : 4));
+  const z = C.zones(r, 0, 0, 0, 0, null);
+  assert.equal(z.length, 2, JSON.stringify(z)); // at route pace you'd pass km 80 before hour 2; slowed, you don't
+});
+
+test("zone parts, path slices and heading for drawing", () => {
+  const r = result((i) => (i === 4 ? 2 : i === 5 ? 0 : 4));
+  const [z] = C.zones(r, 0, 0, 0, 0, null);
+  assert.deepEqual(z.parts.map((p) => p.band), [2, 0]);
+  const s = C.slice(route, 10, 20);
+  assert.ok(s.length > 5 && Math.abs(s[0][0] - C.pointAt(route, 10)[0]) < 1e-9);
+  assert.ok(Math.abs(C.headingAt(route, 50) - 180) < 1); // the test road runs due south
+});

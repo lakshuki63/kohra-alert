@@ -5,23 +5,58 @@
    screen has only two big buttons (Mute, End ride) and speaks its warnings.
    Re-route appears only when you are stopped. Logic lives in ride-core.js;
    this file handles GPS, Wake Lock, speech and drawing.
-   Uses app.js globals: result, selected, trip, api, t, lang, fmt, bandName.
+   Uses app.js globals: result, selected, trip, api, t, lang, fmt, bandName, BAND_COLORS.
+
+   Simulate replays the departure selected in the timeline at a speed you pick
+   (1x to 120x: N seconds of ride per real second). It holds still while a
+   warning is spoken, so each one plays where it belongs on the road.
 */
 const Ride = (() => {
   const C = window.RideCore;
   const GPS_LOST_MS = 15000;
   const STOPPED_KMH = 3;
+  const SIM_SPEEDS = [1, 10, 30, 60, 120];
+  const FRAME_MS = 200; // simulation steps 5 times a second, so the vehicle moves smoothly
+  const MAX_HOLD_MS = 9000; // never wait longer than this for one spoken line
+  const VEHICLE_ICON = { bike: "🏍️", car: "🚗", truck: "🚚" };
   let st = null; // ride state, null when no ride
   let muted = false;
+  let simSpeed = 60;
   let rideMap = null, rideLayer = null, meMarker = null;
+
+  // ---------- beep: two short tones before each warning ----------
+  let actx = null;
+  function audio() {
+    try {
+      const A = window.AudioContext || window.webkitAudioContext;
+      if (!actx && A) actx = new A();
+      if (actx && actx.state === "suspended") actx.resume();
+    } catch (_) { actx = null; }
+    return actx;
+  }
+  function beep() {
+    const a = audio();
+    if (!a) return 0;
+    [0, 0.22].forEach((at) => {
+      const o = a.createOscillator(), g = a.createGain(), t0 = a.currentTime + at;
+      o.type = "sine";
+      o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+      o.connect(g).connect(a.destination);
+      o.start(t0);
+      o.stop(t0 + 0.18);
+    });
+    return 450;
+  }
 
   // ---------- speech ----------
   function voiceFor(code) {
     const voices = window.speechSynthesis?.getVoices() || [];
     return voices.find((v) => v.lang === code) || voices.find((v) => v.lang.startsWith(code.slice(0, 2))) || null;
   }
-  function speak(text, force = false) {
-    if ((muted && !force) || !window.speechSynthesis) return;
+  function say(text) {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang === "hi" ? "hi-IN" : "en-IN";
     const v = voiceFor(u.lang);
@@ -29,6 +64,19 @@ const Ride = (() => {
     u.rate = 1;
     window.speechSynthesis.speak(u);
   }
+  /* A warning: beep, then the spoken line. The simulation holds until both are done. */
+  function speak(text, withBeep = true) {
+    if (muted || !st) return;
+    const ms = withBeep ? beep() : 0;
+    st.holdUntil = Date.now() + ms;
+    st.holdMax = Date.now() + ms + MAX_HOLD_MS;
+    if (!window.speechSynthesis) return;
+    if (ms) setTimeout(() => st && !muted && say(text), ms);
+    else say(text);
+  }
+  const holding = () =>
+    st && !muted && Date.now() < st.holdMax &&
+    (Date.now() < st.holdUntil || !!window.speechSynthesis?.speaking || !!window.speechSynthesis?.pending);
   const bandVoice = (b) => t(`vb_${st.result.band_defs[b].key}`);
   function line(item) {
     const z = item.zone;
@@ -55,19 +103,33 @@ const Ride = (() => {
       rideLayer = L.layerGroup().addTo(rideMap);
     }
     rideLayer.clearLayers();
+    st.zoneKey = null;
     L.polyline(st.result.path, { color: "#7cc4ff", weight: 6, opacity: 0.8 }).addTo(rideLayer);
-    meMarker = L.circleMarker(st.result.path[0], { radius: 9, color: "#fff", weight: 3, fillColor: "#3fb68b", fillOpacity: 1 }).addTo(rideLayer);
+    const icon = L.divIcon({
+      className: "veh", iconSize: [44, 44], iconAnchor: [22, 22],
+      html: `<span class="veh-emoji">${VEHICLE_ICON[st.result.vehicle] || VEHICLE_ICON.car}</span>`,
+    });
+    meMarker = L.marker(st.result.path[0], { icon, interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(rideLayer);
     drawZones();
     rideMap.invalidateSize();
     rideMap.fitBounds(L.latLngBounds(st.result.path), { padding: [20, 20] });
   }
+  /* Fog ahead, coloured by how far you'll see: yellow 200-500 m, orange 50-200 m, red under 50 m. */
   function drawZones() {
+    const key = st.zones.map((z) => z.parts.map((p) => `${p.startKm.toFixed(1)}:${p.band}`).join(",")).join("|");
+    if (key === st.zoneKey) return;
+    st.zoneKey = key;
     if (st.zoneLayer) rideLayer.removeLayer(st.zoneLayer);
-    st.zoneLayer = L.layerGroup(st.zones.map((z) => {
-      const pts = [];
-      for (let km = z.startKm; km <= z.endKm; km += 0.5) pts.push(C.pointAt(st.route, km));
-      return L.polyline(pts, { color: z.stop || z.band <= 1 ? "#e5484d" : "#f08a3c", weight: 9, opacity: 0.85 });
-    })).addTo(rideLayer);
+    st.zoneLayer = L.layerGroup(st.zones.flatMap((z) => z.parts.map((p) =>
+      L.polyline(C.slice(st.route, p.startKm, p.endKm), { color: BAND_COLORS[p.band], weight: 10, opacity: 0.95, interactive: false })))).addTo(rideLayer);
+    meMarker?.bringToFront?.();
+  }
+  /* The emoji faces left; mirror it when heading east so it never drives upside down. */
+  function pointVehicle(km) {
+    const el = meMarker?.getElement()?.querySelector(".veh-emoji");
+    if (!el) return;
+    const h = C.headingAt(st.route, km);
+    el.style.transform = h < 180 ? `rotate(${h - 90}deg) scaleX(-1)` : `rotate(${h - 270}deg)`;
   }
 
   // ---------- ride ----------
@@ -93,33 +155,35 @@ const Ride = (() => {
     }
     st = {
       sim: simulate, result, route: C.prepareRoute(result.path), k0, startFrac, clock0,
-      ann: new C.Announcer(), off: {}, km: 0, hint: null, speed: null, t0: null, km0: null,
+      ann: new C.Announcer(), off: {}, km: 0, hint: null, speed: null, t0: null, km0: null, planH: 0,
       zones: [], lastFixWall: Date.now(), gpsLost: false, stoppedSince: null, arrived: false, waiting: true,
+      paused: false, holdUntil: 0, holdMax: 0,
     };
     st.zones = C.zones(result, k0, startFrac, 0, 0, null);
     $("ride").hidden = false;
     $("ride-sim-tag").hidden = !simulate;
-    $("ride-sim-tag").textContent = t("ride_sim_tag");
+    $("sim-ctl").hidden = !simulate;
     $("ride-sim-from").hidden = !simulate;
     if (simulate) $("ride-sim-from").textContent = t("ride_sim_from", { time: fmt(clock0) });
     document.body.classList.add("riding");
+    audio(); // created inside the tap, so the beeps are allowed to play
     speak(t("v_start"), false); // also unlocks speech on browsers that need a tap first
     lockScreen();
     drawMap();
+    pointVehicle(0);
     render();
     if (simulate) {
       st.simulator = new C.Simulator(st.route, result, () => st.zones);
       st.timer = setInterval(() => {
-        // 30 s of ride per real second (30x) near fog; 150x on clear stretches, so a demo fits in minutes
-        const km = st.simulator.km, next = st.zones.find((z) => z.endKm > km);
-        const inside = next && km >= next.startKm;
-        // fast-forward clear stretches and the middle of long zones; every announcement plays at 30x
-        const fast = st.route.total - km > 3 && (!next || (inside ? km - next.startKm > 1 && next.endKm - km > 3 : next.startKm - km > 12));
-        $("ride-sim-tag").textContent = fast ? t("ride_sim_fast") : t("ride_sim_tag");
-        const f = st.simulator.tick(fast ? 150 : 30);
+        if (!st || st.paused || holding()) return render();
+        const f = st.simulator.tick((simSpeed * FRAME_MS) / 1000);
         onFix({ coords: f.coords, timestamp: clock0 + f.simT * 1000 });
-        if (f.done) clearInterval(st.timer);
-      }, 1000);
+        if (f.done) {
+          clearInterval(st.timer);
+          st.simDone = true;
+          render();
+        }
+      }, FRAME_MS);
     } else if (!navigator.geolocation) {
       denied("ride_nogps");
     } else {
@@ -148,7 +212,10 @@ const Ride = (() => {
     const onRoute = !st.ann.offRoute;
     const v = speed != null && speed >= 0 ? speed * 3.6 : dtH > 0 && onRoute ? Math.abs(s.km - st.km) / dtH : null;
     if (v != null) st.speed = st.speed == null ? v : 0.6 * v + 0.4 * st.speed;
-    if (onRoute) st.km = s.km;
+    if (onRoute) {
+      if (s.km > st.km) st.planH += C.plannedHours(st.result.points, st.zones, st.km, s.km);
+      st.km = s.km;
+    }
     st.lastT = now;
     // judge "stopped" on the raw reading: the smoothed speed lags a few fixes behind
     const raw = v ?? st.speed;
@@ -156,9 +223,9 @@ const Ride = (() => {
     if (raw != null && raw < STOPPED_KMH) st.speed = raw;
 
     const elapsedH = (now - st.t0) / 3.6e6;
-    const actual = { startKm: st.km0, km: st.km - st.km0, hours: elapsedH };
+    const actual = { startKm: st.km0, km: st.km - st.km0, hours: elapsedH, planH: st.planH };
     st.zones = C.zones(st.result, st.k0, st.startFrac, elapsedH, st.km, actual);
-    st.remainingH = C.remainingHours(st.result.points, st.km, st.route.total, actual);
+    st.remainingH = C.etaHours(st.result, st.k0, st.startFrac, elapsedH, st.km, actual);
     st.clock = st.clock0 === null ? Date.now() : now;
     for (const item of st.ann.update(st.km, st.zones)) speak(line(item));
     if (!st.arrived && st.km >= st.route.total - 0.3) {
@@ -166,8 +233,11 @@ const Ride = (() => {
       speak(t("v_arrive"));
     }
     if (meMarker) {
-      meMarker.setLatLng(st.pos);
-      rideMap.setView(st.pos, Math.max(rideMap.getZoom(), 12), { animate: false });
+      const shown = st.sim || st.ann.offRoute ? st.pos : C.pointAt(st.route, st.km);
+      meMarker.setLatLng(st.sim ? st.pos : shown);
+      pointVehicle(st.km);
+      rideMap.invalidateSize({ pan: false }); // the panel can change size (controls, status lines)
+      rideMap.setView(st.pos, Math.max(rideMap.getZoom(), 13), { animate: false });
     }
     drawZones();
     render();
@@ -231,6 +301,13 @@ const Ride = (() => {
     if (!st) return;
     $("ride-mute").textContent = muted ? t("ride_unmute") : t("ride_mute");
     $("ride-mute").setAttribute("aria-pressed", String(muted));
+    if (st.sim) {
+      const tag = st.simDone ? t("sim_done") : st.paused ? t("sim_paused") : holding() ? t("sim_speaking") : `${simSpeed}×`;
+      $("ride-sim-tag").textContent = `${t("sim_tag")} · ${tag}`;
+      document.querySelectorAll("#sim-ctl [data-x]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.x === simSpeed)));
+      $("sim-pause").textContent = st.paused ? t("sim_resume") : t("sim_pause");
+      $("sim-pause").setAttribute("aria-pressed", String(st.paused));
+    }
     const zone = st.zones.find((z) => z.endKm > st.km);
     const inside = zone && st.km >= zone.startKm;
     const box = $("ride-zone");
@@ -274,6 +351,17 @@ const Ride = (() => {
   $("ride-sim").onclick = () => start(true);
   $("ride-end").onclick = () => end(false);
   $("ride-reroute").onclick = reroute;
+  document.querySelectorAll("#sim-ctl [data-x]").forEach((b) => {
+    b.onclick = () => {
+      simSpeed = +b.dataset.x;
+      render();
+    };
+  });
+  $("sim-pause").onclick = () => {
+    if (!st) return;
+    st.paused = !st.paused;
+    render();
+  };
   $("ride-mute").onclick = () => {
     muted = !muted;
     if (muted) window.speechSynthesis?.cancel();
