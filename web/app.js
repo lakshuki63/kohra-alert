@@ -11,6 +11,7 @@ const f2 = (v) => v.toFixed(2);
 const fmt = (iso) =>
   new Date(iso).toLocaleString(locale(), { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 const fmtDay = (d) => new Date(`${d}T00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" });
+const bandName = (i) => t(`band_${result?.band_defs?.[i]?.key ?? "clear"}`);
 const seasonLabel = (s) => `${s}-${String((s + 1) % 100).padStart(2, "0")}`;
 
 // ---------- API and errors ----------
@@ -379,14 +380,18 @@ function selectDeparture(i) {
     L.circleMarker([p.lat, p.lon], {
       radius: 7 + dense * 8, color: "#0b1320", weight: 1, fillColor: COLORS[level(dense, result.threshold)], fillOpacity: 0.95,
     })
-      .bindPopup(t("popup", { km: Math.round(p.km), time: fmt(new Date(new Date(d.time).getTime() + eta * 3600e3)), dense: pct(dense), fog: pct(fog) }))
+      .bindPopup(t("popup", {
+        km: Math.round(p.km), time: fmt(new Date(new Date(d.time).getTime() + eta * 3600e3)),
+        vis: result.bands ? bandName(result.bands[idx][k]) : "–", dense: pct(dense), fog: pct(fog),
+      }))
       .addTo(fogLayer);
   });
   map.invalidateSize(); // the panels beside the map may have grown
   map.fitBounds(L.latLngBounds(latlngs), { padding: [30, 30] });
   $("selected").textContent =
     t("selected", { time: fmt(d.time), risk: pct(d.risk), km: Math.round(d.worst_km), total: Math.round(result.distance_km) }) +
-    (d.time === result.best.time ? ` · ${t("safest")}` : "");
+    (d.time === result.best.time ? ` · ${t("safest")}` : "") +
+    (d.band !== undefined && d.band < 4 ? ` · ${t("sel_band", { band: bandName(d.band), km: Math.round(d.band_km) })}` : "");
 }
 
 // ---------- alerts ----------

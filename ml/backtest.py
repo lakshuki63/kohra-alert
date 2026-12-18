@@ -20,7 +20,7 @@ sys.path.insert(0, HERE)
 
 import pandas as pd  # noqa: E402
 
-from train import MAX_ROUNDS, TARGETS, fit_target, labels, predict, rule_scores, scores  # noqa: E402
+from train import MAX_ROUNDS, TARGETS, band_scores, fit_target, labels, order_levels, predict, rule_scores, scores, snapped  # noqa: E402
 
 OUT = os.path.join(HERE, "..", "src", "model", "backtest.json")
 
@@ -39,11 +39,14 @@ def run(df, rounds=MAX_ROUNDS):
         te, va, tr = (df[df["season"].isin(s)] for s in ([held_out], [val], train))
         row = {"season": int(held_out), "label": f"{held_out}-{(held_out + 1) % 100:02d}",
                "rows": len(te), "stations": int(te["station"].nunique())}
-        for name in TARGETS:
+        fits = {name: fit_target(tr, va, name, rounds=rounds) for name in TARGETS}
+        preds = order_levels({name: predict(fit, te) for name, fit in fits.items()})
+        for name, fit in fits.items():
             y = labels(te, name)
-            fit = fit_target(tr, va, name, rounds=rounds)
-            row[name] = {**scores(y, predict(fit, te), fit["threshold"]), "positives": int(y.sum()),
+            row[name] = {**scores(y, preds[name], fit["threshold"]), "positives": int(y.sum()),
                          "trees": fit["trees"], "rule": rule_scores(te, y)}
+        bands = band_scores(snapped(te).to_numpy(), preds, {k: f["threshold"] for k, f in fits.items()})
+        row["bands"] = {k: v for k, v in bands.items() if k != "confusion"}
         winters.append(row)
         d = row["dense"]
         print(f"{row['label']}: dense PR-AUC {d['pr_auc']:.3f} (chance {d['base_rate']:.3f}) "
@@ -52,6 +55,8 @@ def run(df, rounds=MAX_ROUNDS):
         name: {k: round(sum(w[name][k] for w in winters) / len(winters), 4) for k in ("pr_auc", "recall", "precision", "base_rate")}
         for name in TARGETS
     }
+    mean["bands"] = {k: round(sum(w["bands"][k] for w in winters) / len(winters), 4)
+                     for k in ("exact", "within_one", "worse_than_band", "worse_than_band_in_fog")}
     return {"method": "leave-one-winter-out", "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "mean": mean, "winters": winters}
 

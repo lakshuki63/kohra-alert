@@ -31,7 +31,9 @@ Airports report real visibility every 30 minutes (METAR). Highways don't. So:
 | **Labels** | Hourly minimum visibility from METAR at 19 North Indian airports, winters 2010-11 → 2025-26. Source: Iowa Environmental Mesonet archive. About 7 airports have dense records throughout; most of the others only from December 2023. |
 | **Features** | 20 weather-only features from Open-Meteo for the same place and hour: humidity, dew-point depression, wind (3 h mean), night cooling since the 12 h max, 6 h radiation, pressure tendency, time of day and season. |
 | **Why weather-only** | Open-Meteo's *forecast* API gives the same variables **for any lat/lon**. A model trained at airports therefore scores any point on a highway. |
-| **Model** | Two XGBoost classifiers: dense fog (< 200 m, IMD "dense") and any fog (< 1 km). |
+| **Labels match IMD** | The archive stores visibility in miles rounded to 0.01, so a "0200" report comes back as 193 m. We snap every value back to the METAR reporting step, so "< 200 m" means IMD's dense fog (50-199 m) and boundary reports aren't counted in the worse class. |
+| **Model** | Four XGBoost classifiers, one per IMD level: very dense (< 50 m), dense (< 200 m), moderate (< 500 m) and fog (< 1 km). Their probabilities are kept consistent (P(< 50 m) ≤ P(< 200 m) ≤ …), with dense fog as the anchor. |
+| **Visibility band** | Each point and hour gets the band to prepare for: under 50 m, 50-200 m, 200-500 m, 500 m-1 km or over 1 km. A band under 200 m appears exactly when the dense-fog alert fires. |
 | **Honest evaluation** | Time-based split: train on winters 2010-11 to 2023-24, validate on 2024-25 (early stopping, calibration, alert threshold), **test on winter 2025-26**, which the model never saw. `ml/backtest.py` repeats this for all 16 winters. Compared against a forecaster's rule of thumb (RH ≥ 95 %, wind ≤ 7 km/h, night). |
 | **Calibration** | Isotonic regression on the validation winter, so a 30 % forecast means fog about 30 % of the time. The alert threshold counts a missed fog hour as worse than a false alarm (F2). |
 | **Tuning** | Optuna (`ml/tune.py`) on winters inside the training years only. |
@@ -43,16 +45,26 @@ Airports report real visibility every 30 minutes (METAR). Highways don't. So:
 
 | Dense fog (< 200 m) | PR-AUC | Fog hours caught (recall) | Warnings that were right (precision) |
 |---|---|---|---|
-| Kohra Alert model | **0.474** (chance 0.056) | **91 %** | 31 % |
-| Rule of thumb (RH ≥ 95 %, wind ≤ 7 km/h, night) | n/a | 60 % | 36 % |
+| Kohra Alert model | **0.419** (chance 0.049) | **93 %** | 27 % |
+| Rule of thumb (RH ≥ 95 %, wind ≤ 7 km/h, night) | n/a | 63 % | 33 % |
 
-- **Any fog (< 1 km):** PR-AUC 0.741 (chance 0.221), recall 95 %, precision 45 %.
-- **All 16 winters, each held out in turn** (`ml/backtest.py`): the model beats chance in every one. Mean dense-fog PR-AUC is 0.382 against 0.048 for chance, ranging from 0.176 (2018-19) to 0.505 (2017-18).
-- **Calibration:** on the test winter, forecasts of about 25 % came true about 25 % of the time. Brier score 0.036.
-- **Tuning:** Optuna tried 3,913 settings for the dense-fog model and 1,841 for any fog. The tuned dense-fog model won on the validation winter (PR-AUC 0.405 vs 0.394) and is used. The tuned any-fog model did not win, so it keeps the defaults.
+All four IMD levels on the test winter:
+
+| Level | PR-AUC (chance) | Recall | Precision | 16-winter mean PR-AUC (chance) |
+|---|---|---|---|---|
+| Very dense (< 50 m) | 0.253 (0.013) | 79 % | 14 % | 0.210 (0.016) |
+| Dense (< 200 m) | 0.419 (0.049) | 93 % | 27 % | 0.349 (0.041) |
+| Moderate (< 500 m) | 0.529 (0.079) | 93 % | 34 % | 0.457 (0.071) |
+| Fog (< 1 km) | 0.700 (0.181) | 95 % | 42 % | 0.631 (0.160) |
+
+- **All 16 winters, each held out in turn** (`ml/backtest.py`): every level beats chance in every winter. Dense-fog PR-AUC ranges from 0.174 (2018-19) to 0.493 (2017-18).
+- **Visibility bands:** on the test winter the band matched the reported visibility 64 % of the time (86 % within one band). Visibility was worse than the band's lower edge in 1.8 % of all hours, and in 9.8 % of foggy hours. Across all 16 winters, that's 3.7 % of all hours and **23 % of foggy hours**: the band is guidance, not a guarantee.
+- **Calibration:** isotonic regression on the validation winter. Dense-fog Brier score 0.033.
+- **Label fix, Dec 2026:** the numbers before this fix (dense PR-AUC 0.474, 16-winter mean 0.382) counted "0200" reports as dense fog. On the corrected labels the previous model scores 0.441, the new one 0.419: on the validation winter, early stopping picked a 28-tree model (validation PR-AUC barely moves between 28 and 600 trees). We kept the rule that only the validation winter chooses, rather than tune on the test winter.
+- **Tuning:** Optuna tried 3,913 settings for the dense-fog model and 1,841 for any fog (on the earlier labels). The tuned dense-fog settings still win on the validation winter with corrected labels (PR-AUC 0.372 vs 0.357), so they are used for dense fog; the other three levels use the defaults.
 - **The trade-off:** the alert threshold favours catching fog over avoiding false alarms. The model catches far more fog hours than the rule of thumb, but at this threshold slightly fewer of its warnings are right.
 
-**Live skill is lower.** The test above uses recorded weather. On real day-ahead forecasts for Nov 18 to Dec 17 2026, early in the season, the deployed model caught 35 % of dense-fog hours (70 of 199), and 24 % of its warnings were right. Early-season fog was also harder to predict in past winters. The app's track record shows this live number and updates it daily.
+**Live skill is lower.** The test above uses recorded weather. On real day-ahead forecasts for Nov 18 to Dec 17 2026, early in the season, the deployed model caught 35 % of dense-fog hours (70 of 199), and 24 % of its warnings were right (measured before the label fix above). Early-season fog was also harder to predict in past winters. The app's track record shows this live number and updates it daily.
 
 Full numbers: [`src/model/metrics.json`](src/model/metrics.json) and [`src/model/backtest.json`](src/model/backtest.json). They are also shown in the app's "How it works" card.
 

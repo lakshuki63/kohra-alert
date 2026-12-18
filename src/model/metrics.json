@@ -34,274 +34,473 @@
     "per_station": {
       "VEAB": {
         "hours": 788,
-        "dense_hours": 107,
+        "dense_hours": 88,
         "test_hours": 0
       },
       "VEBN": {
         "hours": 35469,
-        "dense_hours": 1988,
+        "dense_hours": 1732,
         "test_hours": 1324
       },
       "VEGK": {
         "hours": 2537,
-        "dense_hours": 99,
+        "dense_hours": 77,
         "test_hours": 0
       },
       "VEGY": {
         "hours": 28732,
-        "dense_hours": 976,
+        "dense_hours": 790,
         "test_hours": 2868
       },
       "VEKI": {
         "hours": 1616,
-        "dense_hours": 129,
+        "dense_hours": 109,
         "test_hours": 198
       },
       "VEPT": {
         "hours": 36946,
-        "dense_hours": 991,
+        "dense_hours": 722,
         "test_hours": 2875
       },
       "VIAG": {
         "hours": 2664,
-        "dense_hours": 97,
+        "dense_hours": 75,
         "test_hours": 0
       },
       "VIAR": {
         "hours": 42288,
-        "dense_hours": 4218,
+        "dense_hours": 3854,
         "test_hours": 2833
       },
       "VIBY": {
         "hours": 892,
-        "dense_hours": 141,
+        "dense_hours": 122,
         "test_hours": 0
       },
       "VICG": {
         "hours": 4027,
-        "dense_hours": 100,
+        "dense_hours": 84,
         "test_hours": 0
       },
       "VIDN": {
         "hours": 7028,
-        "dense_hours": 27,
+        "dense_hours": 21,
         "test_hours": 0
       },
       "VIDP": {
         "hours": 43967,
-        "dense_hours": 2307,
+        "dense_hours": 1846,
         "test_hours": 2837
       },
       "VIGR": {
         "hours": 5468,
-        "dense_hours": 128,
+        "dense_hours": 106,
         "test_hours": 0
       },
       "VIJP": {
         "hours": 42132,
-        "dense_hours": 331,
+        "dense_hours": 292,
         "test_hours": 2838
       },
       "VIJU": {
         "hours": 3851,
-        "dense_hours": 111,
+        "dense_hours": 92,
         "test_hours": 0
       },
       "VILD": {
         "hours": 2556,
-        "dense_hours": 57,
+        "dense_hours": 35,
         "test_hours": 683
       },
       "VILK": {
         "hours": 41226,
-        "dense_hours": 2717,
+        "dense_hours": 2414,
         "test_hours": 2819
       },
       "VIPT": {
         "hours": 3878,
-        "dense_hours": 165,
+        "dense_hours": 140,
         "test_hours": 1135
       },
       "VISP": {
         "hours": 1348,
-        "dense_hours": 292,
+        "dense_hours": 246,
         "test_hours": 0
       }
     }
   },
-  "dense": {
-    "pr_auc": 0.4738,
-    "roc_auc": 0.9527,
-    "brier": 0.036,
-    "precision": 0.3128,
-    "recall": 0.9115,
-    "f1": 0.4657,
-    "base_rate": 0.0559,
-    "threshold": 0.11,
-    "trees": 289,
-    "tuned": true,
-    "brier_uncalibrated": 0.0375,
+  "very_dense": {
+    "pr_auc": 0.2528,
+    "roc_auc": 0.963,
+    "brier": 0.0117,
+    "precision": 0.1414,
+    "recall": 0.786,
+    "f1": 0.2397,
+    "base_rate": 0.0133,
+    "threshold": 0.09,
+    "trees": 25,
+    "tuned": false,
+    "brier_uncalibrated": 0.0113,
     "reliability": [
       {
-        "p": 0.0135,
-        "obs": 0.0034,
-        "n": 16234
+        "p": 0.0098,
+        "obs": 0.0031,
+        "n": 18904
       },
       {
-        "p": 0.1398,
-        "obs": 0.0788,
-        "n": 1663
+        "p": 0.1491,
+        "obs": 0.0549,
+        "n": 601
+      },
+      {
+        "p": 0.2439,
+        "obs": 0.1282,
+        "n": 655
+      },
+      {
+        "p": 0.3491,
+        "obs": 0.4615,
+        "n": 39
+      },
+      {
+        "p": 0.42,
+        "obs": 0.3852,
+        "n": 135
+      },
+      {
+        "p": 0.52,
+        "obs": 0.3421,
+        "n": 76
+      }
+    ],
+    "val_pr_auc": 0.2601,
+    "baseline_rule": {
+      "precision": 0.107,
+      "recall": 0.7491,
+      "f1": 0.1873
+    },
+    "per_station_pr_auc": {
+      "VEKI": 0.2759,
+      "VIAR": 0.4154,
+      "VILK": 0.0303,
+      "VIPT": 0.2342
+    },
+    "top_features": [
+      "dew_depression",
+      "dew_depression_min_6h",
+      "rh_max_6h",
+      "temp",
+      "precip_sum_12h",
+      "radiation_sum_6h",
+      "pressure",
+      "hour_sin"
+    ],
+    "export_max_abs_diff": 1.5815907222771486e-07,
+    "calibrated_max_abs_diff": 1.3071766943038073e-05
+  },
+  "dense": {
+    "pr_auc": 0.4191,
+    "roc_auc": 0.9523,
+    "brier": 0.0331,
+    "precision": 0.2738,
+    "recall": 0.9263,
+    "f1": 0.4227,
+    "base_rate": 0.0486,
+    "threshold": 0.09,
+    "trees": 28,
+    "tuned": true,
+    "brier_uncalibrated": 0.0342,
+    "reliability": [
+      {
+        "p": 0.0152,
+        "obs": 0.0043,
+        "n": 17061
+      },
+      {
+        "p": 0.1563,
+        "obs": 0.0982,
+        "n": 1079
       },
       {
         "p": 0.2667,
-        "obs": 0.2476,
-        "n": 1131
+        "obs": 0.2697,
+        "n": 1216
       },
       {
-        "p": 0.3652,
-        "obs": 0.4126,
-        "n": 143
+        "p": 0.3406,
+        "obs": 0.3986,
+        "n": 286
       },
       {
-        "p": 0.421,
-        "obs": 0.4463,
-        "n": 661
+        "p": 0.4248,
+        "obs": 0.4927,
+        "n": 205
       },
       {
-        "p": 0.5725,
-        "obs": 0.4952,
-        "n": 315
+        "p": 0.5555,
+        "obs": 0.4714,
+        "n": 507
       },
       {
-        "p": 0.6645,
-        "obs": 0.6331,
-        "n": 248
+        "p": 0.6765,
+        "obs": 0.5357,
+        "n": 56
       }
     ],
-    "val_pr_auc": 0.4054,
+    "val_pr_auc": 0.3724,
     "baseline_rule": {
-      "precision": 0.3632,
-      "recall": 0.6039,
-      "f1": 0.4536
+      "precision": 0.33,
+      "recall": 0.6317,
+      "f1": 0.4335
     },
     "per_station_pr_auc": {
-      "VEBN": 0.4138,
-      "VEGY": 0.5501,
-      "VEKI": 0.6229,
-      "VEPT": 0.1311,
-      "VIAR": 0.6338,
-      "VIDP": 0.3413,
-      "VIJP": 0.4042,
-      "VILD": 0.3251,
-      "VILK": 0.4128,
-      "VIPT": 0.5244
+      "VEBN": 0.3788,
+      "VEGY": 0.4344,
+      "VEKI": 0.5356,
+      "VEPT": 0.0631,
+      "VIAR": 0.5816,
+      "VIDP": 0.2802,
+      "VIJP": 0.3342,
+      "VILD": 0.213,
+      "VILK": 0.4054,
+      "VIPT": 0.5111
     },
     "top_features": [
       "dew_depression_min_6h",
       "rh_max_6h",
       "temp",
       "rh",
+      "dew_depression",
       "precip_sum_12h",
       "radiation_sum_6h",
-      "dew_depression",
       "hour_sin"
     ],
-    "export_max_abs_diff": 5.892591746214926e-07,
-    "calibrated_max_abs_diff": 3.856643683658456e-05
+    "export_max_abs_diff": 1.455387802218322e-07,
+    "calibrated_max_abs_diff": 0.00012412302290998323
   },
-  "fog": {
-    "pr_auc": 0.7411,
-    "roc_auc": 0.9187,
-    "brier": 0.095,
-    "precision": 0.4492,
-    "recall": 0.954,
-    "f1": 0.6108,
-    "base_rate": 0.2206,
-    "threshold": 0.14,
-    "trees": 149,
+  "moderate": {
+    "pr_auc": 0.5287,
+    "roc_auc": 0.945,
+    "brier": 0.0474,
+    "precision": 0.3383,
+    "recall": 0.9343,
+    "f1": 0.4968,
+    "base_rate": 0.0791,
+    "threshold": 0.12,
+    "trees": 174,
     "tuned": false,
-    "brier_uncalibrated": 0.098,
+    "brier_uncalibrated": 0.0494,
     "reliability": [
       {
-        "p": 0.0362,
-        "obs": 0.0104,
-        "n": 9415
+        "p": 0.0207,
+        "obs": 0.0062,
+        "n": 15756
       },
       {
-        "p": 0.1473,
-        "obs": 0.0897,
-        "n": 2586
+        "p": 0.1583,
+        "obs": 0.1014,
+        "n": 1223
       },
       {
-        "p": 0.2642,
-        "obs": 0.191,
-        "n": 1806
+        "p": 0.2693,
+        "obs": 0.2228,
+        "n": 1257
       },
       {
-        "p": 0.3399,
-        "obs": 0.2681,
-        "n": 955
+        "p": 0.3379,
+        "obs": 0.3812,
+        "n": 202
       },
       {
-        "p": 0.437,
-        "obs": 0.3612,
-        "n": 933
+        "p": 0.4368,
+        "obs": 0.403,
+        "n": 660
       },
       {
-        "p": 0.5329,
-        "obs": 0.5018,
-        "n": 1377
+        "p": 0.5543,
+        "obs": 0.541,
+        "n": 695
       },
       {
-        "p": 0.6647,
-        "obs": 0.6284,
-        "n": 958
-      },
-      {
-        "p": 0.745,
-        "obs": 0.7094,
-        "n": 733
-      },
-      {
-        "p": 0.8587,
-        "obs": 0.8203,
-        "n": 551
-      },
-      {
-        "p": 0.9173,
-        "obs": 0.8841,
-        "n": 1096
+        "p": 0.7289,
+        "obs": 0.6437,
+        "n": 581
       }
     ],
-    "val_pr_auc": 0.7032,
+    "val_pr_auc": 0.4899,
     "baseline_rule": {
-      "precision": 0.7543,
-      "recall": 0.3179,
-      "f1": 0.4473
+      "precision": 0.4507,
+      "recall": 0.5297,
+      "f1": 0.487
     },
     "per_station_pr_auc": {
-      "VEBN": 0.8424,
-      "VEGY": 0.741,
-      "VEKI": 0.9709,
-      "VEPT": 0.5499,
-      "VIAR": 0.8531,
-      "VIDP": 0.7017,
-      "VIJP": 0.7027,
-      "VILD": 0.6992,
-      "VILK": 0.7187,
-      "VIPT": 0.6727
+      "VEBN": 0.5388,
+      "VEGY": 0.6109,
+      "VEKI": 0.6698,
+      "VEPT": 0.2271,
+      "VIAR": 0.6665,
+      "VIDP": 0.4711,
+      "VIJP": 0.3679,
+      "VILD": 0.3261,
+      "VILK": 0.4631,
+      "VIPT": 0.5478
     },
     "top_features": [
       "dew_depression_min_6h",
       "rh_max_6h",
-      "hour_sin",
-      "doy_cos",
-      "rh",
+      "temp",
       "dew_depression",
-      "hour_cos",
-      "precip_sum_12h"
+      "precip_sum_12h",
+      "rh",
+      "hour_sin",
+      "radiation_sum_6h"
     ],
-    "export_max_abs_diff": 2.2629351009717524e-07,
-    "calibrated_max_abs_diff": 1.8482808045838794e-05
+    "export_max_abs_diff": 3.738047020807045e-07,
+    "calibrated_max_abs_diff": 1.3337970894061746e-05
+  },
+  "fog": {
+    "pr_auc": 0.6995,
+    "roc_auc": 0.9249,
+    "brier": 0.0839,
+    "precision": 0.4215,
+    "recall": 0.9514,
+    "f1": 0.5842,
+    "base_rate": 0.1814,
+    "threshold": 0.14,
+    "trees": 170,
+    "tuned": false,
+    "brier_uncalibrated": 0.0859,
+    "reliability": [
+      {
+        "p": 0.0246,
+        "obs": 0.0069,
+        "n": 10221
+      },
+      {
+        "p": 0.1389,
+        "obs": 0.0744,
+        "n": 2945
+      },
+      {
+        "p": 0.2343,
+        "obs": 0.1691,
+        "n": 1496
+      },
+      {
+        "p": 0.3329,
+        "obs": 0.2923,
+        "n": 1300
+      },
+      {
+        "p": 0.4516,
+        "obs": 0.3935,
+        "n": 831
+      },
+      {
+        "p": 0.5438,
+        "obs": 0.5206,
+        "n": 1091
+      },
+      {
+        "p": 0.6844,
+        "obs": 0.6117,
+        "n": 600
+      },
+      {
+        "p": 0.7344,
+        "obs": 0.6959,
+        "n": 467
+      },
+      {
+        "p": 0.8368,
+        "obs": 0.7954,
+        "n": 694
+      },
+      {
+        "p": 0.908,
+        "obs": 0.8366,
+        "n": 765
+      }
+    ],
+    "val_pr_auc": 0.6745,
+    "baseline_rule": {
+      "precision": 0.7048,
+      "recall": 0.3612,
+      "f1": 0.4776
+    },
+    "per_station_pr_auc": {
+      "VEBN": 0.8297,
+      "VEGY": 0.705,
+      "VEKI": 0.823,
+      "VEPT": 0.4708,
+      "VIAR": 0.822,
+      "VIDP": 0.6828,
+      "VIJP": 0.6769,
+      "VILD": 0.5571,
+      "VILK": 0.6893,
+      "VIPT": 0.6214
+    },
+    "top_features": [
+      "dew_depression_min_6h",
+      "rh_max_6h",
+      "dew_depression",
+      "precip_sum_12h",
+      "rh",
+      "doy_cos",
+      "hour_sin",
+      "hour_cos"
+    ],
+    "export_max_abs_diff": 3.329490928238865e-07,
+    "calibrated_max_abs_diff": 4.860578146331784e-06
+  },
+  "bands": {
+    "levels": [
+      "very_dense",
+      "dense",
+      "moderate",
+      "shallow",
+      "clear"
+    ],
+    "exact": 0.6414,
+    "within_one": 0.8589,
+    "worse_than_band": 0.0177,
+    "worse_than_band_in_fog": 0.0975,
+    "confusion": [
+      [
+        213,
+        49,
+        8,
+        1,
+        0
+      ],
+      [
+        441,
+        215,
+        36,
+        19,
+        9
+      ],
+      [
+        202,
+        243,
+        101,
+        68,
+        9
+      ],
+      [
+        352,
+        553,
+        329,
+        692,
+        162
+      ],
+      [
+        298,
+        787,
+        641,
+        3112,
+        11870
+      ]
+    ]
   }
 }

@@ -43,6 +43,21 @@ def fetch_csv(station_codes, start: date, end: date, retries: int = 8, timeout: 
     raise RuntimeError(f"METAR download failed: {last}")
 
 
+def snap_visibility(m: float) -> float:
+    """Undo the archive's mile rounding: back to the step the airport reported.
+
+    METAR reports visibility in 50 m steps below 800 m, 100 m steps to 5 km and
+    1 km steps above. The archive stores miles to 0.01, so "0200" comes back as
+    193 m and "1000" as 998 m, which would put boundary reports in the worse
+    class. Snapping makes "<200 m" mean what IMD means (dense: 50-199 m).
+    """
+    if m < 825:
+        return round(m / 50) * 50.0
+    if m < 5050:
+        return round(m / 100) * 100.0
+    return round(m / 1000) * 1000.0
+
+
 def hourly_min_visibility(lines) -> dict[str, dict[str, float]]:
     """{station: {'YYYY-MM-DDTHH:00' IST: lowest visibility in m}}.
 
@@ -56,7 +71,7 @@ def hourly_min_visibility(lines) -> dict[str, dict[str, float]]:
         if v in ("M", "", None):
             continue
         try:
-            vis_m = float(v) * MILE_M
+            vis_m = snap_visibility(float(v) * MILE_M)
         except ValueError:
             continue
         station = canonical.get(row["station"], row["station"])

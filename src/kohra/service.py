@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 from . import openmeteo
 from .features import build_features
-from .model import KohraModel
+from .model import BANDS, KohraModel, band_index
 from . import geo
 from .route import departure_options, eta_hours, risk_level, sample_route
 
@@ -91,15 +91,23 @@ def route_forecast(waypoints=None, *, trip=None, speed_kmh=None, sleep_hours=Non
     all_times = hourly_list[0]["time"]
     start = next((i for i, t in enumerate(all_times) if datetime.fromisoformat(t) >= start_hour), len(all_times) - 1)
     times = all_times[start : start + window]
-    dense, fog = [], []
+    levels = model.levels
+    grids = {k: [] for k in levels}
     for hourly in hourly_list:
         _, rows = build_features(hourly)
         preds = [model.predict(r) for r in rows[start : start + window]]
-        dense.append([p["dense"] for p in preds])
-        fog.append([p["fog"] for p in preds])
+        for k in levels:
+            grids[k].append([p[k] for p in preds])
+    dense = grids["dense"]
 
     ready = readiness(sleep_hours)
-    threshold = model.models["dense"].threshold * ready["factor"]
+    thresholds = model.thresholds(ready["factor"])
+    threshold = thresholds["dense"]
+    # Expected visibility band per point and hour (index into BANDS)
+    bands = [
+        [band_index({k: grids[k][p][h] for k in levels}, thresholds) for h in range(len(times))]
+        for p in range(len(points))
+    ]
 
     options = departure_options(dense, points, 0, DEPARTURE_HOURS, speed)
     departures = [
@@ -109,6 +117,7 @@ def route_forecast(waypoints=None, *, trip=None, speed_kmh=None, sleep_hours=Non
             "level": risk_level(o["risk"], threshold),
             "alert": o["risk"] >= threshold,
             "worst_km": points[o["worst_point"]]["km"],
+            **_worst_band(bands, points, o["hour_index"], speed),
         }
         for o in options
     ]
@@ -129,8 +138,10 @@ def route_forecast(waypoints=None, *, trip=None, speed_kmh=None, sleep_hours=Non
         "routed": trip is not None,
         "points": points,
         "times": times,
-        "dense": [[round(v, 3) for v in row] for row in dense],
-        "fog": [[round(v, 3) for v in row] for row in fog],
+        **{k: [[round(v, 3) for v in row] for row in grids[k]] for k in levels},
+        "bands": bands,
+        "band_defs": [{"key": k, "lo": lo, "hi": hi} for k, lo, hi in BANDS],
+        "thresholds": {k: round(v, 3) for k, v in thresholds.items()},
         "departures": departures,
         "best": best,
         "planned": planned,
@@ -146,6 +157,26 @@ def route_forecast(waypoints=None, *, trip=None, speed_kmh=None, sleep_hours=Non
     return out
 
 
+def _worst_band(bands, points, depart_index, speed):
+    """Lowest visibility band met on a trip leaving at depart_index, and where."""
+    n_hours = len(bands[0]) if bands else 0
+    worst, km = len(BANDS) - 1, None
+    for p, pt in enumerate(points):
+        h = min(n_hours - 1, depart_index + int(round(eta_hours(pt, speed))))
+        if bands[p][h] < worst:
+            worst, km = bands[p][h], pt["km"]
+    return {"band": worst, "band_km": km}
+
+
+def band_text(i: int, hindi: bool = False) -> str:
+    key, lo, hi = BANDS[i]
+    if hi is None:
+        return "1 किमी से ज़्यादा" if hindi else "over 1 km"
+    if lo == 0:
+        return f"{hi} मीटर से कम" if hindi else f"under {hi} m"
+    return f"{lo}-{hi} मीटर" if hindi else f"{lo}-{hi} m"
+
+
 def _hhmm(iso: str) -> str:
     return datetime.fromisoformat(iso).strftime("%a %H:%M")
 
@@ -158,6 +189,8 @@ def _advice(ref, best, ready, is_planned) -> str:
     if not ref["alert"]:
         return f"Low dense-fog risk if you leave {when}: {ref['risk']:.0%} at worst. Drive safe.{tired}"
     msg = f"Fog warning: {ref['risk']:.0%} chance of dense fog (under 200 m) near km {ref['worst_km']:.0f} if you leave {when}."
+    if ref.get("band", 4) < 2:
+        msg += f" Expect visibility {band_text(ref['band'])} there."
     if best["risk"] < ref["risk"] * 0.6:
         msg += f" Leaving {_hhmm(best['time'])} drops it to {best['risk']:.0%}."
     else:
@@ -182,6 +215,8 @@ def _advice_hi(ref, best, ready, is_planned) -> str:
     if not ref["alert"]:
         return f"{when} निकलने पर घने कोहरे का ख़तरा कम है: ज़्यादा से ज़्यादा {ref['risk']:.0%}। ध्यान से चलाएँ।{tired}"
     msg = f"कोहरे की चेतावनी: {when} निकलने पर {ref['worst_km']:.0f} किमी के पास घने कोहरे (200 मीटर से कम दृश्यता) की संभावना {ref['risk']:.0%} है।"
+    if ref.get("band", 4) < 2:
+        msg += f" वहाँ दृश्यता {band_text(ref['band'], True)} रह सकती है।"
     if best["risk"] < ref["risk"] * 0.6:
         msg += f" {_hhmm_hi(best['time'])} निकलने पर यह घटकर {best['risk']:.0%} रह जाती है।"
     else:

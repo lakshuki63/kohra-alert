@@ -1,4 +1,5 @@
-"""Train the dense-fog (<200 m) and fog (<1000 m) classifiers.
+"""Train one classifier per IMD fog level: very dense (<50 m), dense (<200 m),
+moderate (<500 m) and fog (<1000 m).
 
 Runs the same way locally and as a SageMaker training job (script mode on the
 SageMaker XGBoost 1.7 container):
@@ -33,10 +34,11 @@ from sklearn.isotonic import IsotonicRegression  # noqa: E402
 from sklearn.metrics import average_precision_score, brier_score_loss, fbeta_score, precision_recall_fscore_support, roc_auc_score  # noqa: E402
 
 from kohra.features import FEATURE_NAMES  # noqa: E402
-from kohra.model import TreeModel  # noqa: E402
+from kohra.metar import snap_visibility  # noqa: E402
+from kohra.model import BANDS, LEVELS, TreeModel, band_index  # noqa: E402
 from kohra.stations import TEST_SEASONS, VAL_SEASONS  # noqa: E402
 
-TARGETS = {"dense": 200.0, "fog": 1000.0}
+TARGETS = dict(LEVELS)  # {"very_dense": 50, "dense": 200, "moderate": 500, "fog": 1000}
 PARAMS = {
     "objective": "binary:logistic",
     "eval_metric": "aucpr",
@@ -130,8 +132,51 @@ def rule_scores(df, y):
     return {"precision": round(float(pr), 4), "recall": round(float(rc), 4), "f1": round(float(f1), 4)}
 
 
+def snapped(df):
+    """Visibility at the reported METAR step (older datasets hold the mile-rounded value)."""
+    return df["vis_m"].map(snap_visibility)
+
+
 def labels(df, target):
-    return (df["vis_m"] < TARGETS[target]).astype(int)
+    return (snapped(df) < TARGETS[target]).astype(int)
+
+
+def order_levels(preds: dict) -> dict:
+    """Same rule as KohraModel.ordered: P(<50) <= P(<200) <= P(<500) <= P(<1000), dense is the anchor."""
+    out = dict(preds)
+    if "very_dense" in out:
+        out["very_dense"] = np.minimum(out["very_dense"], out["dense"])
+    if "moderate" in out:
+        out["moderate"] = np.maximum(out["moderate"], out["dense"])
+        if "fog" in out:
+            out["fog"] = np.maximum(out["fog"], out["moderate"])
+    elif "fog" in out:
+        out["fog"] = np.maximum(out["fog"], out["dense"])
+    return out
+
+
+def observed_band(vis):
+    """Index into BANDS for observed visibility in m."""
+    vis = np.asarray(vis, dtype=float)
+    return np.searchsorted([hi for _, _, hi in BANDS[:-1]], vis, side="right")
+
+
+def band_scores(vis, preds, thresholds):
+    """How the shipped visibility band compares with what the airport reported.
+
+    exact: same band. worse_than_band: visibility fell below the band's lower
+    edge (the case that matters for a safe-speed advice built on that edge).
+    """
+    n = len(vis)
+    pred = np.array([band_index({k: preds[k][i] for k in preds}, thresholds) for i in range(n)])
+    obs = observed_band(vis)
+    return {
+        "exact": round(float(np.mean(pred == obs)), 4),
+        "within_one": round(float(np.mean(np.abs(pred - obs) <= 1)), 4),
+        "worse_than_band": round(float(np.mean(obs < pred)), 4),
+        "worse_than_band_in_fog": round(float(np.mean((obs < pred)[obs < len(BANDS) - 1])), 4),
+        "confusion": [[int(np.sum((obs == o) & (pred == p))) for p in range(len(BANDS))] for o in range(len(BANDS))],
+    }
 
 
 def dmatrix(df, target=None):
@@ -197,16 +242,18 @@ def main():
         "seasons": [int(df["season"].min()), int(df["season"].max()) + 1],
         "test_seasons": sorted(TEST_SEASONS),
         "per_station": {
-            st: {"hours": len(g), "dense_hours": int((g["vis_m"] < TARGETS["dense"]).sum()),
+            st: {"hours": len(g), "dense_hours": int((snapped(g) < TARGETS["dense"]).sum()),
                  "test_hours": int(g["season"].isin(TEST_SEASONS).sum())}
             for st, g in df.groupby("station")
         },
     }
 
+    fits = {name: fit_target(tr, va, name, rounds=args.rounds, verbose=200) for name in TARGETS}
+    test_preds = order_levels({name: predict(fit, te) for name, fit in fits.items()})
     for name in TARGETS:
-        fit = fit_target(tr, va, name, rounds=args.rounds, verbose=200)
+        fit = fits[name]
         booster, thr = fit["booster"], fit["threshold"]
-        yte, pte = labels(te, name), predict(fit, te)
+        yte, pte = labels(te, name), test_preds[name]
         m = scores(yte, pte, thr)
         m["threshold"] = round(thr, 2)
         m["trees"] = fit["trees"]
@@ -236,6 +283,12 @@ def main():
         m["calibrated_max_abs_diff"] = float(np.max(np.abs([tm.predict_proba(r) for r in rows] - predict(fit, sample))))
         out["metrics"][name] = m
         print(name, json.dumps(m, indent=1))
+
+    out["metrics"]["bands"] = {
+        "levels": [b[0] for b in BANDS],
+        **band_scores(snapped(te).to_numpy(), test_preds, {k: f["threshold"] for k, f in fits.items()}),
+    }
+    print("bands", json.dumps(out["metrics"]["bands"]))
 
     os.makedirs(args.out, exist_ok=True)
     with open(os.path.join(args.out, "kohra_model.json"), "w") as f:

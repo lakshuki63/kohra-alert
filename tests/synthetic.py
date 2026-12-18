@@ -42,7 +42,7 @@ def visibility_m(hourly, i, rnd):
     hour = int(hourly["time"][i][11:13])
     night = hour >= 22 or hour <= 9
     if night and rh >= 93 and wind < 5:
-        return rnd.choice([50, 100, 150, 400, 800])
+        return rnd.choice([0, 50, 100, 150, 400, 800])
     if night and rh >= 88:
         return rnd.choice([800, 1500, 3000])
     return rnd.choice([3000, 5000, 8000])
