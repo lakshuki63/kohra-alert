@@ -5,6 +5,8 @@ frontend:
       commands:
         # KOHRA_API is set in Amplify > Hosting > Environment variables
         - 'echo "window.KOHRA_API = \"$KOHRA_API\";" > web/config.js'
+        # a new version string per deploy, so a new page never runs with old cached scripts
+        - 'sed -i "s/__V__/${AWS_COMMIT_ID:-$(date +%s)}/g" web/index.html'
   artifacts:
     baseDirectory: web
     files:
