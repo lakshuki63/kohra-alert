@@ -1,0 +1,20 @@
+/* Hill Mode (hm-) */
+.hm-quick { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.hm-badge { display: inline-block; font: 500 12px var(--mono, monospace); border: 1px solid var(--rule-2, #bbb); border-radius: 999px; padding: 2px 9px; margin-left: 8px; vertical-align: middle; color: var(--ink-2, #464b52); }
+.hm-advice { font-size: 17px; line-height: 1.5; border-left: 4px solid #2a6fb0; padding: 8px 12px; background: #eef4fa; margin: 10px 0; }
+.hm-advice.hm-l0 { border-color: #1f7a4d; background: #eef6f1; }
+.hm-advice.hm-l3 { border-color: #12447a; background: #e3edf8; }
+.hm-strip { display: grid; grid-template-columns: repeat(18, 1fr); gap: 3px; margin: 8px 0 2px; }
+.hm-cell { height: 34px; border-radius: 3px; position: relative; background: #e6e3dc; }
+.hm-cell.hm-l1 { background: #a9cdee; }
+.hm-cell.hm-l2 { background: #4f8fd0; }
+.hm-cell.hm-l3 { background: #12447a; }
+.hm-cell.hm-sel { outline: 2px solid var(--ink, #15171a); outline-offset: 1px; }
+.hm-cell.hm-best::after { content: "★"; position: absolute; top: 2px; left: 0; right: 0; text-align: center; font-size: 12px; color: #1f7a4d; }
+.hm-cell .hm-snow { position: absolute; bottom: 3px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #fff; border: 1px solid #556; }
+.hm-axis { display: flex; justify-content: space-between; font: 12px var(--mono, monospace); color: var(--ink-3, #686e76); }
+.hm-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; margin: 8px 0; color: var(--ink-2, #464b52); }
+.hm-legend i { display: inline-block; width: 18px; height: 6px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+.hm-rules { font-size: 13px; color: var(--ink-3, #686e76); line-height: 1.5; }
+.hm-ride { font-size: 18px; font-weight: 600; padding: 8px 12px; border-radius: 6px; background: #e3edf8; color: #12447a; margin: 6px 0; }
+.hm-ride.hm-ok { background: transparent; color: inherit; font-weight: 500; font-size: 15px; }
