@@ -159,6 +159,24 @@ Deploying to AWS: see [`docs/DEPLOY.md`](docs/DEPLOY.md). The live stack runs in
 
 We build on this work rather than claim to beat it. Those efforts forecast fog for an area or an airport. Kohra Alert applies a similar model to a driver's question: on this road, at this departure time, how bad is the worst stretch, and would leaving later help?
 
+## Hill Mode: black ice and snow (rule-based, not ML)
+
+The fog model knows nothing about ice, so mountain stretches get a separate, plainly rule-based check (`src/kohra/hill.py`, `POST /hill`, `web/features/hill-mode*`). It is **not** a trained model and has not been backtested.
+
+- **Where it applies:** route points above about 1200 m, or at 3 °C or colder (Open-Meteo elevation and hourly forecast).
+- **Black ice** needs ground (`soil_temperature_0cm`) or air temperature at 1 °C or colder, plus moisture: rain or snow in the last 12 h, snowmelt, or a dew point within 2 °C of the air. A clear, calm night or early morning (cloud 30% or less, wind 10 km/h or less) raises the level: low, medium, high.
+- **Snow on the road:** snowfall within 2 h of when you reach a point, or snow depth of 2 cm or more.
+- **Output:** advice such as "Black ice likely 05:00-10:00 near km X (Solang). Cross after 11:00. 4x4 or snow chains advised. Check HP Police / district advisories", the safest start time, blue/white segments on the map, and a spoken warning in Ride Mode.
+- **Limits:** a 25 km forecast grid cannot see shaded bends, bridges or tunnel mouths, and Open-Meteo has no road-surface sensor. Treat it as a warning, never as clearance. Rules and thresholds are constants at the top of `hill.py`; tests with crafted weather are in `tests/test_hill.py`.
+
+Why it matters (press reports of black-ice restrictions and crashes on the Manali-Atal Tunnel-Rohtang road; check each article's date):
+
+- [Rohtang Pass shuts beyond Gulaba as black ice makes roads treacherous](https://www.tribuneindia.com/news/himachal/rohtang-pass-shuts-beyond-gulaba-as-black-ice-makes-roads-treacherous/amp), The Tribune
+- [Advisory issued after black ice on Manali-Leh road](https://www.tribuneindia.com/news/himachal/advisory-issued-after-black-ice-on-manali-leh-road-467531), The Tribune
+- [Black ice renders journey risky on Manali-Keylong road](https://www.tribuneindia.com/news/himachal/black-ice-renders-journey-risky-on-manali-keylong-road-569221), The Tribune
+- [Pile-up near Atal Tunnel in Manali](https://www.tribuneindia.com/news/himachal/pile-up-near-atal-tunnel-in-manali-371612), The Tribune
+- [Over 200 vehicles stranded near Atal Tunnel guided out after heavy snow](https://www.outlookindia.com/national/over-200-vehicles-stranded-near-atal-tunnel-guided-out-after-heavy-snow-several-roads-shut), Outlook India
+
 ## Limitations (read before trusting it)
 
 - **Guidance, not an official warning.** Always follow IMD.

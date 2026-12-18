@@ -56,7 +56,7 @@ VARS = [
 # Named places on the hill routes, so advice can say where (approximate, for labels only).
 LANDMARKS = [
     ("Manali", 32.2432, 77.1892), ("Solang", 32.3166, 77.1570), ("Atal Tunnel (south portal)", 32.3626, 77.1860),
-    ("Rohtang Pass", 32.3716, 77.2466), ("Kullu", 31.9578, 77.1095), ("Mandi", 31.7084, 76.9320),
+    ("Rohtang Pass", 32.3716, 77.2466), ("Kullu", 31.9578, 77.1095), ("Katrain", 32.1230, 77.1300), ("Naggar", 32.1100, 77.1700), ("Patlikuhal", 32.0500, 77.1400), ("Mandi", 31.7084, 76.9320),
     ("Aut tunnel", 31.7520, 77.2000), ("Sundernagar", 31.5332, 76.8923), ("Bilaspur", 31.3310, 76.7570),
     ("Swarghat", 31.2120, 76.7160), ("Kiratpur", 31.1820, 76.5780), ("Shimla", 31.1048, 77.1734),
     ("Kufri", 31.0975, 77.2678), ("Mussoorie", 30.4598, 78.0644), ("Kempty Falls", 30.4900, 78.0410),
