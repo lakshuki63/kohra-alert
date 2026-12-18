@@ -9,13 +9,19 @@ Dense winter fog across North India causes tens of thousands of road accidents a
 Anyone driving the fog belt between November and February: the Yamuna and Agra–Lucknow Expressways, NH44 and NH48. That includes daily commuters, intercity drivers, truck and bus operators, and families travelling for winter weddings and holidays.
 
 ## What we built
-A web app that forecasts dense fog (< 200 m) along a route for every departure hour in the next 18 hours, picks the safest slot, adjusts for a tired driver (sleep hours read off the user's watch), and emails alerts before a planned trip.
+A bilingual (English / Hindi) web app with three parts:
+
+- **Plan a trip**, in plain words. Enter From, To and your vehicle, and get one answer for leaving now: *Safe to go now*, *Some fog risk: go slower* (with where and how fast), or *Dense fog likely: better leave at 12:00*. A timeline shows every departure hour in the next 18 hours, and the map colours the road by the visibility you would meet when you get there. It adjusts for a tired driver (sleep hours from the user's watch) and can email alerts before a regular trip.
+- **Ride Mode**, for the drive itself. The phone is mounted and hands-free: it follows GPS along the route and speaks fog warnings in English or Hindi 10, 5 and 2 km ahead, on entering and on leaving each fog stretch, with a safe speed for your vehicle. While moving, the screen has only Mute and End ride. A **demo ride** replays any departure with simulated GPS (1× to 120×, with pause): you watch the vehicle drive into the coloured fog stretches and hear each warning where it belongs.
+- **How it works**, for the technical reader: the model card, all four fog levels, calibration, the 16-winter backtest, the live track record, the safe-speed formula, data sources, the AWS architecture and the limitations.
 
 ## How it works
 - **ML:** XGBoost classifiers trained on METAR visibility from 19 North Indian airports (16 winters, 2010-11 to 2025-26), paired with Open-Meteo weather features. The model uses weather-only inputs, so it predicts anywhere on a highway, not only at airports.
 - **Evaluation:** tested on winter 2025-26, which the model never saw. Four classifiers follow IMD's fog levels (very dense < 50 m, dense < 200 m, moderate < 500 m, fog < 1 km), and each point on the route gets an expected visibility band. Dense-fog PR-AUC 0.419 (chance 0.049); it catches 93 % of dense-fog hours, and 27 % of its warnings are right. A forecaster's rule of thumb catches 63 % at 33 %. Holding out each of the 16 winters in turn, every level beats chance in every winter (dense mean PR-AUC 0.349 vs 0.041). Visibility labels are snapped back to the METAR reporting steps, so "dense" means what IMD means. Probabilities are calibrated with isotonic regression.
 - **Live skill is lower:** on real day-ahead forecasts for Nov 18 to Dec 17 2026, the current model caught 41 % of dense-fog hours (67 of 165), and 26 % of its warnings were right. The app publishes this track record and updates it daily.
-- **Trip logic:** for each departure hour, compute the arrival time at every ~20 km of road and take the worst fog probability on the way.
+- **Trip logic:** for each departure hour, compute the arrival time at forecast points about every 10 km along the road (from Amazon Location's travel times) and take the worst fog on the way.
+- **Safe speed:** you should be able to stop within the distance you can see. With a 2.5 s reaction time and wet-road braking (car 2.38, bike 1.75, truck 1.4 m/s²), planning for 75 % of the visibility band's lower edge gives about 30 km/h by car in 50–200 m and 75 km/h in 200–500 m. Under 50 m the advice is to stop somewhere safe.
+- **Arrival time in Ride Mode:** steps forward along the road, slowing to the safe speed in each fog stretch at the hour you would reach it, then scales by the pace you have actually managed.
 
 ## Related work
 
@@ -27,7 +33,8 @@ A web app that forecasts dense fog (< 200 m) along a route for every departure h
 We build on this work rather than claim to beat it. Those efforts forecast fog for an area or an airport. Kohra Alert applies a similar model to a driver's question: on this road, at this departure time, how bad is the worst stretch, and would leaving later help?
 
 ## Where AWS fits
-- **SageMaker** training job (XGBoost container) with data and artifacts in **S3**
+- **SageMaker** training job script (XGBoost container) with data and artifacts in **S3** (`ml/sagemaker_job.py`; the deployed model was trained locally with the same `ml/train.py`)
+- **Amazon Location Service** for road routes, travel times, speed limits and place search
 - **Lambda** + **API Gateway** serve forecasts
 - **DynamoDB** caches forecasts (TTL) and stores subscriptions
 - **EventBridge Scheduler** runs an hourly alert sweep and a daily check of yesterday's forecasts against airport reports
@@ -40,4 +47,4 @@ We build on this work rather than claim to beat it. Those efforts forecast fog f
 Claude Code (Anthropic) for research, scaffolding, code and documentation.
 
 ## Links
-Repo: https://github.com/lakshuki63/kohra-alert · Live app: __ · Demo video: __
+Repo: https://github.com/lakshuki63/kohra-alert · Live app: https://kohra-alert.amplify.app/ · Demo video: __

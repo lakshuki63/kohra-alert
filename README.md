@@ -4,6 +4,8 @@
 
 Built for **WeMakeDevs Winter Hacks 2026** (theme: helping people get through winter).
 
+**Live app:** https://kohra-alert.amplify.app/ · English and हिन्दी · works on phones
+
 ## The problem
 
 Every winter, dense fog (*kohra*) covers the Indo-Gangetic plain. Visibility drops below 50 m within minutes, and vehicles pile up on the Yamuna Expressway, NH44 and NH48.
@@ -14,16 +16,24 @@ Every winter, dense fog (*kohra*) covers the Indo-Gangetic plain. Visibility dro
 
 ## What Kohra Alert does
 
-1. **Search From and To** (or "Use my location", or tap a quick pick) and choose bike, car or truck. Amazon Location Service finds the real road, and its travel times give an arrival time for each stretch.
-2. **See every departure hour for the next 18 hours.** Each one shows the worst dense-fog chance you'd drive into, accounting for *when* you reach each stretch of road.
-3. **Get the safest slot**, e.g. *"Fog warning: 72% chance near km 48 if you leave at 06:00. Leaving at 11:00 drops it to 9%."*
-4. **IMD fog levels and a safe speed per stretch:** each point shows the expected visibility (under 50 m, 50-200 m, 200-500 m, 500 m-1 km) and a safe speed for your vehicle, from stopping sight distance (see below).
-5. **🏍 Ride Mode (mount the phone, hands-free):** follows your GPS along the route and speaks warnings in English or Hindi 10, 5 and 2 km before each fog zone, when you enter it ("slow to 25 km/h") and when you leave it. While moving the screen has only **Mute** and **End ride**: using a phone while driving is an offence (MV Act s.184). Arrival times update from the speed you actually manage; off-route and lost-GPS are announced, and re-routing is offered only once you've stopped. The screen stays awake (Wake Lock).
-6. **⏩ Simulate ride:** replays the selected departure through the same pipeline with fake GPS at 30× (150× on clear stretches), voice included. Built for the demo and for tests.
-7. **⌚ Driver readiness:** enter last night's sleep from your watch. Under 6 hours, Kohra Alert warns at a lower fog probability, because a tired driver in fog is the worst combination.
+The site has three parts: a landing page, **Plan a trip** (plain words, for anyone) and **How it works** (the technical detail). Links are shareable: `#plan`, `#how`.
+
+**Plan a trip**
+
+1. **From, To, vehicle, Check.** Search places (or "Use my location", or tap a popular route) and pick bike, car or truck. Amazon Location Service finds the real road, and its travel times give an arrival time for each stretch. Departure time and last night's sleep sit under "More options".
+2. **One clear answer** for leaving now (or at your planned time):
+   - green: *"Safe to go now"*
+   - yellow: *"Some fog risk: go slower"*, with where and how fast, e.g. *"Near km 138 you may see only 200–500 m ahead: keep under 75 km/h there."*
+   - red: *"Dense fog likely: better leave at 12:00"*, or *"avoid this trip if you can"* when no hour in the next 18 is clear.
+3. **Other times to leave:** a bar for every departure hour in the next 18 hours, coloured with the same answer. Tap one to see that trip; ★ marks the least fog. The map colours the road by the visibility you'd meet when you get there: yellow 200–500 m, orange 50–200 m, red under 50 m.
+4. **Safe speed per stretch,** from stopping sight distance (see below). Under 50 m the advice is to stop somewhere safe rather than crawl.
+5. **Ride Mode (mount the phone, hands-free):** follows your GPS along the route and speaks warnings in English or Hindi, each after a short beep: 10, 5 and 2 km before each fog zone, on entering it ("slow to 30 km/h") and on leaving it. While moving the screen has only **Mute** and **End ride**: using a phone while driving is an offence (MV Act s.184). The arrival time drives forward along the road, slowing to the safe speed in each fog stretch at the hour you'd reach it, then adjusts to your actual pace. Off-route and lost GPS are announced; re-routing is offered only once you've stopped. The screen stays awake (Wake Lock).
+6. **Watch a demo ride:** replays the departure selected in the timeline through the same pipeline with simulated GPS. A bike, car or truck drives along the road with the map following it into the coloured fog stretches. Speed 1×, 10×, 30×, 60× or 120×, plus Pause; the demo holds still while a warning is spoken, so each one plays at the right place on the road. Tap the 03:00 bar first to see a night-fog trip in daytime.
+7. **Driver readiness:** with under 6 hours of sleep (from your watch), Kohra Alert warns at a lower fog probability, because a tired driver in fog is the worst combination.
 8. **Email alerts:** subscribe with your usual departure time. Every hour AWS re-checks your route and emails you if dense fog is coming.
-9. **Public track record:** every evening the app saves the next day's forecast for 19 airports, then scores it against the visibility they actually report. Hits and misses are shown in the app.
-10. **English and Hindi**, including the alert emails, on phone and desktop.
+9. **English and Hindi** throughout, including voice warnings and alert emails.
+
+**How it works** (in the app): the model card, all four fog levels with their scores, the calibration chart, the 16-winter backtest, the public track record (every evening the next day's forecast for 19 airports is saved and later scored against what they reported), the safe-speed formula and table, data sources, the AWS architecture and the limitations.
 
 ## The ML: learn at airports, predict anywhere
 
@@ -93,13 +103,14 @@ Even 75 % of the lower edge isn't a guarantee: if you can see less, slow down mo
 
 ```
             ┌────────────── AWS Amplify Hosting (web/) ───────────────┐
- user ────▶ │  map · departure timeline · alerts form · model card    │
+ user ────▶ │  landing · Plan a trip · Ride Mode · How it works       │
             └──────────────────────────┬──────────────────────────────┘
                                        │ HTTPS
                          Amazon API Gateway (HTTP API)
                                        │
                           AWS Lambda  api_handler ──────▶ Open-Meteo forecast
                           │  features → XGBoost trees → departure search
+                          ├──▶ Amazon Location Service (routes, travel times, places)
                           ├──▶ Amazon DynamoDB  (forecast cache w/ TTL, subscriptions)
                           └──▶ Amazon SNS       (email subscription, filter policy per user)
 
@@ -109,11 +120,12 @@ Even 75 % of the lower edge isn't a guarantee: if you can see less, slow down mo
 
  Training:  METAR + Open-Meteo archive ──▶ Amazon S3 ──▶ Amazon SageMaker training job
             (XGBoost container, script mode) ──▶ model.tar.gz ──▶ bundled into the Lambda
+            (ready to run; the deployed model was trained locally with the same script)
 ```
 
 | AWS service | Role |
 |---|---|
-| **SageMaker** | Training job on the managed XGBoost container (`ml/sagemaker_job.py`) |
+| **SageMaker** | Training job on the managed XGBoost container (`ml/sagemaker_job.py`, ready to run; the deployed model was trained locally with the same `ml/train.py`) |
 | **S3** | Training dataset, source bundle, model artifacts |
 | **Lambda** | Forecast API, hourly alert sweep, daily verification (Python 3.13, arm64) |
 | **API Gateway** | HTTP API with CORS and throttling |
@@ -121,6 +133,7 @@ Even 75 % of the lower edge isn't a guarantee: if you can see less, slow down mo
 | **EventBridge Scheduler** | Hourly sweep, daily verification at 18:00 IST |
 | **CloudWatch** | Alarms when a Lambda fails |
 | **SNS** | Email alerts, one topic with a per-subscriber filter policy |
+| **Amazon Location Service** | Road routes with travel times and speed limits (car, scooter, truck), place search |
 | **Amplify Hosting** | Static frontend, auto-deployed from GitHub |
 | **SAM / CloudFormation** | All infrastructure as code (`template.yaml`) |
 
@@ -159,6 +172,8 @@ We build on this work rather than claim to beat it. Those efforts forecast fog f
 - Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), ERA5 reanalysis (Copernicus)
 - Visibility labels: [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) METAR archive
 - Map: [Leaflet](https://leafletjs.com/) (BSD-2), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL)
+- Roads and places: Amazon Location Service
+- Type: [IBM Plex](https://github.com/IBM/plex) (OFL), via Google Fonts
 - Fog categories: India Meteorological Department definitions
 
 **AI tools used:** Claude Code (Anthropic) helped with research, code and docs. All design decisions, data choices, training runs and the deployment were reviewed and run by the team.
