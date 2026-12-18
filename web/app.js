@@ -2,10 +2,13 @@
 
 const API = (window.KOHRA_API || "").replace(/\/$/, "");
 const $ = (id) => document.getElementById(id);
-const TONE_COLORS = { green: "#3fb68b", yellow: "#e8c547", red: "#e5484d" };
+const TONE_COLORS = { green: "#1f7a4d", yellow: "#d9a400", red: "#b3261e" };
 // Route colour by expected visibility band: under 50 m, 50-200 m, 200-500 m; lighter fog keeps the route colour.
-const BAND_COLORS = ["#e5484d", "#f08a3c", "#e8c547"];
-const ROUTE_COLOR = "#7cc4ff";
+const BAND_COLORS = ["#c4231b", "#e0661b", "#d9a400"];
+const ROUTE_COLOR = "#2a5d8f";
+// OpenStreetMap tiles, greyed in CSS (.leaflet-tile-pane) so the fog colours carry the map.
+const TILES = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+const TILE_CREDIT = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const pct = (p) => `${Math.round(p * 100)}%`;
 const f2 = (v) => v.toFixed(2);
 const fmt = (iso) =>
@@ -67,7 +70,7 @@ function showError(id, err, retry) {
   if (retry) {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "secondary";
+    b.className = "btn";
     b.textContent = t("retry");
     b.onclick = retry;
     box.appendChild(b);
@@ -77,10 +80,7 @@ function showError(id, err, retry) {
 
 // ---------- map ----------
 const map = L.map("map", { zoomControl: true }).setView([28.2, 78.5], 6);
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 12,
-  attribution: "© OpenStreetMap contributors",
-}).addTo(map);
+L.tileLayer(TILES, { maxZoom: 14, attribution: TILE_CREDIT }).addTo(map);
 const routeLayer = L.layerGroup().addTo(map);
 const fogLayer = L.layerGroup().addTo(map);
 
@@ -100,7 +100,7 @@ function drawEnds() {
   routeLayer.clearLayers();
   fogLayer.clearLayers();
   const ends = [trip.from, trip.to].filter(Boolean).map((p) => [p.lat, p.lon]);
-  ends.forEach((ll, i) => L.circleMarker(ll, { radius: 7, color: i ? "#e5484d" : "#3fb68b", weight: 3, fillOpacity: 0.9 }).addTo(routeLayer));
+  ends.forEach((ll, i) => L.circleMarker(ll, { radius: 7, color: "#15171a", weight: 2.5, fillColor: i ? "#15171a" : "#fbfaf7", fillOpacity: 1 }).addTo(routeLayer));
   if (ends.length === 2) map.fitBounds(L.latLngBounds(ends), { padding: [40, 40] });
   else if (ends.length === 1) map.setView(ends[0], 9);
 }
@@ -339,7 +339,6 @@ function verdict(d) {
   return { c, when: isNow ? t("when_now") : t("when_at", { time: fmt(d.time) }), head, sub: sub.join(" ") };
 }
 const visShort = (b) => t(`vis_${result.band_defs[b]?.key ?? "clear"}`);
-const ICON = { green: "🟢", yellow: "🟡", red: "🔴" };
 
 function renderResult() {
   showResult(true);
@@ -405,7 +404,8 @@ function drawRoute(d) {
   fogLayer.clearLayers();
   routeLayer.clearLayers();
   const route = result.route, pts = result.points, at = pointHours(d);
-  L.polyline(route.path, { color: ROUTE_COLOR, weight: 5, opacity: 0.75 }).addTo(routeLayer);
+  L.polyline(route.path, { color: "#fbfaf7", weight: 9, opacity: 0.9 }).addTo(routeLayer); // a halo lifts the line off the map
+  L.polyline(route.path, { color: ROUTE_COLOR, weight: 5, opacity: 0.9 }).addTo(routeLayer);
   pts.forEach((p, i) => {
     const { eta, k } = at[i], band = result.bands?.[i][k] ?? 4;
     if (band <= 2) {
@@ -413,7 +413,7 @@ function drawRoute(d) {
       L.polyline(RideCore.slice(route, a, b), { color: BAND_COLORS[band], weight: 9, opacity: 0.95, interactive: false }).addTo(fogLayer);
     }
     L.circleMarker([p.lat, p.lon], {
-      radius: 5, color: "#0b1320", weight: 1, fillColor: band <= 2 ? BAND_COLORS[band] : "#e6edf5", fillOpacity: 0.95,
+      radius: 4, color: "#15171a", weight: 1, fillColor: band <= 2 ? BAND_COLORS[band] : "#fbfaf7", fillOpacity: 1,
     })
       .bindPopup(t("popup", {
         km: Math.round(p.km), time: fmt(new Date(new Date(d.time).getTime() + eta * 3600e3)),
@@ -431,7 +431,7 @@ function selectDeparture(i) {
   $("verdict").className = `verdict ${v.c}`;
   $("verdict-head").replaceChildren(
     Object.assign(document.createElement("small"), { textContent: v.when }),
-    document.createTextNode(`${ICON[v.c]} ${v.head}`),
+    document.createTextNode(v.head),
   );
   $("verdict-sub").textContent = v.sub;
   drawRoute(d);
@@ -634,11 +634,11 @@ function renderStatic() {
   ].map((x) => `<li>${x}</li>`).join("");
   $("limits").innerHTML = ["lim1", "lim2", "lim3", "lim4", "lim5", "lim6"].map((k) => `<li>${t(k)}</li>`).join("");
   const flows = [
-    ["arch_req", ["📱 " + t("arch_phone"), "AWS Amplify Hosting", "Amazon API Gateway", "AWS Lambda · " + t("arch_forecast"), "XGBoost ×4"],
+    ["arch_req", [t("arch_phone"), "AWS Amplify Hosting", "Amazon API Gateway", "AWS Lambda · " + t("arch_forecast"), "XGBoost ×4"],
       ["Open-Meteo", "Amazon Location Service", "Amazon DynamoDB"]],
-    ["arch_alerts", ["Amazon EventBridge · " + t("arch_hourly"), "AWS Lambda · sweep", "Amazon SNS", "✉️ " + t("arch_email")]],
+    ["arch_alerts", ["Amazon EventBridge · " + t("arch_hourly"), "AWS Lambda · sweep", "Amazon SNS", t("arch_email")]],
     ["arch_track", ["Amazon EventBridge · 18:00 IST", "AWS Lambda · verify", "METAR", "Amazon DynamoDB"]],
-    ["arch_ops", ["Amazon CloudWatch " + t("arch_alarms"), "Amazon SNS", "✉️ " + t("arch_operator")]],
+    ["arch_ops", ["Amazon CloudWatch " + t("arch_alarms"), "Amazon SNS", t("arch_operator")]],
     ["arch_train", ["METAR + ERA5", "Amazon S3", "Amazon SageMaker · XGBoost", "AWS Lambda"]],
   ];
   const esc = (x) => x.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
@@ -669,12 +669,17 @@ function renderAll() {
 }
 
 // ---------- tabs: #plan and #how, shareable ----------
+function currentView() {
+  const h = location.hash;
+  if (h === "#how" || h === "#model") return "how";
+  if (h === "#plan" || h.startsWith("#plan")) return "plan";
+  return "home"; // no hash, or #home: the landing page
+}
 function showView() {
-  const how = ["#how", "#model"].includes(location.hash);
-  $("view-plan").hidden = how;
-  $("view-how").hidden = !how;
-  document.querySelectorAll(".tab").forEach((a) => a.setAttribute("aria-current", String((a.dataset.view === "how") === how)));
-  if (!how) {
+  const v = currentView();
+  for (const name of ["home", "plan", "how"]) $(`view-${name}`).hidden = name !== v;
+  document.querySelectorAll(".tab").forEach((a) => a.setAttribute("aria-current", String(a.dataset.view === v)));
+  if (v === "plan") {
     map.invalidateSize();
     if (result) map.fitBounds(L.latLngBounds(result.route.path), { padding: [30, 30] });
   }

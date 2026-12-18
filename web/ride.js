@@ -99,7 +99,7 @@ const Ride = (() => {
   function drawMap() {
     if (!rideMap) {
       rideMap = L.map("ride-map", { zoomControl: false, attributionControl: false });
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 15 }).addTo(rideMap);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 16 }).addTo(rideMap);
       rideLayer = L.layerGroup().addTo(rideMap);
     }
     rideLayer.clearLayers();

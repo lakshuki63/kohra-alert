@@ -57,7 +57,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(out["body"].encode())
 
     def do_GET(self):
-        if self.path == "/config.js":
+        if self.path.partition("?")[0] == "/config.js":
             self.send_response(200)
             self.send_header("content-type", "application/javascript")
             self.end_headers()

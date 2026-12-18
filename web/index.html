@@ -3,35 +3,126 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Hour-by-hour dense-fog forecast for North Indian highways, in English and Hindi." />
-  <meta name="theme-color" content="#0b1320" />
+  <meta name="description" content="Hour-by-hour dense-fog forecast for North Indian highways: when to leave, how fast to drive, and spoken warnings on the road. English and Hindi." />
+  <meta name="theme-color" content="#f3f1ec" />
   <title>Kohra Alert: know when to leave</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b1320'/><path d='M6 11h20M6 16h20M6 21h20' stroke='%237cc4ff' stroke-width='3' stroke-linecap='round'/></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2315171a'/><path d='M7 12h18M5 17h22M9 22h14' stroke='%23f3f1ec' stroke-width='2.4' stroke-linecap='round'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Devanagari:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500;600&display=swap" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css?v=2026121803" />
+  <link rel="stylesheet" href="style.css?v=2026121901" />
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <span class="logo" aria-hidden="true">≋</span>
-      <div>
-        <h1>Kohra Alert</h1>
-        <p data-i18n="tagline"></p>
-      </div>
-      <button type="button" class="pill" id="lang" data-i18n="other_lang"></button>
+  <!-- line icons, used by the vehicle picker and the landing page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-bike" viewBox="0 0 32 32"><circle cx="7" cy="21" r="4.5"/><circle cx="25" cy="21" r="4.5"/><path d="M7 21l5-8h7l6 8M12 13l-2-3H7M19 13l2-4h3"/></symbol>
+    <symbol id="i-car" viewBox="0 0 32 32"><path d="M4 21v-4l3-6h18l3 6v4z"/><path d="M4 17h24"/><circle cx="9.5" cy="22.5" r="2.5"/><circle cx="22.5" cy="22.5" r="2.5"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 32 32"><path d="M3 9h16v12H3zM19 13h6l4 4v4H19z"/><circle cx="8" cy="23" r="2.5"/><circle cx="24" cy="23" r="2.5"/></symbol>
+  </svg>
+
+  <header class="site">
+    <div class="bar">
+      <a class="brand" href="#home" aria-label="Kohra Alert">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="word">Kohra Alert</span>
+        <span class="word-hi" lang="hi" aria-hidden="true">कोहरा</span>
+      </a>
+      <nav class="tabs" aria-label="Sections">
+        <a class="tab" href="#plan" data-view="plan" data-i18n="tab_plan"></a>
+        <a class="tab" href="#how" data-view="how" data-i18n="tab_how"></a>
+      </nav>
+      <button type="button" class="lang" id="lang" data-i18n="other_lang"></button>
     </div>
-    <nav class="tabs" aria-label="Sections">
-      <a class="tab" href="#plan" data-view="plan" data-i18n="tab_plan"></a>
-      <a class="tab" href="#how" data-view="how" data-i18n="tab_how"></a>
-    </nav>
   </header>
 
   <div id="load-error" class="error banner" role="alert" hidden></div>
 
+  <!-- Landing -->
+  <main id="view-home" class="view home-view">
+    <section class="hero">
+      <div class="hero-art" aria-hidden="true">
+        <svg class="road" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice">
+          <defs>
+            <linearGradient id="g-road" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#cfcbc2" stop-opacity="0" />
+              <stop offset=".55" stop-color="#9b978f" stop-opacity=".55" />
+              <stop offset="1" stop-color="#4b4a47" />
+            </linearGradient>
+            <linearGradient id="g-line" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f3f1ec" stop-opacity="0" />
+              <stop offset="1" stop-color="#f3f1ec" stop-opacity=".95" />
+            </linearGradient>
+          </defs>
+          <path d="M560 250 L640 250 L1060 600 L140 600 Z" fill="url(#g-road)" />
+          <path d="M598 262h4l-2 0zM596 300h8l3 40h-14zM590 380h20l6 70h-32zM580 500h40l8 100h-56z" fill="url(#g-line)" />
+          <path d="M563 252 L170 600" stroke="#e8a33d" stroke-width="3" opacity=".7" />
+          <path d="M637 252 L1030 600" stroke="#e8a33d" stroke-width="3" opacity=".7" />
+        </svg>
+        <div class="fog f1"></div><div class="fog f2"></div><div class="fog f3"></div>
+      </div>
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <p class="kicker" data-i18n="kicker"></p>
+          <h1 class="display" data-i18n="hero_h"></h1>
+          <p class="lede" data-i18n="hero_p"></p>
+          <div class="cta">
+            <a class="btn primary" href="#plan" data-i18n="cta_plan"></a>
+            <a class="btn quiet" href="#how" data-i18n="cta_how"></a>
+          </div>
+        </div>
+        <figure class="sample" aria-labelledby="sample-cap">
+          <figcaption id="sample-cap" class="kicker" data-i18n="ex_label"></figcaption>
+          <div class="sample-route"><span data-i18n="ex_route"></span><span class="mono" data-i18n="ex_meta"></span></div>
+          <div class="verdict red">
+            <div class="verdict-head"><small data-i18n="when_now"></small><span data-i18n="ex_head"></span></div>
+            <p class="verdict-sub" data-i18n="ex_sub"></p>
+          </div>
+          <div class="sample-bars" aria-hidden="true">
+            <i style="--h:.85" class="r"></i><i style="--h:.92" class="r"></i><i style="--h:.96" class="r"></i><i style="--h:.9" class="r"></i><i style="--h:.8" class="r"></i><i style="--h:.7" class="r"></i><i style="--h:.55" class="y"></i><i style="--h:.38" class="y"></i><i style="--h:.24" class="g"></i><i style="--h:.2" class="g"></i><i style="--h:.16" class="g b"></i><i style="--h:.3" class="y"></i>
+          </div>
+          <div class="sample-axis mono"><span>00:00</span><span>06:00</span><span>11:00</span></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="band steps">
+      <h2 class="section-h" data-i18n="steps_h"></h2>
+      <ol class="three">
+        <li><span class="num mono">01</span><h3 data-i18n="s1_h"></h3><p data-i18n="s1_p"></p></li>
+        <li><span class="num mono">02</span><h3 data-i18n="s2_h"></h3><p data-i18n="s2_p"></p></li>
+        <li><span class="num mono">03</span><h3 data-i18n="s3_h"></h3><p data-i18n="s3_p"></p></li>
+      </ol>
+    </section>
+
+    <section class="band scale">
+      <h2 class="section-h" data-i18n="scale_h"></h2>
+      <p class="section-p" data-i18n="scale_p"></p>
+      <div class="vis-scale">
+        <div class="vs vd"><span class="mono" data-i18n="vis_very_dense"></span><b data-i18n="sc_stop"></b></div>
+        <div class="vs dn"><span class="mono" data-i18n="vis_dense"></span><b data-i18n="sc_dense"></b></div>
+        <div class="vs md"><span class="mono" data-i18n="vis_moderate"></span><b data-i18n="sc_moderate"></b></div>
+        <div class="vs cl"><span class="mono" data-i18n="sc_clear_vis"></span><b data-i18n="sc_clear"></b></div>
+      </div>
+      <p class="fine" data-i18n="scale_note"></p>
+    </section>
+
+    <section class="band facts">
+      <dl class="fact-row">
+        <div><dt class="mono">19</dt><dd data-i18n="f_airports"></dd></div>
+        <div><dt class="mono">16</dt><dd data-i18n="f_winters"></dd></div>
+        <div><dt class="mono">4</dt><dd data-i18n="f_levels"></dd></div>
+        <div><dt class="mono">2</dt><dd data-i18n="f_langs"></dd></div>
+      </dl>
+      <p class="honest" data-i18n="honest"></p>
+      <div class="cta"><a class="btn primary" href="#plan" data-i18n="cta_plan"></a></div>
+    </section>
+  </main>
+
   <!-- Plan a trip: plain words, one answer -->
-  <main id="view-plan" class="view plan-view">
+  <main id="view-plan" class="view plan-view" hidden>
     <section class="panel" id="trip-form">
-      <h2 data-i18n="plan_h"></h2>
+      <h2 class="panel-title" data-i18n="plan_h"></h2>
       <div class="place">
         <label for="from" data-i18n="from"></label>
         <input id="from" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list"
@@ -51,13 +142,13 @@
       <fieldset class="vehicle">
         <legend data-i18n="vehicle"></legend>
         <div class="veh-pick">
-          <label><input type="radio" name="vehicle" value="bike" /><span><i aria-hidden="true">🏍️</i><b data-i18n="v_bike"></b></span></label>
-          <label><input type="radio" name="vehicle" value="car" checked /><span><i aria-hidden="true">🚗</i><b data-i18n="v_car"></b></span></label>
-          <label><input type="radio" name="vehicle" value="truck" /><span><i aria-hidden="true">🚚</i><b data-i18n="v_truck"></b></span></label>
+          <label><input type="radio" name="vehicle" value="bike" /><span><svg class="ico"><use href="#i-bike" /></svg><b data-i18n="v_bike"></b></span></label>
+          <label><input type="radio" name="vehicle" value="car" checked /><span><svg class="ico"><use href="#i-car" /></svg><b data-i18n="v_car"></b></span></label>
+          <label><input type="radio" name="vehicle" value="truck" /><span><svg class="ico"><use href="#i-truck" /></svg><b data-i18n="v_truck"></b></span></label>
         </div>
       </fieldset>
 
-      <button id="go" type="button" class="primary big" data-i18n="go"></button>
+      <button id="go" type="button" class="btn primary block" data-i18n="go"></button>
       <div id="form-error" class="error" role="alert" hidden></div>
 
       <details class="more" id="more">
@@ -85,11 +176,11 @@
         <div id="verdict-head" class="verdict-head"></div>
         <p id="verdict-sub" class="verdict-sub"></p>
       </div>
-      <p id="trip-sum" class="trip-sum"></p>
+      <p id="trip-sum" class="trip-sum mono"></p>
       <div id="tired" class="tired" hidden></div>
       <div class="ride-actions">
-        <button id="ride-start" type="button" class="primary big" data-i18n="ride_start"></button>
-        <button id="ride-sim" type="button" class="secondary big"></button>
+        <button id="ride-start" type="button" class="btn primary block" data-i18n="ride_start"></button>
+        <button id="ride-sim" type="button" class="btn secondary block"></button>
       </div>
       <p class="hint" data-i18n="ride_hint"></p>
 
@@ -110,14 +201,14 @@
     </section>
 
     <section class="panel" id="alerts">
-      <h2 data-i18n="alerts_h"></h2>
+      <h2 class="panel-title" data-i18n="alerts_h"></h2>
       <p class="hint" data-i18n="alerts_hint"></p>
       <form id="alert-form">
         <div class="row">
           <label><span data-i18n="email"></span> <input type="email" id="email" autocomplete="email" placeholder="you@example.com" required /></label>
           <label><span data-i18n="depart"></span> <input type="time" id="depart-time" value="06:00" required /></label>
         </div>
-        <button id="subscribe" type="submit" class="secondary" data-i18n="subscribe"></button>
+        <button id="subscribe" type="submit" class="btn secondary" data-i18n="subscribe"></button>
       </form>
       <p id="sub-status" class="hint" role="status"></p>
     </section>
@@ -125,32 +216,35 @@
 
   <!-- How it works: the technical detail -->
   <main id="view-how" class="view how-view" hidden>
-    <section class="panel" id="model">
-      <h2 data-i18n="how_h"></h2>
+    <header class="how-head">
+      <p class="kicker" data-i18n="how_kicker"></p>
+      <h1 class="display small" data-i18n="how_h"></h1>
+    </header>
+    <section class="doc" id="model">
       <ol class="how"><li id="how1"></li><li id="how2"></li><li id="how3"></li></ol>
-      <h3 class="sub-h" data-i18n="card_h"></h3>
+      <h2 class="doc-h" data-i18n="card_h"></h2>
       <div id="metrics" class="metrics"></div>
       <p class="hint" id="model-note"></p>
     </section>
 
-    <section class="panel">
-      <h2 data-i18n="levels_h"></h2>
+    <section class="doc">
+      <h2 class="doc-h" data-i18n="levels_h"></h2>
       <p class="hint" data-i18n="levels_hint"></p>
       <div class="table-wrap"><table class="data" id="levels-table"></table></div>
       <p class="hint" id="bands-note"></p>
     </section>
 
-    <section class="panel">
-      <h2 data-i18n="charts_h"></h2>
+    <section class="doc">
+      <h2 class="doc-h" data-i18n="charts_h"></h2>
       <div class="side">
         <div id="reliability-chart"></div>
         <div id="backtest-chart"></div>
       </div>
     </section>
 
-    <section class="panel" id="track">
+    <section class="doc" id="track">
       <div class="panel-head">
-        <h2 data-i18n="track_h"></h2>
+        <h2 class="doc-h" data-i18n="track_h"></h2>
         <div class="switch">
           <button type="button" data-days="7" data-i18n="d7"></button>
           <button type="button" data-days="30" data-i18n="d30"></button>
@@ -166,8 +260,8 @@
       </div>
     </section>
 
-    <section class="panel">
-      <h2 data-i18n="safe_h"></h2>
+    <section class="doc">
+      <h2 class="doc-h" data-i18n="safe_h"></h2>
       <p data-i18n="safe_p1"></p>
       <p class="formula">d = v·t + v² / (2a) &nbsp;⇒&nbsp; v = a·(√(t² + 2d/a) − t)</p>
       <p data-i18n="safe_p2"></p>
@@ -175,18 +269,18 @@
       <p class="hint" data-i18n="safe_p3"></p>
     </section>
 
-    <section class="panel">
-      <h2 data-i18n="sources_h"></h2>
+    <section class="doc">
+      <h2 class="doc-h" data-i18n="sources_h"></h2>
       <ul class="plain" id="sources"></ul>
     </section>
 
-    <section class="panel">
-      <h2 data-i18n="arch_h"></h2>
+    <section class="doc">
+      <h2 class="doc-h" data-i18n="arch_h"></h2>
       <div class="arch" id="arch"></div>
     </section>
 
-    <section class="panel">
-      <h2 data-i18n="limits_h"></h2>
+    <section class="doc">
+      <h2 class="doc-h" data-i18n="limits_h"></h2>
       <ul class="plain" id="limits"></ul>
     </section>
   </main>
@@ -221,7 +315,7 @@
       <div><span data-i18n="ride_safe_now"></span><b id="ride-safe">–</b></div>
     </section>
     <p id="ride-status" class="ride-status" role="status"></p>
-    <button id="ride-reroute" type="button" class="secondary ride-reroute" data-i18n="ride_reroute" hidden></button>
+    <button id="ride-reroute" type="button" class="ride-reroute" data-i18n="ride_reroute" hidden></button>
     <div class="ride-buttons">
       <button id="ride-mute" type="button" class="ride-btn"></button>
       <button id="ride-end" type="button" class="ride-btn end" data-i18n="ride_end"></button>
@@ -229,11 +323,11 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="config.js?v=2026121803"></script>
-  <script src="i18n.js?v=2026121803"></script>
-  <script src="charts.js?v=2026121803"></script>
-  <script src="ride-core.js?v=2026121803"></script>
-  <script src="app.js?v=2026121803"></script>
-  <script src="ride.js?v=2026121803"></script>
+  <script src="config.js?v=2026121901"></script>
+  <script src="i18n.js?v=2026121901"></script>
+  <script src="charts.js?v=2026121901"></script>
+  <script src="ride-core.js?v=2026121901"></script>
+  <script src="app.js?v=2026121901"></script>
+  <script src="ride.js?v=2026121901"></script>
 </body>
 </html>
