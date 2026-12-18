@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="theme-color" content="#f3f1ec" />
+  <title>Kohra Alert: live trip</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root { --paper:#f3f1ec; --card:#fbfaf7; --ink:#15171a; --ink-3:#6b6f76; --rule:#d8d4cb; --ok:#1f7a4d; --warn:#a87800; --bad:#b3261e; --route:#2a5d8f; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 "IBM Plex Sans", "IBM Plex Sans Devanagari", system-ui, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    h1 { font-size: 22px; margin: 0; }
+    .lang { min-height: 40px; padding: 4px 14px; border: 1px solid var(--rule); border-radius: 6px; background: var(--card); font: inherit; cursor: pointer; }
+    #map { height: 320px; border: 1px solid var(--rule); border-radius: 10px; background: #e7e4dc; }
+    .banner { padding: 12px 14px; border-radius: 8px; border: 1px solid var(--rule); background: var(--card); margin: 0; }
+    .banner.ok { background: #dcece2; border-color: #b6d6c3; color: #0e3b24; }
+    .banner.warn { background: #f5e8bf; border-color: #e6d28e; color: #3f2e00; }
+    .banner.bad { background: #f4d9d5; border-color: #e5b3ab; color: #561109; }
+    dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0; }
+    dl div { background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; }
+    dt { font-size: 13px; color: var(--ink-3); }
+    dd { margin: 2px 0 0; font-size: 20px; font-weight: 600; }
+    dd.inside { color: var(--bad); } dd.ahead { color: var(--warn); } dd.clear { color: var(--ok); }
+    .note { color: var(--ink-3); font-size: 14px; margin: 0; }
+    .call { display: block; text-align: center; padding: 14px; border-radius: 8px; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1 id="title"></h1><button class="lang" id="lang" type="button"></button></header>
+    <p id="who" class="note"></p>
+    <p id="status" class="banner" role="status" hidden></p>
+    <div id="map" role="img"></div>
+    <dl id="facts" hidden></dl>
+    <p class="note" id="note"></p>
+    <a class="call" href="tel:112" id="call"></a>
+  </main>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="config.js"></script>
+  <script>
+    // Stand-in for the app's Kohra.i18n so the feature's strings file works on this page too.
+    window.Kohra = { dict: { en: {}, hi: {} }, i18n(d) { for (const k of ["en", "hi"]) Object.assign(this.dict[k], d[k] || {}); } };
+  </script>
+  <script src="features/safe-arrival.i18n.js"></script>
+  <script src="features/safe-arrival.track.js"></script>
+</body>
+</html>

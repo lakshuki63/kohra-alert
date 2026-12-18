@@ -342,6 +342,7 @@
        features/<name>.i18n.js then features/<name>.js, in this order, after the app.
        See web/features/README.md. */
     window.KOHRA_FEATURES = [
+      "safe-arrival",
     ];
     (() => {
       const v = new URL(document.querySelector('script[src^="app.js"]').src).searchParams.get("v");
