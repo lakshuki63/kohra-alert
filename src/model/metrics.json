@@ -131,83 +131,83 @@
   },
   "dense": {
     "pr_auc": 0.4738,
-    "roc_auc": 0.9532,
-    "brier": 0.0358,
-    "precision": 0.3088,
-    "recall": 0.9202,
-    "f1": 0.4625,
+    "roc_auc": 0.9527,
+    "brier": 0.036,
+    "precision": 0.3128,
+    "recall": 0.9115,
+    "f1": 0.4657,
     "base_rate": 0.0559,
     "threshold": 0.11,
-    "trees": 44,
-    "tuned": false,
-    "brier_uncalibrated": 0.0365,
+    "trees": 289,
+    "tuned": true,
+    "brier_uncalibrated": 0.0375,
     "reliability": [
       {
-        "p": 0.0163,
-        "obs": 0.0045,
-        "n": 16727
+        "p": 0.0135,
+        "obs": 0.0034,
+        "n": 16234
       },
       {
-        "p": 0.13,
-        "obs": 0.0768,
-        "n": 742
+        "p": 0.1398,
+        "obs": 0.0788,
+        "n": 1663
       },
       {
-        "p": 0.2231,
-        "obs": 0.175,
-        "n": 1194
+        "p": 0.2667,
+        "obs": 0.2476,
+        "n": 1131
       },
       {
-        "p": 0.3525,
-        "obs": 0.3831,
-        "n": 864
+        "p": 0.3652,
+        "obs": 0.4126,
+        "n": 143
       },
       {
-        "p": 0.4756,
-        "obs": 0.4794,
+        "p": 0.421,
+        "obs": 0.4463,
+        "n": 661
+      },
+      {
+        "p": 0.5725,
+        "obs": 0.4952,
         "n": 315
       },
       {
-        "p": 0.5486,
-        "obs": 0.5325,
-        "n": 415
-      },
-      {
-        "p": 0.6693,
-        "obs": 0.6275,
-        "n": 153
+        "p": 0.6645,
+        "obs": 0.6331,
+        "n": 248
       }
     ],
-    "val_pr_auc": 0.3938,
+    "val_pr_auc": 0.4054,
     "baseline_rule": {
       "precision": 0.3632,
       "recall": 0.6039,
       "f1": 0.4536
     },
     "per_station_pr_auc": {
-      "VEBN": 0.4095,
-      "VEGY": 0.5571,
-      "VEKI": 0.5355,
-      "VEPT": 0.1473,
-      "VIAR": 0.6397,
-      "VIDP": 0.3173,
-      "VIJP": 0.3611,
-      "VILD": 0.292,
-      "VILK": 0.4276,
-      "VIPT": 0.5413
+      "VEBN": 0.4138,
+      "VEGY": 0.5501,
+      "VEKI": 0.6229,
+      "VEPT": 0.1311,
+      "VIAR": 0.6338,
+      "VIDP": 0.3413,
+      "VIJP": 0.4042,
+      "VILD": 0.3251,
+      "VILK": 0.4128,
+      "VIPT": 0.5244
     },
     "top_features": [
       "dew_depression_min_6h",
       "rh_max_6h",
       "temp",
-      "dew_depression",
-      "precip_sum_12h",
-      "hour_sin",
       "rh",
-      "radiation_sum_6h"
+      "precip_sum_12h",
+      "radiation_sum_6h",
+      "dew_depression",
+      "hour_sin"
     ],
-    "export_max_abs_diff": 4.836741429037339e-07,
-    "calibrated_max_abs_diff": 7.376380308801722e-05
+    "export_max_abs_diff": 5.892591746214926e-07,
+    "calibrated_max_abs_diff": 3.856643683658456e-05
   },
   "fog": {
     "pr_auc": 0.7411,

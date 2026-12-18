@@ -1,0 +1,42 @@
+{
+  "dense": {
+    "use": true,
+    "params": {
+      "max_depth": 4,
+      "eta": 0.03801370015528623,
+      "subsample": 0.5866779734627717,
+      "colsample_bytree": 0.5566936041112036,
+      "min_child_weight": 4.045216746229225,
+      "lambda": 1.3297814945844548,
+      "alpha": 4.502706784468863,
+      "gamma": 0.007445475041571028
+    },
+    "cv_pr_auc": 0.5232,
+    "default_cv_pr_auc": 0.5034,
+    "trials": 3913,
+    "val_pr_auc": {
+      "default": 0.3938,
+      "tuned": 0.4054
+    }
+  },
+  "fog": {
+    "use": false,
+    "params": {
+      "max_depth": 7,
+      "eta": 0.11785660815813939,
+      "subsample": 0.6534072812673279,
+      "colsample_bytree": 0.84420885579211,
+      "min_child_weight": 1.162830283435321,
+      "lambda": 24.225879068382877,
+      "alpha": 0.060308080966440476,
+      "gamma": 0.006212895240223416
+    },
+    "cv_pr_auc": 0.7563,
+    "default_cv_pr_auc": 0.7549,
+    "trials": 1841,
+    "val_pr_auc": {
+      "default": 0.7032,
+      "tuned": 0.7019
+    }
+  }
+}
