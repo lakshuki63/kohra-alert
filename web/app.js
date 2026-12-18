@@ -390,6 +390,7 @@ function selectDeparture(i) {
   });
   map.invalidateSize(); // the panels beside the map may have grown
   map.fitBounds(L.latLngBounds(latlngs), { padding: [30, 30] });
+  $("ride-sim").textContent = t("ride_sim", { time: fmt(d.time) });
   $("selected").textContent =
     t("selected", { time: fmt(d.time), risk: pct(d.risk), km: Math.round(d.worst_km), total: Math.round(result.distance_km) }) +
     (d.time === result.best.time ? ` · ${t("safest")}` : "") +

@@ -97,7 +97,7 @@
       <p class="hint" data-i18n="safe_note"></p>
       <div class="ride-actions">
         <button id="ride-start" type="button" class="primary" data-i18n="ride_start"></button>
-        <button id="ride-sim" type="button" class="secondary" data-i18n="ride_sim"></button>
+        <button id="ride-sim" type="button" class="secondary"></button>
       </div>
       <p class="hint" data-i18n="ride_hint"></p>
     </section>
@@ -151,7 +151,8 @@
   <div id="ride" class="ride" hidden role="dialog" aria-modal="true" aria-labelledby="ride-title">
     <div class="ride-top">
       <b id="ride-title" data-i18n="ride_title"></b>
-      <span id="ride-sim-tag" class="tag" data-i18n="ride_sim_tag" hidden></span>
+      <span id="ride-sim-tag" class="tag" hidden></span>
+      <span id="ride-sim-from" class="ride-sim-from" hidden></span>
     </div>
     <div id="ride-map"></div>
     <section id="ride-zone" class="ride-zone" aria-live="polite">

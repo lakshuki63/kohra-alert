@@ -49,14 +49,23 @@ test("very dense zone asks to stop and keeps the slowest speed elsewhere", () =>
   assert.equal(z.safe, 30);
 });
 
-test("ETA blends in the speed you actually manage", () => {
+test("ETA scales the route estimate by your pace so far", () => {
   const routeH = C.remainingHours(points, 0, 50, null);
   assert.ok(Math.abs(routeH - 50 / 60) < 0.01);
-  // 30 minutes at 30 km/h: weight 0.7 on the actual speed
-  const slow = C.remainingHours(points, 15, 65, { km: 15, hours: 0.5 });
-  assert.ok(Math.abs(slow - (0.7 * 50 / 30 + 0.3 * 50 / 60)) < 0.01, slow);
-  // too little data: route estimate only
-  assert.equal(C.remainingHours(points, 1, 51, { km: 1, hours: 0.05 }), C.remainingHours(points, 1, 51, null));
+  // 30 km driven in 0.75 h where the route expected 0.5 h: pace 1.5, full 70 % weight
+  const slow = C.remainingHours(points, 30, 80, { startKm: 0, km: 30, hours: 0.75 });
+  assert.ok(Math.abs(slow - (50 / 60) * (0.7 * 1.5 + 0.3)) < 0.01, slow);
+  // too little distance: route estimate only
+  assert.equal(C.remainingHours(points, 1, 51, { startKm: 0, km: 1, hours: 0.05 }), C.remainingHours(points, 1, 51, null));
+});
+
+test("a slow start does not balloon the ETA for a long trip", () => {
+  // the report: 400 km to go, but the first 3 km took 18 minutes (town, a stop)
+  const long = Array.from({ length: 41 }, (_, i) => ({ km: i * 10.075, eta_h: (i * 10.075) / 82 }));
+  const left = C.remainingHours(long, 3, 403, { startKm: 0, km: 3, hours: 0.3 });
+  const routeLeft = 400 / 82;
+  assert.ok(left < routeLeft * 1.2, `${left} h vs route ${routeLeft} h`); // pace is capped and barely weighted yet
+  // the old rule (average speed 10 km/h, weight 0.42) gave ~19.6 h here
 });
 
 test("announcer speaks each threshold once, then enter and leave", () => {

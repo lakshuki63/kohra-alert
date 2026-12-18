@@ -81,16 +81,19 @@
     return 50;
   }
 
-  /* Hours from now to reach km: the route's own estimate, blended with the speed
-     you have actually managed so far. The blend trusts your speed more as the ride
-     goes on (up to 70 % after 30 minutes and 2 km). */
+  /* Hours from now to reach toKm. Starts from the route's own estimate and scales it by
+     your pace so far: how long the stretch you have driven took, against what the route
+     expected for that same stretch. (Extrapolating your average speed instead would let
+     a slow town start or a fog zone balloon the ETA for the whole trip.)
+     actual = {startKm, km travelled, hours elapsed}. Trusted more with distance: 70 % after 30 km. */
   function remainingHours(points, fromKm, toKm, actual) {
     const routeH = Math.max(0, routeEtaAt(points, toKm) - routeEtaAt(points, fromKm));
     if (!actual || actual.km < 2 || actual.hours <= 0) return routeH;
-    const v = actual.km / actual.hours;
-    if (v < 5) return routeH; // mostly stopped so far: don't extrapolate a crawl
-    const w = Math.min(0.7, (actual.hours * 60) / 30 * 0.7);
-    return w * ((toKm - fromKm) / v) + (1 - w) * routeH;
+    const expectedH = routeEtaAt(points, actual.startKm + actual.km) - routeEtaAt(points, actual.startKm);
+    if (expectedH <= 0) return routeH;
+    const pace = Math.min(2.5, Math.max(0.5, actual.hours / expectedH));
+    const w = Math.min(0.7, (actual.km / 30) * 0.7);
+    return routeH * (w * pace + (1 - w));
   }
 
   /* Fog zones ahead: runs of forecast points in moderate fog or worse at the hour you reach them.

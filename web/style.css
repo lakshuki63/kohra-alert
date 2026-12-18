@@ -216,3 +216,4 @@ body.riding { overflow: hidden; }
 @media (min-width: 900px) {
   .ride { max-width: 520px; margin: 0 auto; box-shadow: 0 0 0 100vmax rgba(2, 5, 10, .92); }
 }
+.ride-sim-from { color: var(--muted); font-size: 14px; }

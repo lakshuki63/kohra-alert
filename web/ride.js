@@ -99,6 +99,9 @@ const Ride = (() => {
     st.zones = C.zones(result, k0, startFrac, 0, 0, null);
     $("ride").hidden = false;
     $("ride-sim-tag").hidden = !simulate;
+    $("ride-sim-tag").textContent = t("ride_sim_tag");
+    $("ride-sim-from").hidden = !simulate;
+    if (simulate) $("ride-sim-from").textContent = t("ride_sim_from", { time: fmt(clock0) });
     document.body.classList.add("riding");
     speak(t("v_start"), false); // also unlocks speech on browsers that need a tap first
     lockScreen();
@@ -153,7 +156,7 @@ const Ride = (() => {
     if (raw != null && raw < STOPPED_KMH) st.speed = raw;
 
     const elapsedH = (now - st.t0) / 3.6e6;
-    const actual = { km: st.km - st.km0, hours: elapsedH };
+    const actual = { startKm: st.km0, km: st.km - st.km0, hours: elapsedH };
     st.zones = C.zones(st.result, st.k0, st.startFrac, elapsedH, st.km, actual);
     st.remainingH = C.remainingHours(st.result.points, st.km, st.route.total, actual);
     st.clock = st.clock0 === null ? Date.now() : now;
