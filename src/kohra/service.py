@@ -167,20 +167,28 @@ def route_forecast(waypoints=None, *, trip=None, vehicle=None, speed_kmh=None, s
 
 
 def _worst_band(bands, safe, caps, points, depart_index, speed):
-    """Lowest visibility band and lowest safe speed met on a trip leaving at depart_index, and where.
+    """What a trip leaving at depart_index meets, for the warning text.
 
-    The slowest stretch counts only where fog brings the speed below the road's
-    own limit (caps): a 30 km/h town limit is not a fog speed.
+    band, band_km     lowest visibility band and where
+    stop_km           first point where visibility may drop under 50 m (None if nowhere)
+    safe_kmh, safe_km, safe_band
+                      slowest stretch where fog (not the road's own limit) sets the
+                      speed, leaving out very-dense points, where we advise stopping
     """
     n_hours = len(bands[0]) if bands else 0
-    worst, km, slow, slow_km = len(BANDS) - 1, None, None, None
+    worst, km, stop_km = len(BANDS) - 1, None, None
+    slow, slow_km, slow_band = None, None, None
     for p, pt in enumerate(points):
         h = min(n_hours - 1, depart_index + int(round(eta_hours(pt, speed))))
-        if bands[p][h] < worst:
-            worst, km = bands[p][h], pt["km"]
+        b = bands[p][h]
+        if b < worst:
+            worst, km = b, pt["km"]
+        if b == 0:
+            stop_km = pt["km"] if stop_km is None else stop_km
+            continue
         if safe[p][h] < caps[p] and (slow is None or safe[p][h] < slow):
-            slow, slow_km = safe[p][h], pt["km"]
-    return {"band": worst, "band_km": km, "safe_kmh": slow, "safe_km": slow_km}
+            slow, slow_km, slow_band = safe[p][h], pt["km"], b
+    return {"band": worst, "band_km": km, "stop_km": stop_km, "safe_kmh": slow, "safe_km": slow_km, "safe_band": slow_band}
 
 
 def band_text(i: int, hindi: bool = False) -> str:
@@ -204,10 +212,10 @@ def _advice(ref, best, ready, is_planned) -> str:
     if not ref["alert"]:
         return f"Low dense-fog risk if you leave {when}: {ref['risk']:.0%} at worst. Drive safe.{tired}"
     msg = f"Fog warning: {ref['risk']:.0%} chance of dense fog (under 200 m) near km {ref['worst_km']:.0f} if you leave {when}."
-    if ref.get("band", 4) < 2:
-        msg += f" Expect visibility {band_text(ref['band'])} there."
+    if ref.get("stop_km") is not None:
+        msg += f" Visibility may drop under 50 m near km {ref['stop_km']:.0f}. Consider stopping somewhere safe until it clears."
     if ref.get("safe_kmh") is not None:
-        msg += f" Safe speed: {ref['safe_kmh']} km/h near km {ref['safe_km']:.0f}."
+        msg += f" Near km {ref['safe_km']:.0f} expect visibility {band_text(ref['safe_band'])}: safe speed {ref['safe_kmh']} km/h."
     if best["risk"] < ref["risk"] * 0.6:
         msg += f" Leaving {_hhmm(best['time'])} drops it to {best['risk']:.0%}."
     else:
@@ -232,10 +240,10 @@ def _advice_hi(ref, best, ready, is_planned) -> str:
     if not ref["alert"]:
         return f"{when} निकलने पर घने कोहरे का ख़तरा कम है: ज़्यादा से ज़्यादा {ref['risk']:.0%}। ध्यान से चलाएँ।{tired}"
     msg = f"कोहरे की चेतावनी: {when} निकलने पर {ref['worst_km']:.0f} किमी के पास घने कोहरे (200 मीटर से कम दृश्यता) की संभावना {ref['risk']:.0%} है।"
-    if ref.get("band", 4) < 2:
-        msg += f" वहाँ दृश्यता {band_text(ref['band'], True)} रह सकती है।"
+    if ref.get("stop_km") is not None:
+        msg += f" {ref['stop_km']:.0f} किमी के पास दृश्यता 50 मीटर से कम हो सकती है। कोहरा छँटने तक किसी सुरक्षित जगह रुकने पर विचार करें।"
     if ref.get("safe_kmh") is not None:
-        msg += f" {ref['safe_km']:.0f} किमी के पास सुरक्षित रफ़्तार: {ref['safe_kmh']} किमी/घंटा।"
+        msg += f" {ref['safe_km']:.0f} किमी के पास दृश्यता {band_text(ref['safe_band'], True)} रह सकती है: सुरक्षित रफ़्तार {ref['safe_kmh']} किमी/घंटा।"
     if best["risk"] < ref["risk"] * 0.6:
         msg += f" {_hhmm_hi(best['time'])} निकलने पर यह घटकर {best['risk']:.0%} रह जाती है।"
     else:

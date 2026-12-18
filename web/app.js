@@ -12,6 +12,8 @@ const fmt = (iso) =>
   new Date(iso).toLocaleString(locale(), { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 const fmtDay = (d) => new Date(`${d}T00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 const bandName = (i) => t(`band_${result?.band_defs?.[i]?.key ?? "clear"}`);
+// Under 50 m we advise stopping rather than a crawl speed.
+const safeText = (band, kmh) => (kmh == null ? "–" : band === 0 ? t("stop_short") : `${kmh} ${lang === "hi" ? "किमी/घंटा" : "km/h"}`);
 const seasonLabel = (s) => `${s}-${String((s + 1) % 100).padStart(2, "0")}`;
 
 // ---------- API and errors ----------
@@ -382,7 +384,7 @@ function selectDeparture(i) {
     })
       .bindPopup(t("popup", {
         km: Math.round(p.km), time: fmt(new Date(new Date(d.time).getTime() + eta * 3600e3)),
-        vis: result.bands ? bandName(result.bands[idx][k]) : "–", safe: result.safe_kmh?.[idx][k] ?? "–", dense: pct(dense), fog: pct(fog),
+        vis: result.bands ? bandName(result.bands[idx][k]) : "–", safe: safeText(result.bands?.[idx][k], result.safe_kmh?.[idx][k]), dense: pct(dense), fog: pct(fog),
       }))
       .addTo(fogLayer);
   });
@@ -391,8 +393,8 @@ function selectDeparture(i) {
   $("selected").textContent =
     t("selected", { time: fmt(d.time), risk: pct(d.risk), km: Math.round(d.worst_km), total: Math.round(result.distance_km) }) +
     (d.time === result.best.time ? ` · ${t("safest")}` : "") +
-    (d.band !== undefined && d.band < 4 ? ` · ${t("sel_band", { band: bandName(d.band), km: Math.round(d.band_km) })}` : "") +
-    (d.safe_kmh != null ? ` ${t("sel_safe", { v: d.safe_kmh, km: Math.round(d.safe_km) })}` : "");
+    (d.stop_km != null ? ` · ${t("sel_stop", { km: Math.round(d.stop_km) })}` : "") +
+    (d.safe_kmh != null ? ` · ${t("sel_safe", { v: d.safe_kmh, km: Math.round(d.safe_km), band: bandName(d.safe_band) })}` : "");
 }
 
 // ---------- alerts ----------

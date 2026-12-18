@@ -53,13 +53,13 @@ All four IMD levels on the test winter:
 
 | Level | PR-AUC (chance) | Recall | Precision | 16-winter mean PR-AUC (chance) |
 |---|---|---|---|---|
-| Very dense (< 50 m) | 0.253 (0.013) | 79 % | 14 % | 0.210 (0.016) |
+| Very dense (< 50 m) | 0.253 (0.013) | 57 % | 26 % | 0.210 (0.016) |
 | Dense (< 200 m) | 0.419 (0.049) | 93 % | 27 % | 0.349 (0.041) |
 | Moderate (< 500 m) | 0.529 (0.079) | 93 % | 34 % | 0.457 (0.071) |
 | Fog (< 1 km) | 0.700 (0.181) | 95 % | 42 % | 0.631 (0.160) |
 
 - **All 16 winters, each held out in turn** (`ml/backtest.py`): every level beats chance in every winter. Dense-fog PR-AUC ranges from 0.174 (2018-19) to 0.493 (2017-18).
-- **Visibility bands:** on the test winter the band matched the reported visibility 64 % of the time (86 % within one band). Visibility was worse than the band's lower edge in 1.8 % of all hours, and in 9.8 % of foggy hours. Across all 16 winters, that's 3.7 % of all hours and **23 % of foggy hours**: the band is guidance, not a guarantee.
+- **Visibility bands:** on the test winter the band matched the reported visibility 65 % of the time (87 % within one band). Visibility was worse than the band's lower edge in 2.1 % of all hours, and in 11 % of foggy hours. Across all 16 winters, that's 3.7 % of all hours and **23 % of foggy hours**: the band is guidance, not a guarantee.
 - **Calibration:** isotonic regression on the validation winter. Dense-fog Brier score 0.033.
 - **Label fix, Dec 2026:** the numbers before this fix (dense PR-AUC 0.474, 16-winter mean 0.382) counted "0200" reports as dense fog. On the corrected labels the previous model scores 0.441, the new one 0.419: on the validation winter, early stopping picked a 28-tree model (validation PR-AUC barely moves between 28 and 600 trees). We kept the rule that only the validation winter chooses, rather than tune on the test winter.
 - **Tuning:** Optuna tried 3,913 settings for the dense-fog model and 1,841 for any fog (on the earlier labels). The tuned dense-fog settings still win on the validation winter with corrected labels (PR-AUC 0.372 vs 0.357), so they are used for dense fog; the other three levels use the defaults.
@@ -71,17 +71,19 @@ Full numbers: [`src/model/metrics.json`](src/model/metrics.json) and [`src/model
 
 ## Safe speed
 
-You should be able to stop within the distance you can see: `d = v·t + v²/(2a)`, with reaction time t = 2.5 s and braking a = 3.4 m/s² for a car (×0.7 on a road wet from fog), 2.5 for a bike and 2.0 for a truck. Solved for v (`src/kohra/safety.py`).
+You should be able to stop within the distance you can see: `d = v·t + v²/(2a)`, with reaction time t = 2.5 s and braking a = 3.4 m/s² for a car, 2.5 for a bike and 2.0 for a truck, all ×0.7 because fog wets the road (2.38, 1.75 and 1.4 m/s²). Solved for v (`src/kohra/safety.py`).
 
 - **d** is the lower edge of the expected visibility band ×0.75. Across 16 winters, fog was thicker than the band's lower edge in about 1 in 4 foggy hours, so we plan for less than the edge.
 - Capped at the road's speed limit from the route (or 120 km/h car, 80 bike/truck when unknown), rounded down to 5 km/h, at least 10 km/h.
 
 | Expected visibility | Plan for | Car | Bike | Truck |
 |---|---|---|---|---|
-| Under 50 m | 0 m | 10 km/h (minimum) | 10 | 10 |
-| 50-200 m | 37.5 m | 30 km/h | 30 | 25 |
-| 200-500 m | 150 m | 75 km/h | 75 | 70 |
-| 500 m-1 km | 375 m | road limit | road limit | road limit |
+| Under 50 m | 0 m | consider stopping somewhere safe until it clears | same | same |
+| 50-200 m | 37.5 m | 30 km/h | 25 km/h | 25 km/h |
+| 200-500 m | 150 m | 75 km/h | 65 km/h | 60 km/h |
+| 500 m-1 km | 375 m | road limit | road limit (max 80) | road limit (max 80) |
+
+Each sentence of a warning comes from the level that triggered it: the dense-fog alert, then "visibility may drop under 50 m near km X, consider stopping" only if the very-dense model fires, then the safe speed for the slowest remaining foggy stretch. The very-dense threshold is chosen on the validation winter for at least 30 % precision rather than for recall, because a "stop" message that is usually wrong gets ignored (test winter: 26 % precision, 57 % recall).
 
 Even 75 % of the lower edge isn't a guarantee: if you can see less, slow down more.
 

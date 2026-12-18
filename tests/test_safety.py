@@ -24,8 +24,9 @@ def test_max_speed_inverts_stopping_distance(v, a):
 def test_braking_by_vehicle():
     assert safety.deceleration("car", False) == 3.4
     assert safety.deceleration("car", True) == pytest.approx(2.38)  # wet road in fog
-    assert safety.deceleration("bike", True) == 2.5
-    assert safety.deceleration("truck", True) == 2.0
+    assert safety.deceleration("bike", True) == pytest.approx(1.75)  # x0.7 for everyone in fog
+    assert safety.deceleration("truck", True) == pytest.approx(1.4)
+    assert safety.deceleration("bike", False) == 2.5 and safety.deceleration("truck", False) == 2.0
 
 
 def test_margin_plans_for_less_than_the_band_edge():
@@ -39,10 +40,12 @@ def test_margin_plans_for_less_than_the_band_edge():
 
 @pytest.mark.parametrize("band,vehicle,limit,expected", [
     (DENSE, "car", 100, 30),    # 37.5 m -> 31.2 km/h -> 30
-    (DENSE, "bike", 100, 30),   # 31.7 -> 30
-    (DENSE, "truck", 100, 25),  # 29.6 -> 25
+    (DENSE, "bike", 100, 25),   # 1.75 m/s^2: 28.4 -> 25
+    (DENSE, "truck", 100, 25),  # 1.4 m/s^2: 26.4 -> 25
     (MOD, "car", 120, 75),      # 150 m -> 77.1 -> 75
-    (MOD, "truck", 120, 70),    # 72.0 -> 70
+    (MOD, "bike", 120, 65),     # 68.2 -> 65
+    (MOD, "truck", 120, 60),    # 62.2 -> 60
+    (SHALLOW, "truck", 120, 80),  # 104.7, capped at the truck maximum
     (MOD, "car", 60, 60),       # the road's limit is lower
     (VD, "car", 100, 10),       # under 50 m: lower edge 0, the 10 km/h minimum
     (SHALLOW, "car", 100, 100), # 375 m -> 132 km/h, capped at the limit
@@ -80,7 +83,12 @@ def test_forecast_reports_safe_speed(trained_model, monkeypatch):
     if alert:
         r2 = service.route_forecast([[28.47, 77.50], [27.18, 78.01]], vehicle="truck", depart_at=alert["time"],
                                     now=datetime(2025, 1, 11, 2, 0), hourly_fetcher=fetch)
-        assert f"Safe speed: {alert['safe_kmh']} km/h" in r2["advice"] and "सुरक्षित रफ़्तार" in r2["advice_hi"]
+        dep = r2["planned"]
+        if dep["safe_kmh"] is not None:
+            assert f"safe speed {dep['safe_kmh']} km/h" in r2["advice"] and "सुरक्षित रफ़्तार" in r2["advice_hi"]
+        if dep["stop_km"] is not None:
+            assert "Consider stopping somewhere safe" in r2["advice"] and "रुकने" in r2["advice_hi"]
+        assert "10 km/h" not in r2["advice"]
 
 
 def test_town_speed_limit_is_not_reported_as_a_fog_speed():
@@ -91,3 +99,17 @@ def test_town_speed_limit_is_not_reported_as_a_fog_speed():
     caps = [safety.safe_speed_kmh(4, "car", p["limit_kmh"]) for p in pts]
     out = service._worst_band(bands, safe, caps, pts, 0, 60)
     assert safe[0][0] == 30 and out["safe_kmh"] == 75 and out["safe_km"] == 10.0
+
+
+def test_very_dense_means_stop_not_10_kmh():
+    bands = [[1], [0], [2]]
+    pts = [{"km": k, "eta_h": 0, "limit_kmh": 100} for k in (0.0, 10.0, 20.0)]
+    safe = [[safety.safe_speed_kmh(b[0], "car", 100)] for b in bands]
+    caps = [safety.safe_speed_kmh(4, "car", 100)] * 3
+    out = service._worst_band(bands, safe, caps, pts, 0, 60)
+    assert out["band"] == 0 and out["stop_km"] == 10.0
+    assert out["safe_kmh"] == 30 and out["safe_km"] == 0.0 and out["safe_band"] == 1  # the stop point is left out
+    dep = {"time": "2025-01-11T06:00", "risk": 0.5, "alert": True, "worst_km": 10.0, **out}
+    text = service._advice(dep, {**dep, "risk": 0.45}, service.readiness(None), True)
+    assert "Visibility may drop under 50 m near km 10. Consider stopping somewhere safe until it clears." in text
+    assert "Near km 0 expect visibility 50-200 m: safe speed 30 km/h." in text

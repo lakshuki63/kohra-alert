@@ -107,6 +107,37 @@ def best_threshold(y, p):
     return float(max(grid, key=lambda t: fbeta_score(y, p >= t, beta=2, zero_division=0)))
 
 
+# Levels whose warning asks the driver to do something drastic (stop) get a
+# threshold for precision, not recall: a "stop" message that is usually wrong
+# gets ignored. Value = validation precision to reach.
+PRECISION_TARGETS = {"very_dense": 0.30}
+MIN_ALERTS = 20  # don't trust a precision measured on fewer warnings
+
+
+def precision_threshold(y, p, target):
+    """Lowest threshold whose validation precision reaches `target` (keeps as much recall as possible).
+
+    If no threshold reaches it, the one with the best precision on at least MIN_ALERTS warnings.
+    """
+    y, p = np.asarray(y), np.asarray(p)
+    grid = np.arange(0.03, 0.95, 0.01)
+    stats = []
+    for t in grid:
+        warned = p >= t
+        if warned.sum() >= MIN_ALERTS:
+            stats.append((float(t), float(y[warned].mean())))
+    ok = [t for t, prec in stats if prec >= target]
+    if ok:
+        return min(ok)
+    return max(stats, key=lambda s: s[1])[0] if stats else float(grid[-1])
+
+
+def choose_threshold(target, y, p):
+    if target in PRECISION_TARGETS:
+        return precision_threshold(y, p, PRECISION_TARGETS[target])
+    return best_threshold(y, p)
+
+
 def rule_baseline(df):
     """What a forecaster's rule of thumb says: saturated, calm night air."""
     hour = pd.to_datetime(df["time"]).dt.hour
@@ -193,7 +224,7 @@ def fit_target(tr, va, target, params=None, rounds=MAX_ROUNDS, verbose=False):
     # Bounded away from 0 and 1: one winter can't justify "never" or "certain".
     iso = IsotonicRegression(y_min=0.001, y_max=0.99, out_of_bounds="clip").fit(raw, labels(va, target))
     fit["calibration"] = {"x": iso.X_thresholds_.tolist(), "y": iso.y_thresholds_.tolist()}
-    fit["threshold"] = best_threshold(labels(va, target), predict(fit, va))
+    fit["threshold"] = choose_threshold(target, labels(va, target), predict(fit, va))
     return fit
 
 
@@ -256,6 +287,7 @@ def main():
         yte, pte = labels(te, name), test_preds[name]
         m = scores(yte, pte, thr)
         m["threshold"] = round(thr, 2)
+        m["threshold_rule"] = f"validation precision >= {PRECISION_TARGETS[name]:.0%}" if name in PRECISION_TARGETS else "max F2 on validation"
         m["trees"] = fit["trees"]
         m["tuned"] = params_for(name) != PARAMS
         m["brier_uncalibrated"] = round(float(brier_score_loss(yte, predict_raw(fit, te))), 4)

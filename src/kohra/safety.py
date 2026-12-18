@@ -17,7 +17,7 @@ from .model import BANDS
 
 REACTION_S = 2.5
 DECEL = {"car": 3.4, "bike": 2.5, "truck": 2.0}  # m/s^2, dry road
-CAR_WET_FACTOR = 0.7  # fog wets the road: cars brake on wet tarmac
+WET_FACTOR = 0.7  # fog wets the road: every vehicle brakes worse on wet tarmac
 MARGIN = 0.75  # plan for 25 % less visibility than the band's lower edge
 MIN_KMH = 10
 # Used when the route has no speed limit for a stretch (and as a ceiling:
@@ -41,7 +41,7 @@ def max_speed_kmh(sight_m: float, decel: float, reaction_s: float = REACTION_S) 
 
 def deceleration(vehicle: str, foggy: bool) -> float:
     a = DECEL[vehicle]
-    return a * CAR_WET_FACTOR if foggy and vehicle == "car" else a
+    return a * WET_FACTOR if foggy else a
 
 
 def planning_visibility_m(band: int) -> float:
