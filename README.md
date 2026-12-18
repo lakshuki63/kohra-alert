@@ -18,10 +18,12 @@ Every winter, dense fog (*kohra*) covers the Indo-Gangetic plain. Visibility dro
 2. **See every departure hour for the next 18 hours.** Each one shows the worst dense-fog chance you'd drive into, accounting for *when* you reach each stretch of road.
 3. **Get the safest slot**, e.g. *"Fog warning: 72% chance near km 48 if you leave at 06:00. Leaving at 11:00 drops it to 9%."*
 4. **IMD fog levels and a safe speed per stretch:** each point shows the expected visibility (under 50 m, 50-200 m, 200-500 m, 500 m-1 km) and a safe speed for your vehicle, from stopping sight distance (see below).
-5. **⌚ Driver readiness:** enter last night's sleep from your watch. Under 6 hours, Kohra Alert warns at a lower fog probability, because a tired driver in fog is the worst combination.
-6. **Email alerts:** subscribe with your usual departure time. Every hour AWS re-checks your route and emails you if dense fog is coming.
-7. **Public track record:** every evening the app saves the next day's forecast for 19 airports, then scores it against the visibility they actually report. Hits and misses are shown in the app.
-8. **English and Hindi**, including the alert emails, on phone and desktop.
+5. **🏍 Ride Mode (mount the phone, hands-free):** follows your GPS along the route and speaks warnings in English or Hindi 10, 5 and 2 km before each fog zone, when you enter it ("slow to 25 km/h") and when you leave it. While moving the screen has only **Mute** and **End ride**: using a phone while driving is an offence (MV Act s.184). Arrival times update from the speed you actually manage; off-route and lost-GPS are announced, and re-routing is offered only once you've stopped. The screen stays awake (Wake Lock).
+6. **⏩ Simulate ride:** replays the selected departure through the same pipeline with fake GPS at 30× (150× on clear stretches), voice included. Built for the demo and for tests.
+7. **⌚ Driver readiness:** enter last night's sleep from your watch. Under 6 hours, Kohra Alert warns at a lower fog probability, because a tired driver in fog is the worst combination.
+8. **Email alerts:** subscribe with your usual departure time. Every hour AWS re-checks your route and emails you if dense fog is coming.
+9. **Public track record:** every evening the app saves the next day's forecast for 19 airports, then scores it against the visibility they actually report. Hits and misses are shown in the app.
+10. **English and Hindi**, including the alert emails, on phone and desktop.
 
 ## The ML: learn at airports, predict anywhere
 
@@ -59,7 +61,7 @@ All four IMD levels on the test winter:
 | Fog (< 1 km) | 0.700 (0.181) | 95 % | 42 % | 0.631 (0.160) |
 
 - **All 16 winters, each held out in turn** (`ml/backtest.py`): every level beats chance in every winter. Dense-fog PR-AUC ranges from 0.174 (2018-19) to 0.493 (2017-18).
-- **Visibility bands:** on the test winter the band matched the reported visibility 65 % of the time (87 % within one band). Visibility was worse than the band's lower edge in 2.1 % of all hours, and in 11 % of foggy hours. Across all 16 winters, that's 3.7 % of all hours and **23 % of foggy hours**: the band is guidance, not a guarantee.
+- **Visibility bands:** on the test winter the band matched the reported visibility 65 % of the time (87 % within one band). Visibility was worse than the band's lower edge in 2.1 % of all hours, and in 11 % of foggy hours. Across all 16 winters, that's 4.3 % of all hours and **26 % of foggy hours**: the band is guidance, not a guarantee.
 - **Calibration:** isotonic regression on the validation winter. Dense-fog Brier score 0.033.
 - **Label fix, Dec 2026:** the numbers before this fix (dense PR-AUC 0.474, 16-winter mean 0.382) counted "0200" reports as dense fog. On the corrected labels the previous model scores 0.441, the new one 0.419: on the validation winter, early stopping picked a 28-tree model (validation PR-AUC barely moves between 28 and 600 trees). We kept the rule that only the validation winter chooses, rather than tune on the test winter.
 - **Tuning:** Optuna tried 3,913 settings for the dense-fog model and 1,841 for any fog (on the earlier labels). The tuned dense-fog settings still win on the validation winter with corrected labels (PR-AUC 0.372 vs 0.357), so they are used for dense fog; the other three levels use the defaults.
@@ -83,7 +85,7 @@ You should be able to stop within the distance you can see: `d = v·t + v²/(2a)
 | 200-500 m | 150 m | 75 km/h | 65 km/h | 60 km/h |
 | 500 m-1 km | 375 m | road limit | road limit (max 80) | road limit (max 80) |
 
-Each sentence of a warning comes from the level that triggered it: the dense-fog alert, then "visibility may drop under 50 m near km X, consider stopping" only if the very-dense model fires, then the safe speed for the slowest remaining foggy stretch. The very-dense threshold is chosen on the validation winter for at least 30 % precision rather than for recall, because a "stop" message that is usually wrong gets ignored (test winter: 26 % precision, 57 % recall).
+Each sentence of a warning comes from the level that triggered it: the dense-fog alert, then "visibility may drop under 50 m near km X, consider stopping" only if the very-dense model fires, then the safe speed for the slowest remaining foggy stretch. The very-dense threshold is chosen on the validation winter for at least 30 % precision rather than for recall, because a "stop" message that is usually wrong gets ignored (test winter: 26 % precision, 57 % recall; 16-winter mean: 27 % precision, 29 % recall).
 
 Even 75 % of the lower edge isn't a guarantee: if you can see less, slow down more.
 

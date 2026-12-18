@@ -113,9 +113,9 @@ def test_web_text_exists_in_both_languages():
     import re
 
     web = os.path.join(os.path.dirname(__file__), "..", "web")
-    text = {n: open(os.path.join(web, n), encoding="utf-8").read() for n in ("i18n.js", "app.js", "index.html")}
+    text = {n: open(os.path.join(web, n), encoding="utf-8").read() for n in ("i18n.js", "app.js", "ride.js", "index.html")}
     en, hi = text["i18n.js"].split("\n  hi: {")
     keys = lambda block: set(re.findall(r'(?:^|[ {])(\w+): "', block))
-    used = set(re.findall(r'data-i18n(?:-ph)?="(\w+)"', text["index.html"])) | set(re.findall(r'\bt\("(\w+)"', text["app.js"])) | set(re.findall(r'AppError\("(\w+)"', text["app.js"]))
+    used = set(re.findall(r'data-i18n(?:-ph)?="(\w+)"', text["index.html"])) | set(re.findall(r'\bt\("(\w+)"', text["app.js"])) | set(re.findall(r'AppError\("(\w+)"', text["app.js"])) | set(re.findall(r'\bt\("(\w+)"', text["ride.js"])) | set(re.findall(r'AppError\("(\w+)"', text["ride.js"]))
     assert used <= keys(en), used - keys(en)
     assert used <= keys(hi), used - keys(hi)

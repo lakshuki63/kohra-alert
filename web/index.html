@@ -95,6 +95,11 @@
       <div id="selected" class="selected"></div>
       <p class="hint" data-i18n="timeline_hint"></p>
       <p class="hint" data-i18n="safe_note"></p>
+      <div class="ride-actions">
+        <button id="ride-start" type="button" class="primary" data-i18n="ride_start"></button>
+        <button id="ride-sim" type="button" class="secondary" data-i18n="ride_sim"></button>
+      </div>
+      <p class="hint" data-i18n="ride_hint"></p>
     </section>
 
     <section class="panel" id="alerts">
@@ -142,10 +147,36 @@
 
   <footer id="footer"></footer>
 
+  <!-- Ride Mode: mounted, hands-free. Only Mute and End ride while moving. -->
+  <div id="ride" class="ride" hidden role="dialog" aria-modal="true" aria-labelledby="ride-title">
+    <div class="ride-top">
+      <b id="ride-title" data-i18n="ride_title"></b>
+      <span id="ride-sim-tag" class="tag" data-i18n="ride_sim_tag" hidden></span>
+    </div>
+    <div id="ride-map"></div>
+    <section id="ride-zone" class="ride-zone" aria-live="polite">
+      <div id="ride-zone-label" class="ride-zone-label"></div>
+      <div id="ride-zone-band"></div>
+      <div id="ride-zone-safe" class="ride-zone-safe"></div>
+    </section>
+    <section class="ride-speeds">
+      <div><span data-i18n="ride_speed"></span><b id="ride-speed">–</b></div>
+      <div><span data-i18n="ride_safe_now"></span><b id="ride-safe">–</b></div>
+    </section>
+    <p id="ride-status" class="ride-status" role="status"></p>
+    <button id="ride-reroute" type="button" class="secondary ride-reroute" data-i18n="ride_reroute" hidden></button>
+    <div class="ride-buttons">
+      <button id="ride-mute" type="button" class="ride-btn"></button>
+      <button id="ride-end" type="button" class="ride-btn end" data-i18n="ride_end"></button>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="config.js"></script>
   <script src="i18n.js"></script>
   <script src="charts.js"></script>
   <script src="app.js"></script>
+  <script src="ride-core.js"></script>
+  <script src="ride.js"></script>
 </body>
 </html>

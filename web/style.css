@@ -180,3 +180,39 @@ fieldset.vehicle legend { color: var(--muted); font-size: 13px; padding: 0; marg
   .vehicle .switch span { padding: 12px 4px; }
   .chip { min-height: 40px; }
 }
+
+/* Ride Mode: mounted phone, glanceable, two big buttons */
+.ride-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.ride-actions .secondary { width: 100%; }
+body.riding { overflow: hidden; }
+.ride {
+  position: fixed; inset: 0; z-index: 5000; background: #050a12; color: var(--text);
+  display: grid; grid-template-rows: auto minmax(120px, 1fr) auto auto auto auto auto; gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+}
+.ride-top { display: flex; gap: 10px; align-items: center; font-size: 15px; }
+.ride-top .tag { font-size: 12px; padding: 2px 8px; background: #3a2a10; color: #ffd58a; }
+#ride-map { border-radius: 12px; min-height: 120px; }
+.ride-zone { border-radius: 14px; padding: 14px 16px; background: #0d1626; border-left: 10px solid var(--low); }
+.ride-zone.moderate { border-color: var(--high); }
+.ride-zone.severe { border-color: var(--severe); }
+.ride-zone.inside.severe { background: #3a1216; }
+.ride-zone.inside.moderate { background: #3a2410; }
+.ride-zone-label { font-size: 30px; font-weight: 800; line-height: 1.15; }
+#ride-zone-band { font-size: 18px; color: var(--muted); }
+.ride-zone-safe { font-size: 44px; font-weight: 800; line-height: 1.1; }
+.ride-zone.clear .ride-zone-label { color: var(--low); }
+.ride-speeds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ride-speeds div { background: #0d1626; border-radius: 12px; padding: 8px 12px; }
+.ride-speeds span { display: block; color: var(--muted); font-size: 14px; }
+.ride-speeds b { font-size: 30px; }
+.ride-speeds b.over { color: #ff6b70; }
+.ride-status { margin: 0; font-size: 17px; color: var(--muted); }
+.ride-status.bad { color: #ffb3b5; }
+.ride-reroute { width: 100%; font-size: 18px; min-height: 56px; }
+.ride-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ride-btn { min-height: 76px; font-size: 22px; font-weight: 700; background: #1f3350; color: var(--text); border-radius: 16px; }
+.ride-btn.end { background: #5a1a1f; }
+@media (min-width: 900px) {
+  .ride { max-width: 520px; margin: 0 auto; box-shadow: 0 0 0 100vmax rgba(2, 5, 10, .92); }
+}
