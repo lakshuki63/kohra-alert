@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 IMAGES = {
     "ap-south-1": "720646828776.dkr.ecr.ap-south-1.amazonaws.com/sagemaker-xgboost:1.7-1",
+    "ap-southeast-2": "783357654285.dkr.ecr.ap-southeast-2.amazonaws.com/sagemaker-xgboost:1.7-1",
     "us-east-1": "683313688378.dkr.ecr.us-east-1.amazonaws.com/sagemaker-xgboost:1.7-1",
 }
 
@@ -39,7 +40,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bucket", required=True)
     ap.add_argument("--role-arn", required=True)
-    ap.add_argument("--region", default=os.environ.get("AWS_REGION", "ap-south-1"))
+    ap.add_argument("--region", default=os.environ.get("AWS_REGION", "ap-southeast-2"))
     ap.add_argument("--instance", default="ml.m5.xlarge")  # in the SageMaker free tier
     ap.add_argument("--image-uri")
     args = ap.parse_args()

@@ -52,7 +52,7 @@ Airports report real visibility every 30 minutes (METAR). Highways don't. So:
 - **Tuning:** Optuna tried 3,913 settings for the dense-fog model and 1,841 for any fog. The tuned dense-fog model won on the validation winter (PR-AUC 0.405 vs 0.394) and is used. The tuned any-fog model did not win, so it keeps the defaults.
 - **The trade-off:** the alert threshold favours catching fog over avoiding false alarms. The model catches far more fog hours than the rule of thumb, but at this threshold slightly fewer of its warnings are right.
 
-**Live skill is lower.** The test above uses recorded weather. On real day-ahead forecasts for Nov 17 to Dec 16 2026, early in the season, the model (before tuning) caught 30 % of dense-fog hours (51 of 169), and 24 % of its warnings were right. Early-season fog was also harder to predict in past winters. The app's track record shows this live number and updates it daily.
+**Live skill is lower.** The test above uses recorded weather. On real day-ahead forecasts for Nov 18 to Dec 17 2026, early in the season, the deployed model caught 35 % of dense-fog hours (70 of 199), and 24 % of its warnings were right. Early-season fog was also harder to predict in past winters. The app's track record shows this live number and updates it daily.
 
 Full numbers: [`src/model/metrics.json`](src/model/metrics.json) and [`src/model/backtest.json`](src/model/backtest.json). They are also shown in the app's "How it works" card.
 
@@ -102,7 +102,7 @@ python ml/train.py                        # or: python ml/sagemaker_job.py --buc
 python scripts/dev_server.py              # http://localhost:8000, real forecasts, no AWS needed
 ```
 
-Deploying to AWS: see [`docs/DEPLOY.md`](docs/DEPLOY.md).
+Deploying to AWS: see [`docs/DEPLOY.md`](docs/DEPLOY.md). The live stack runs in **ap-southeast-2 (Sydney)**. The API only calls Open-Meteo, so the region choice changes little for users in India.
 
 ## Related work
 

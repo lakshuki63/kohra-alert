@@ -14,7 +14,7 @@ A web app that forecasts dense fog (< 200 m) along a route for every departure h
 ## How it works
 - **ML:** XGBoost classifiers trained on METAR visibility from 19 North Indian airports (16 winters, 2010-11 to 2025-26), paired with Open-Meteo weather features. The model uses weather-only inputs, so it predicts anywhere on a highway, not only at airports.
 - **Evaluation:** tested on winter 2025-26, which the model never saw. Dense-fog PR-AUC 0.474 (chance 0.056); it catches 91 % of dense-fog hours, and 31 % of its warnings are right. A forecaster's rule of thumb catches 60 % at 36 %. Holding out each of the 16 winters in turn, the model beats chance in every one (mean PR-AUC 0.382 vs 0.048). Probabilities are calibrated with isotonic regression.
-- **Live skill is lower:** on real day-ahead forecasts for Nov 17 to Dec 16 2026, the model (before tuning) caught 30 % of dense-fog hours, and 24 % of its warnings were right. The app publishes this track record and updates it daily.
+- **Live skill is lower:** on real day-ahead forecasts for Nov 18 to Dec 17 2026, the deployed model caught 35 % of dense-fog hours, and 24 % of its warnings were right. The app publishes this track record and updates it daily.
 - **Trip logic:** for each departure hour, compute the arrival time at every ~20 km of road and take the worst fog probability on the way.
 
 ## Related work

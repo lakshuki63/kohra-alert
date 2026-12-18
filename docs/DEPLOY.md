@@ -1,12 +1,12 @@
 # Deploy Kohra Alert on AWS (Free Tier)
 
-Region used throughout: **ap-south-1 (Mumbai)**. Time needed: about 1 hour, plus training.
+Region used throughout: **ap-southeast-2 (Sydney)**. Mumbai (ap-south-1) is closer to the users, but the account used here cannot run services there. Any region works, because the API only calls Open-Meteo. Time needed: about 1 hour, plus training.
 
 ## 0. One-time setup (your laptop)
 
 1. Create an AWS account (new accounts get Free Tier credits). Turn on MFA for the root user. Create an IAM user or use IAM Identity Center for daily work.
 2. Install the [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) and the [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html).
-3. Run `aws configure`, then set the region to `ap-south-1`. Never paste keys into a chat or commit them.
+3. Run `aws configure`, then set the region to `ap-southeast-2`. Never paste keys into a chat or commit them.
 4. Set a budget alert: Billing → Budgets → monthly budget of $20, emails at 50 % and 100 %.
 5. Check the SageMaker quota early: Service Quotas → Amazon SageMaker → "ml.m5.xlarge for training job usage". New accounts can have 0, and an increase can take a day or more.
 
@@ -21,11 +21,11 @@ python ml/build_dataset.py
 ## 2. Train on SageMaker (shows in the demo) or locally
 
 **SageMaker:**
-1. S3 → Create bucket, e.g. `kohra-<yourname>-ap-south-1`.
+1. S3 → Create bucket, e.g. `kohra-<yourname>-ap-southeast-2`.
 2. IAM → Roles → Create role → AWS service: **SageMaker** → keep `AmazonSageMakerFullAccess` → name it `KohraSageMakerRole`. Copy its ARN.
 3. Run:
    ```bash
-   python ml/sagemaker_job.py --bucket kohra-<yourname>-ap-south-1 --role-arn arn:aws:iam::<acct>:role/KohraSageMakerRole
+   python ml/sagemaker_job.py --bucket kohra-<yourname>-ap-southeast-2 --role-arn arn:aws:iam::<acct>:role/KohraSageMakerRole
    ```
    It uploads to S3, runs the job on `ml.m5.xlarge` (SageMaker free-tier training instance), and writes `src/model/kohra_model.json` + `metrics.json`.
    In the console: SageMaker → Training → Training jobs → `kohra-fog-…`. Logs and metrics are there, which makes a good shot for the video.
@@ -41,7 +41,7 @@ Commit everything in `src/model/` (model, metrics, backtest, best parameters).
 ```bash
 .venv\Scripts\activate   # sam build needs a Python 3.13 that has pip
 sam build
-sam deploy --guided      # stack name: kohra-alert, region: ap-south-1, AlarmEmail: your email
+sam deploy --guided      # stack name: kohra-alert, region: ap-southeast-2, AlarmEmail: your email
 ```
 Confirm the "Kohra Alert ops" email from AWS to receive error alarms.
 
@@ -49,7 +49,7 @@ Copy the **ApiUrl** output.
 
 Check it works:
 ```bash
-curl https://<api-id>.execute-api.ap-south-1.amazonaws.com/routes
+curl https://<api-id>.execute-api.ap-southeast-2.amazonaws.com/routes
 ```
 
 Fill the 30-day track record once. After that it updates itself daily at 18:00 IST:
