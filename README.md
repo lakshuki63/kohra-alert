@@ -75,6 +75,16 @@ All four IMD levels on the test winter:
 - **Calibration:** isotonic regression on the validation winter. Dense-fog Brier score 0.033.
 - **Label fix, Dec 2026:** the numbers before this fix (dense PR-AUC 0.474, 16-winter mean 0.382) counted "0200" reports as dense fog. On the corrected labels the previous model scores 0.441, the new one 0.419: on the validation winter, early stopping picked a 28-tree model (validation PR-AUC barely moves between 28 and 600 trees). We kept the rule that only the validation winter chooses, rather than tune on the test winter.
 - **Tuning:** Optuna tried 3,913 settings for the dense-fog model and 1,841 for any fog (on the earlier labels). The tuned dense-fog settings still win on the validation winter with corrected labels (PR-AUC 0.372 vs 0.357), so they are used for dense fog; the other three levels use the defaults.
+- **Tested, not better: training on archived forecasts (Dec 2026).** The model learns from ERA5 reanalysis but runs on live forecasts. Open-Meteo's Historical Forecast API keeps what the forecast models actually said (from winter 2021-22), so we trained on that too: forecasts only (2021-24), and a mix of ERA5 up to 2020-21 plus forecasts for 2021-24. We also re-tuned all four levels on the corrected labels. The rule, fixed before looking: replace the deployed model only if dense-fog PR-AUC is higher on both the 2025-26 winter (forecast inputs) and the live period Nov 18 – Dec 17 2026. None passed:
+
+  | Dense-fog PR-AUC | Winter 2025-26 | Live period |
+  |---|---|---|
+  | **Deployed model** | 0.419 | **0.242** |
+  | Re-tuned (ERA5) | 0.415 | 0.214 |
+  | Archived forecasts only | 0.417 | 0.181 |
+  | ERA5 + archived forecasts | **0.422** | 0.190 |
+
+  The re-tuned model also lost on the validation winter (dense 0.357 vs 0.372). An earlier run of the mixed model scored 0.439 / 0.256, but with different dense-fog settings, so the gain depends on the settings and isn't solid. The live period has only 165 dense-fog hours, so its scores are noisy. We kept the deployed model.
 - **The trade-off:** the alert threshold favours catching fog over avoiding false alarms. The model catches far more fog hours than the rule of thumb, but at this threshold slightly fewer of its warnings are right.
 
 **Live skill is lower.** The test above uses recorded weather. On real day-ahead forecasts for Nov 18 to Dec 17 2026, early in the season, the current model caught 41 % of dense-fog hours (67 of 165), and 26 % of its warnings were right (with the old labels and model it was 35 % and 24 %). Early-season fog was also harder to predict in past winters. The app's track record shows this live number and updates it daily.
@@ -180,7 +190,7 @@ Why it matters (press reports of black-ice restrictions and crashes on the Manal
 ## Limitations (read before trusting it)
 
 - **Guidance, not an official warning.** Always follow IMD.
-- Training features come from ERA5 reanalysis (~25 km), while live forecasts come from Open-Meteo's forecast models. The two have different biases, so probabilities are approximate.
+- Training features come from ERA5 reanalysis (~25 km), while live forecasts come from Open-Meteo's forecast models. The two have different biases, so probabilities are approximate. Training on archived forecasts instead did not help (see Results).
 - Airports are flat and open. Fog over a river crossing or a low-lying highway stretch can be denser than any airport sees.
 - Forecast points are every ~10 km along the road (~40 points at most), so a fog patch between two points can be missed.
 - The safe speed assumes a dry-road braking figure ×0.7 for cars and fixed figures for bikes and trucks; worn tyres, loads and road surface can make real stopping distances longer.
