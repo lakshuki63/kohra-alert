@@ -83,7 +83,15 @@ Resources:
               Resource: !Sub "arn:${AWS::Partition}:geo-routes:${AWS::Region}::provider/default"
         # ---- Feature IAM for the API function: add Statements under your feature only ----
         # ask-kohra: (none yet)
-        # safe-arrival: (none yet)
+        # safe-arrival:
+        - DynamoDBCrudPolicy: { TableName: !Ref SafeTable }
+        - Statement:
+            - Effect: Allow
+              Action: [sns:Subscribe, sns:Publish]
+              Resource: !Ref SafeTopic
+            - Effect: Allow
+              Action: sns:GetSubscriptionAttributes
+              Resource: !Sub "${SafeTopic}:*"
         # rider-guard: (none yet)
         # hill-mode: (none yet)
         # ---- end feature IAM ----
@@ -92,7 +100,10 @@ Resources:
           FEATURES: !Ref Features
           # ---- Feature env vars: add under your feature only ----
           # ask-kohra: (none yet)
-          # safe-arrival: (none yet)
+          # safe-arrival:
+          SAFE_TABLE: !Ref SafeTable
+          SAFE_TOPIC_ARN: !Ref SafeTopic
+          SITE_URL: https://kohra-alert.amplify.app
           # rider-guard: (none yet)
           # hill-mode: (none yet)
           # ---- end feature env vars ----
@@ -113,6 +124,24 @@ Resources:
   # ---- ask-kohra ----
   # ---- end ask-kohra ----
   # ---- safe-arrival ----
+  # Live trips and family contacts. Separate from Table so location data has its own TTL and IAM.
+  SafeTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+      TimeToLiveSpecification:
+        AttributeName: expires
+        Enabled: true
+
+  # Family contacts subscribe by email (they confirm it); messages are filtered by contact_id.
+  SafeTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: Kohra Alert family
   # ---- end safe-arrival ----
   # ---- rider-guard ----
   # ---- end rider-guard ----
