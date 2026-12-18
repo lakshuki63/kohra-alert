@@ -82,7 +82,15 @@ Resources:
               Action: geo-routes:CalculateRoutes
               Resource: !Sub "arn:${AWS::Partition}:geo-routes:${AWS::Region}::provider/default"
         # ---- Feature IAM for the API function: add Statements under your feature only ----
-        # ask-kohra: (none yet)
+        # ask-kohra: Bedrock answers (model in KOHRA_ASK_MODEL) and Polly speech
+        - Statement:
+            - Effect: Allow
+              Action: [bedrock:InvokeModel, bedrock:Converse]
+              Resource: !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/openai.gpt-oss-120b-1:0"
+            - Effect: Allow
+              Action: polly:SynthesizeSpeech
+              Resource: "*"
+        # ---- end ask-kohra IAM ----
         # safe-arrival: (none yet)
         # rider-guard: (none yet)
         # hill-mode: (none yet)
@@ -91,7 +99,8 @@ Resources:
         Variables:
           FEATURES: !Ref Features
           # ---- Feature env vars: add under your feature only ----
-          # ask-kohra: (none yet)
+          # ask-kohra:
+          KOHRA_ASK_MODEL: openai.gpt-oss-120b-1:0
           # safe-arrival: (none yet)
           # rider-guard: (none yet)
           # hill-mode: (none yet)
