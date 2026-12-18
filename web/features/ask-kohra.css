@@ -1,0 +1,11 @@
+.ak { margin: 12px 0; padding: 12px; border: 1px solid rgba(127, 127, 127, 0.35); border-radius: 12px; }
+.ak-title { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+.ak-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.ak-mic { flex: 0 0 auto; }
+.ak-form { display: flex; gap: 8px; flex: 1 1 220px; margin: 0; }
+.ak-text { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; font: inherit; border-radius: 8px; border: 1px solid rgba(127, 127, 127, 0.5); background: transparent; color: inherit; }
+.ak button:disabled, .ak-text:disabled { opacity: 0.45; cursor: not-allowed; }
+.ak-status:empty, .ak-answer:empty, .ak-source:empty { display: none; }
+.ak-status { margin: 8px 0 0; font-weight: 600; }
+.ak-answer { margin: 8px 0 0; font-size: 17px; line-height: 1.45; }
+.ak-source { margin: 4px 0 0; font-size: 12px; opacity: 0.7; }
