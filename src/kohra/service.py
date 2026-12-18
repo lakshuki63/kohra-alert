@@ -110,6 +110,7 @@ def route_forecast(waypoints=None, *, trip=None, vehicle=None, speed_kmh=None, s
         for p in range(len(points))
     ]
     # Safe speed per point and hour (km/h), from stopping sight distance
+    caps = [safety.safe_speed_kmh(safety.CLEAR, vehicle, p.get("limit_kmh")) for p in points]
     safe = [
         [safety.safe_speed_kmh(b, vehicle, points[p].get("limit_kmh")) for b in bands[p]]
         for p in range(len(points))
@@ -123,7 +124,7 @@ def route_forecast(waypoints=None, *, trip=None, vehicle=None, speed_kmh=None, s
             "level": risk_level(o["risk"], threshold),
             "alert": o["risk"] >= threshold,
             "worst_km": points[o["worst_point"]]["km"],
-            **_worst_band(bands, safe, points, o["hour_index"], speed),
+            **_worst_band(bands, safe, caps, points, o["hour_index"], speed),
         }
         for o in options
     ]
@@ -165,10 +166,11 @@ def route_forecast(waypoints=None, *, trip=None, vehicle=None, speed_kmh=None, s
     return out
 
 
-def _worst_band(bands, safe, points, depart_index, speed):
+def _worst_band(bands, safe, caps, points, depart_index, speed):
     """Lowest visibility band and lowest safe speed met on a trip leaving at depart_index, and where.
 
-    The slowest stretch is only reported in fog: elsewhere it is just the road's limit.
+    The slowest stretch counts only where fog brings the speed below the road's
+    own limit (caps): a 30 km/h town limit is not a fog speed.
     """
     n_hours = len(bands[0]) if bands else 0
     worst, km, slow, slow_km = len(BANDS) - 1, None, None, None
@@ -176,7 +178,7 @@ def _worst_band(bands, safe, points, depart_index, speed):
         h = min(n_hours - 1, depart_index + int(round(eta_hours(pt, speed))))
         if bands[p][h] < worst:
             worst, km = bands[p][h], pt["km"]
-        if bands[p][h] < safety.CLEAR and (slow is None or safe[p][h] < slow):
+        if safe[p][h] < caps[p] and (slow is None or safe[p][h] < slow):
             slow, slow_km = safe[p][h], pt["km"]
     return {"band": worst, "band_km": km, "safe_kmh": slow, "safe_km": slow_km}
 

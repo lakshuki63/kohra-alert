@@ -72,9 +72,22 @@ def test_forecast_reports_safe_speed(trained_model, monkeypatch):
     foggy = [d for d in r["departures"] if d["band"] < 4]
     assert foggy, "synthetic weather should have some fog"
     for d in r["departures"]:
-        assert (d["safe_kmh"] is None) == (d["band"] == 4)
+        if d["band"] == 4:
+            assert d["safe_kmh"] is None
+        if d["safe_kmh"] is not None:
+            assert d["safe_kmh"] < safety.safe_speed_kmh(4, "truck", None)  # fog-limited, not the road limit
     alert = next((d for d in r["departures"] if d["alert"]), None)
     if alert:
         r2 = service.route_forecast([[28.47, 77.50], [27.18, 78.01]], vehicle="truck", depart_at=alert["time"],
                                     now=datetime(2025, 1, 11, 2, 0), hourly_fetcher=fetch)
         assert f"Safe speed: {alert['safe_kmh']} km/h" in r2["advice"] and "सुरक्षित रफ़्तार" in r2["advice_hi"]
+
+
+def test_town_speed_limit_is_not_reported_as_a_fog_speed():
+    # point 0: moderate fog on a 30 km/h town road; point 1: moderate fog on an 80 km/h highway
+    bands = [[2], [2]]
+    pts = [{"km": 0.0, "eta_h": 0, "limit_kmh": 30}, {"km": 10.0, "eta_h": 0, "limit_kmh": 80}]
+    safe = [[safety.safe_speed_kmh(2, "car", p["limit_kmh"])] for p in pts]
+    caps = [safety.safe_speed_kmh(4, "car", p["limit_kmh"]) for p in pts]
+    out = service._worst_band(bands, safe, caps, pts, 0, 60)
+    assert safe[0][0] == 30 and out["safe_kmh"] == 75 and out["safe_km"] == 10.0
