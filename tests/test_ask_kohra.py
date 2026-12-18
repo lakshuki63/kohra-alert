@@ -1,0 +1,159 @@
+"""Ask Kohra: /ask (Bedrock with rule fallback) and /speak (Polly), all AWS calls mocked."""
+import base64
+import io
+import json
+
+import pytest
+from kohra import ask_kohra
+
+import handlers
+
+CTX = {
+    "advice": "Fog warning: 62% chance of dense fog near km 80 if you leave now. Safe speed 30 km/h. Leaving Tue 10:00 drops it to 12%.",
+    "distance_km": 250, "km": 40, "speed_kmh": 0, "vehicle": "car",
+    "best_time": "2026-12-19T10:00", "best_risk": 0.12,
+    "fog_ahead": {"start_km": 75, "end_km": 95, "safe_kmh": 30, "stop": False, "visibility": "50-200 m", "inside": False},
+}
+
+
+def call(path, body):
+    ev = {"requestContext": {"http": {"method": "POST"}}, "rawPath": path, "body": json.dumps(body)}
+    r = handlers.api_handler(ev)
+    return r["statusCode"], json.loads(r["body"])
+
+
+class FakeBedrock:
+    def __init__(self, reply=None, error=None):
+        self.reply, self.error, self.calls = reply, error, []
+
+    def converse(self, **kw):
+        self.calls.append(kw)
+        if self.error:
+            raise self.error
+        return {"output": {"message": {"role": "assistant", "content": self.reply}}}
+
+
+@pytest.fixture
+def fake(monkeypatch):
+    def install(**kw):
+        f = FakeBedrock(**kw)
+        monkeypatch.setattr(ask_kohra, "bedrock", ask_kohra.BedrockClient("test-model", client=f))
+        return f
+    return install
+
+
+def test_bedrock_answer_uses_text_blocks_only(fake):
+    f = fake(reply=[{"reasoningContent": {"reasoningText": {"text": "thinking..."}}},
+                    {"text": "Fog 35 km ahead, slow to 30 km/h. Check IMD for official warnings."}])
+    code, out = call("/ask", {"text": "Is there fog ahead?", "lang": "en", "context": CTX})
+    assert code == 200
+    assert out == {"answer": "Fog 35 km ahead, slow to 30 km/h. Check IMD for official warnings.", "source": "bedrock", "lang": "en"}
+    kw = f.calls[0]
+    assert kw["modelId"] == "test-model"
+    assert kw["messages"][0]["content"][0]["text"] == "Is there fog ahead?"
+    assert '"safe_kmh": 30' in kw["system"][0]["text"] and "English" in kw["system"][0]["text"]
+
+
+def test_bedrock_answer_gets_imd_added_and_hindi_prompt(fake):
+    f = fake(reply=[{"text": "आगे कोहरा है।"}])
+    _, out = call("/ask", {"text": "आगे कोहरा है?", "lang": "hi", "context": CTX})
+    assert out["source"] == "bedrock" and out["answer"].startswith("आगे कोहरा है।") and "IMD" in out["answer"]
+    assert "Hindi" in f.calls[0]["system"][0]["text"]
+
+
+@pytest.mark.parametrize("error", [RuntimeError("Operation not allowed"), TimeoutError("slow")])
+def test_any_bedrock_error_falls_back_to_rules(fake, error):
+    fake(error=error)
+    _, out = call("/ask", {"text": "what speed should I drive?", "lang": "en", "context": CTX})
+    assert out["source"] == "rules"
+    assert "30 km/h" in out["answer"] and "IMD" in out["answer"]
+
+
+def test_empty_model_text_falls_back(fake):
+    fake(reply=[{"reasoningContent": {"reasoningText": {"text": "hmm"}}}])
+    assert call("/ask", {"text": "fog?", "context": CTX})[1]["source"] == "rules"
+
+
+def test_bad_input_is_400(fake):
+    fake(reply=[{"text": "x"}])
+    assert call("/ask", {"text": ""})[0] == 400
+    assert call("/ask", {"text": "x" * 301})[0] == 400
+
+
+def test_context_is_whitelisted():
+    ctx = ask_kohra.clean_context({**CTX, "secret": "x", "km": "not a number", "vehicle": "rocket",
+                                   "advice": "<script>" + "a" * 900})
+    assert "secret" not in ctx and "km" not in ctx and "vehicle" not in ctx
+    assert "<" not in ctx["advice"] and len(ctx["advice"]) == 600
+    assert ask_kohra.clean_context("junk") == {}
+    assert "fog_ahead" not in ask_kohra.clean_context({"fog_ahead": {"safe_kmh": 30}})
+
+
+# ---------- RuleClient ----------
+R = ask_kohra.RuleClient()
+
+
+@pytest.mark.parametrize("lang,q,want", [
+    ("en", "How fast can I go?", "Slow to 30 km/h in the fog 35 km ahead"),
+    ("hi", "कितनी रफ़्तार से चलूँ?", "35 किमी आगे कोहरे में 30 किमी/घंटा"),
+    ("en", "Any fog ahead?", "Fog 35 km ahead. Visibility 50-200 m. Safe speed there is 30 km/h."),
+    ("hi", "आगे कोहरा है क्या?", "35 किमी आगे कोहरा है। दृश्यता 50-200 m। सुरक्षित रफ़्तार 30"),
+    ("en", "When should I leave?", "2026-12-19 10:00 (12%)"),
+    ("hi", "कब निकलूँ?", "2026-12-19 10:00 बजे"),
+    ("en", "Tell me about my trip", "Fog warning: 62% chance"),
+])
+def test_rules_pick_the_right_number(lang, q, want):
+    assert want in R.answer(q, lang, CTX)
+
+
+def test_rules_inside_fog_and_stop():
+    inside = {**CTX, "km": 80, "fog_ahead": {**CTX["fog_ahead"], "inside": True}}
+    assert "Safe speed in this fog is 30 km/h" in R.answer("speed?", "en", inside)
+    assert "about 15 more km" in R.answer("fog?", "en", inside)
+    stop = {**inside, "fog_ahead": {**inside["fog_ahead"], "stop": True}}
+    assert "Stop somewhere safe" in R.answer("speed?", "en", stop)
+    assert "रुकें" in R.answer("रफ़्तार?", "hi", stop)
+
+
+def test_rules_without_context_or_fog():
+    assert "Plan your trip" in R.answer("speed?", "en", {})
+    assert "यात्रा प्लान" in R.answer("रफ़्तार?", "hi", {})
+    clear = {k: v for k, v in CTX.items() if k != "fog_ahead"}
+    assert "No fog is forecast" in R.answer("fog ahead?", "en", clear)
+    assert "Safe speed right now is 50" in R.answer("speed?", "en", {**clear, "safe_kmh_now": 50})
+
+
+# ---------- /speak ----------
+class FakePolly:
+    def __init__(self, error=None):
+        self.error, self.calls = error, []
+
+    def synthesize_speech(self, **kw):
+        self.calls.append(kw)
+        if self.error:
+            raise self.error
+        return {"AudioStream": io.BytesIO(b"ID3mp3"), "ContentType": "audio/mpeg"}
+
+
+def test_speak_uses_kajal_neural(monkeypatch):
+    p = FakePolly()
+    monkeypatch.setattr(ask_kohra, "_polly", p)
+    code, out = call("/speak", {"text": "नमस्ते", "lang": "hi"})
+    assert code == 200 and base64.b64decode(out["audio"]) == b"ID3mp3" and out["content_type"] == "audio/mpeg"
+    assert p.calls[0] == {"Text": "नमस्ते", "VoiceId": "Kajal", "Engine": "neural", "OutputFormat": "mp3", "LanguageCode": "hi-IN"}
+    call("/speak", {"text": "hello"})
+    assert p.calls[1]["LanguageCode"] == "en-IN"
+
+
+def test_speak_errors(monkeypatch):
+    monkeypatch.setattr(ask_kohra, "_polly", FakePolly(error=RuntimeError("denied")))
+    assert call("/speak", {"text": "hi"}) == (502, {"error": "speech unavailable", "code": "speech"})
+    assert call("/speak", {"text": ""})[0] == 400
+    assert call("/speak", {"text": "x" * 601})[0] == 400
+
+
+def test_feature_is_listed_and_switchable(monkeypatch):
+    ev = {"requestContext": {"http": {"method": "GET"}}, "rawPath": "/features"}
+    assert "ask-kohra" in json.loads(handlers.api_handler(ev)["body"])["features"]
+    monkeypatch.setenv("FEATURES", "hill-mode")
+    assert call("/ask", {"text": "fog?"})[0] == 404
