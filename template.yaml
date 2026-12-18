@@ -92,7 +92,11 @@ Resources:
             - Effect: Allow
               Action: sns:GetSubscriptionAttributes
               Resource: !Sub "${SafeTopic}:*"
-        # rider-guard: (none yet)
+        # rider-guard: warm-up stops near the route (Amazon Location SearchNearby)
+        - Statement:
+            - Effect: Allow
+              Action: geo-places:SearchNearby
+              Resource: !Sub "arn:${AWS::Partition}:geo-places:${AWS::Region}::provider/default"
         # hill-mode: (none yet)
         # ---- end feature IAM ----
       Environment:

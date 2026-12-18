@@ -1,0 +1,13 @@
+.rg-panel .rg-line { margin: 6px 0; line-height: 1.5; }
+.rg-panel .rg-big { font-size: 18px; font-weight: 600; }
+.rg-panel .rg-warn { color: #8a3b00; border-left: 3px solid #d9a400; padding-left: 10px; }
+.rg-panel .rg-muted { color: var(--ink-3); font-size: 14px; }
+.rg-panel .rg-src { margin-top: 14px; }
+.rg-panel .rg-block { margin-top: 18px; }
+.rg-panel .rg-h { font-size: 16px; margin: 0 0 8px; }
+.rg-panel .rg-list { list-style: none; padding: 0; margin: 6px 0; }
+.rg-panel .rg-list li { padding: 8px 0; border-top: 1px solid var(--rule); }
+.rg-panel .rg-gear label, .rg-panel .rg-ev { display: flex; gap: 8px; align-items: flex-start; min-height: 32px; cursor: pointer; }
+.rg-panel .rg-ev { margin-top: 12px; }
+.rg-panel .rg-kind { margin-left: 8px; font-size: 12px; padding: 2px 8px; border: 1px solid var(--rule-2); border-radius: 999px; color: var(--ink-2); }
+.rg-ride { font-size: 18px; margin: 8px 0; }
