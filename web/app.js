@@ -17,6 +17,14 @@ const fmtDay = (d) => new Date(`${d}T00:00`).toLocaleDateString(locale(), { day:
 const bandName = (i) => t(`band_${result?.band_defs?.[i]?.key ?? "clear"}`);
 // Under 50 m we advise stopping rather than a crawl speed.
 const safeText = (band, kmh) => (kmh == null ? "–" : band === 0 ? t("stop_short") : `${kmh} ${lang === "hi" ? "किमी/घंटा" : "km/h"}`);
+/* One duration format everywhere: "45 min", "2 h", "2 h 32 min" (Hindi "2 घंटे 32 मिनट"). */
+function dur(minutes) {
+  const all = Math.max(0, Math.round(minutes)), h = Math.floor(all / 60), m = all % 60;
+  const hi = lang === "hi";
+  if (!h) return hi ? `${m} मिनट` : `${m} min`;
+  if (!m) return hi ? `${h} घंटे` : `${h} h`;
+  return t("dur", { h, m });
+}
 const seasonLabel = (s) => `${s}-${String((s + 1) % 100).padStart(2, "0")}`;
 
 // ---------- plug-in points for optional features (web/features/<name>.js) ----------
@@ -68,7 +76,7 @@ window.Kohra = (() => {
   };
   return { on, off, emit, i18n, state, t, riding: false, api: (path, body) => api(path, body), fold: (...a) => fold(...a),
     replan: (at) => replan(at), map: () => map, setRoute: (i) => setRoute(i), routeBody: () => routeBody(),
-    setReplay: (d) => setReplay(d), check: () => check(), select: (i) => selectDeparture(i),
+    dur: (m) => dur(m), setReplay: (d) => setReplay(d), check: () => check(), select: (i) => selectDeparture(i),
     /* a "Try again" button for a panel's error line; disabled while the retry runs */
     retry: (fn) => {
       const b = document.createElement("button");
@@ -528,7 +536,7 @@ function renderResult() {
   showResult(true);
   const mins = result.duration_min;
   $("trip-sum").textContent = result.routed
-    ? t("trip_sum", { km: Math.round(result.distance_km), veh: t(`veh_${result.vehicle}`), dur: t("dur", { h: Math.floor(mins / 60), m: mins % 60 }) })
+    ? t("trip_sum", { km: Math.round(result.distance_km), veh: t(`veh_${result.vehicle}`), dur: dur(mins) })
     : "";
   const r = result.readiness;
   $("tired").hidden = !r.tired;

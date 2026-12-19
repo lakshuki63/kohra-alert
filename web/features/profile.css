@@ -32,7 +32,7 @@ html.pf-open { overflow: hidden; }
 .pf-note { margin: 0; text-align: center; color: var(--ink-3); font: 12px/1.5 var(--mono); letter-spacing: .02em; }
 
 .pf-chip-wrap { position: relative; }
-.pf-chip { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 3px 12px 3px 3px; border: 1px solid var(--rule-2);
+.pf-chip { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 3px 12px 3px 3px; border: 1px solid var(--rule-2);
   border-radius: 999px; background: none; color: var(--ink); font: 500 14px var(--sans); max-width: 140px; }
 .pf-chip:hover, .pf-chip[aria-expanded="true"] { border-color: var(--ink); }
 .pf-avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--paper);
@@ -46,7 +46,7 @@ html.pf-open { overflow: hidden; }
 .pf-menu .pf-danger.sure { background: var(--bad-bg); }
 .pf-menu-note { margin: 4px 12px 2px; color: var(--ink-3); font-size: 12px; line-height: 1.45; }
 @media (max-width: 640px) {
-  .pf-chip { padding-right: 3px; }
+  .pf-chip { padding-right: 3px; min-width: 44px; justify-content: center; }
   .pf-chip-name { display: none; }
   .pf-chip-wrap { margin-left: -8px; }
 }

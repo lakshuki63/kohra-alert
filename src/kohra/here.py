@@ -66,6 +66,15 @@ BAND_EN = {"very_dense": "under 50 m", "dense": "50 to 200 m", "moderate": "200 
 BAND_HI = {"very_dense": "50 मीटर से कम", "dense": "50 से 200 मीटर", "moderate": "200 से 500 मीटर"}
 
 
+
+def dur(minutes, hi=False) -> str:
+    """One duration format everywhere: "45 min", "2 h 32 min" (Hindi "2 घंटे 32 मिनट"); never "259 minutes"."""
+    m = max(0, int(round(minutes)))
+    h, m = divmod(m, 60)
+    if hi:
+        return f"{h} घंटे {m} मिनट" if h and m else f"{h} घंटे" if h else f"{m} मिनट"
+    return f"{h} h {m} min" if h and m else f"{h} h" if h else f"{m} min"
+
 def _round(x) -> int:
     """JavaScript Math.round (ride-core.js), not Python's banker's rounding."""
     return int(math.floor(x + 0.5))
@@ -496,14 +505,14 @@ def say_fog(o, hi) -> str:
         return ((f"आप बहुत घने कोहरे में हैं (दृश्यता {vis}), यह किमी {o['end_km']} तक, {o['km_to_end']} किमी और है। किसी सुरक्षित जगह रुकने पर विचार करें।" if hi
                  else f"You are in very dense fog (visibility {vis}) until km {o['end_km']}, {o['km_to_end']} km more. Consider stopping somewhere safe.") + clear)
     if hi:
-        first = (f"आप कोहरे में हैं, यह किमी {o['end_km']} तक, यानी {o['km_to_end']} किमी और रहेगा, पार करने में लगभग {o['minutes_to_cross']} मिनट।"
+        first = (f"आप कोहरे में हैं, यह किमी {o['end_km']} तक, यानी {o['km_to_end']} किमी और रहेगा, पार करने में लगभग {dur(o['minutes_to_cross'], True)}।"
                  if o["inside"] else
-                 f"कोहरा {o['km_to_start']} किमी आगे, किमी {o['start_km']} से {o['end_km']} तक है ({o['length_km']} किमी, दृश्यता {vis}); लगभग {o['minutes_to_reach']} मिनट में पहुँचेंगे।")
+                 f"कोहरा {o['km_to_start']} किमी आगे, किमी {o['start_km']} से {o['end_km']} तक है ({o['length_km']} किमी, दृश्यता {vis}); लगभग {dur(o['minutes_to_reach'], True)} में पहुँचेंगे।")
         clear = f" यह लगभग {o['clears_by']} बजे तक छँटना चाहिए।" if o["clears_by"] else f" पूर्वानुमान ({o['forecast_ends']} बजे तक) में यह नहीं छँटता।"
         return first + clear
-    first = (f"You are in fog until km {o['end_km']}, {o['km_to_end']} km more, about {o['minutes_to_cross']} minutes at the safe speed."
+    first = (f"You are in fog until km {o['end_km']}, {o['km_to_end']} km more, about {dur(o['minutes_to_cross'])} at the safe speed."
              if o["inside"] else
-             f"Fog starts {o['km_to_start']} km ahead, from km {o['start_km']} to {o['end_km']} ({o['length_km']} km, visibility {vis}); you reach it in about {o['minutes_to_reach']} minutes.")
+             f"Fog starts {o['km_to_start']} km ahead, from km {o['start_km']} to {o['end_km']} ({o['length_km']} km, visibility {vis}); you reach it in about {dur(o['minutes_to_reach'])}.")
     clear = f" It should clear by about {o['clears_by']}." if o["clears_by"] else f" It does not clear within the forecast (to {o['forecast_ends']})."
     return first + clear
 
@@ -614,9 +623,9 @@ def say_eta(o, hi) -> str:
     to = o.get("destination")
     delay = o["fog_delay_min"]
     if hi:
-        d = f", कोहरे की वजह से लगभग {delay} मिनट ज़्यादा" if delay >= 5 else ""
+        d = f", कोहरे की वजह से लगभग {dur(delay, True)} ज़्यादा" if delay >= 5 else ""
         return f"{to + ' ' if to else 'मंज़िल '}{o['km_left']} किमी दूर है; आप लगभग {o['arrive_at']} बजे पहुँचेंगे{d}।"
-    d = f", about {delay} minutes later because of fog" if delay >= 5 else ""
+    d = f", about {dur(delay)} later because of fog" if delay >= 5 else ""
     return f"{to or 'Your destination'} is {o['km_left']} km away; you should arrive around {o['arrive_at']}{d}."
 
 

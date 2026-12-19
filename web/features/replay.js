@@ -7,7 +7,7 @@
 (() => {
   const t = Kohra.t;
   const DATE = "2026-12-17";
-  const DEPART = "05:00"; // dense fog starts ~40 km out: room for the co-pilot's stop offer
+  const DEPART = "05:00"; // the worst of that morning's fog (under 50 m ~40 km out)
   const form = document.getElementById("go");
   if (!form) return;
   const v = new URL(document.querySelector('script[src^="app.js"]').src).searchParams.get("v");

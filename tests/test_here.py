@@ -350,3 +350,8 @@ def test_one_paid_search_per_question():
     here.emergency(r, counting)
     assert len(n) == 3 and n[0] == n[1]  # same 5 km mark, so the 1 h place cache is shared
     assert all(c[2] <= here.MAX_RADIUS_M for c in n)
+
+
+def test_one_duration_format():
+    assert here.dur(259) == "4 h 19 min" and here.dur(45) == "45 min" and here.dur(120) == "2 h"
+    assert here.dur(152, True) == "2 घंटे 32 मिनट" and here.dur(5, True) == "5 मिनट"

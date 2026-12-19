@@ -25,7 +25,7 @@
   let data = null, key = null, layer = null, seq = 0;
 
   const label = (r) => (Kohra.state.lang === "hi" ? r.label_hi || r.label : r.label) || t("sr_route", { n: r.route + 1 });
-  const hm = (min) => t("sr_time", { h: Math.floor(min / 60), m: String(min % 60).padStart(2, "0") });
+  const hm = (min) => Kohra.dur(min);
   const when = (iso) => (typeof fmt === "function" ? fmt(iso) : iso.slice(11, 16));
 
   function draw() {

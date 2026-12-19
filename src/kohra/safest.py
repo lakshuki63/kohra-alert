@@ -201,18 +201,18 @@ def say(out, hi) -> str:
     name = lambda r: r["label_hi"] if hi else r["label"]  # noqa: E731
     fast = next(r for r in rs if r["fastest"])
     if all(r["fog_km"] == 0 for r in rs):
-        return (f"किसी भी रास्ते पर कोहरा नहीं दिख रहा; सबसे तेज़ {name(fast)} है, {fast['fog_min']} मिनट।" if hi
-                else f"No fog on any road at this time; the fastest is {name(fast)}, {fast['fog_min']} minutes.")
+        return (f"किसी भी रास्ते पर कोहरा नहीं दिख रहा; सबसे तेज़ {name(fast)} है, {here.dur(fast['fog_min'], True)}।" if hi
+                else f"No fog on any road at this time; the fastest is {name(fast)}, {here.dur(fast['fog_min'])}.")
     if out["similar"]:
-        return (f"सभी रास्तों पर कोहरा लगभग बराबर है; सबसे तेज़ लें: {name(fast)}, कोहरे की धीमी रफ़्तार के साथ {fast['fog_min']} मिनट।" if hi
-                else f"All roads have similar fog; take the fastest: {name(fast)}, {fast['fog_min']} minutes with the fog slowdown.")
+        return (f"सभी रास्तों पर कोहरा लगभग बराबर है; सबसे तेज़ लें: {name(fast)}, कोहरे की धीमी रफ़्तार के साथ {here.dur(fast['fog_min'], True)}।" if hi
+                else f"All roads have similar fog; take the fastest: {name(fast)}, {here.dur(fast['fog_min'])} with the fog slowdown.")
     best = next(r for r in rs if r["safest"])
     o = min((r for r in rs if not r["safest"]), key=rank_key)
     if hi:
         return (f"सबसे सुरक्षित {name(best)} है: {best['fog_km']} किमी पर दृश्यता 500 मीटर से कम हो सकती है, अगले पर {o['fog_km']} किमी। "
-                f"कोहरे की धीमी रफ़्तार के साथ {best['fog_min']} मिनट।")
+                f"कोहरे की धीमी रफ़्तार के साथ {here.dur(best['fog_min'], True)}।")
     return (f"Safest is {name(best)}: {best['fog_km']} km where visibility may drop under 500 m, against {o['fog_km']} km on the next best. "
-            f"It takes {best['fog_min']} minutes with the fog slowdown.")
+            f"It takes {here.dur(best['fog_min'])} with the fog slowdown.")
 
 
 @routes.route("POST", "/routes/compare", feature=FEATURE)

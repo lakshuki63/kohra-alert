@@ -46,7 +46,7 @@
   };
   const hhmm = (h) => {
     const m = Math.round(h * 60);
-    return m < 60 ? `${m} ${Kohra.state.lang === "hi" ? "मिनट" : "min"}` : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
+    return Kohra.dur(m);
   };
   const vehicle = () => Kohra.state.result?.vehicle || "car";
   const departure = () => Kohra.state.result?.departures?.[Kohra.state.selected]?.time;
@@ -96,7 +96,7 @@
     }
     if (d.cold.numb) {
       const n = d.cold.numb;
-      box.appendChild(el("p", "rg-line rg-warn", t("rg_numb", { c: NUMB_C, min: n.minutes, from: Math.round(n.from_km), to: Math.round(n.to_km) })));
+      box.appendChild(el("p", "rg-line rg-warn", t("rg_numb", { c: NUMB_C, min: Kohra.dur(n.minutes), from: Math.round(n.from_km), to: Math.round(n.to_km) })));
     } else if (d.open_air) {
       box.appendChild(el("p", "rg-line", t("rg_cold_ok")));
     }
@@ -116,7 +116,7 @@
     const box = el("div", "rg-block");
     box.appendChild(el("h3", "rg-h", t("rg_stops_h")));
     if (d.stops.length) {
-      box.appendChild(el("p", "rg-line rg-muted", t("rg_stops_why", { c: d.constants.warmup_c, min: d.constants.every_min })));
+      box.appendChild(el("p", "rg-line rg-muted", t("rg_stops_why", { c: d.constants.warmup_c, min: Kohra.dur(d.constants.every_min) })));
       const ul = el("ul", "rg-list");
       for (const s of d.stops) {
         const li = el("li", null, t("rg_stop_line", { km: Math.round(s.km), t: hhmm(s.eta_h), name: s.name }));

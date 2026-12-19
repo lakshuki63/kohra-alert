@@ -109,7 +109,7 @@ header.site { position: sticky; top: 0; z-index: 1200; background: var(--head-bg
 .tab { display: flex; align-items: center; height: 100%; text-decoration: none; color: var(--ink-2); font-weight: 500; font-size: 15px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tab:hover { color: var(--ink); }
 .tab[aria-current="true"] { color: var(--ink); border-color: var(--ink); }
-.lang { background: none; border: 1px solid var(--rule-2); color: var(--ink); border-radius: 999px; padding: 6px 14px; font: 500 14px var(--sans); cursor: pointer; min-height: 36px; }
+.lang { background: none; border: 1px solid var(--rule-2); color: var(--ink); border-radius: 999px; padding: 6px 14px; font: 500 14px var(--sans); cursor: pointer; min-height: 44px; }
 .lang:hover { border-color: var(--ink); }
 
 /* ---------- buttons ---------- */
@@ -227,7 +227,7 @@ input::placeholder { color: #8d929a; }
 .suggest li.empty { color: var(--ink-3); cursor: default; }
 .quick { margin: 4px 0 22px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.chip { background: transparent; color: var(--ink-2); border: 1px solid var(--rule-2); border-radius: 999px; padding: 7px 13px; font-size: 13px; min-height: 36px; }
+.chip { background: transparent; color: var(--ink-2); border: 1px solid var(--rule-2); border-radius: 999px; padding: 8px 14px; font-size: 14px; min-height: 44px; }
 .chip:hover { border-color: var(--ink); color: var(--ink); }
 fieldset.vehicle { border: 0; padding: 0; margin: 0 0 22px; }
 fieldset.vehicle legend { padding: 0; margin-bottom: 8px; }
@@ -437,6 +437,12 @@ body.riding { overflow: hidden; }
 }
 @media (max-width: 640px) {
   .bar { padding: 0 16px; height: auto; min-height: 56px; flex-wrap: wrap; gap: 0 16px; }
+}
+@media (max-width: 420px) {
+  /* brand + three 44 px controls on one line down to 360 px */
+  .bar { gap: 0 8px; padding: 0 12px; }
+  .lang { padding: 6px 10px; }
+  .word { font-size: 17px; }
   .brand { padding: 14px 0 10px; }
   .word-hi { display: none; }
   .tabs { order: 3; width: 100%; height: 46px; gap: 0; border-top: 1px solid var(--rule); }
@@ -704,7 +710,7 @@ details.fold > .panel > .panel-title:first-child { display: none; }
 :lang(hi) .display, :lang(hi) .section-h { letter-spacing: 0; line-height: 1.25; }
 
 /* ---------- theme toggle (header) ---------- */
-.theme { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 999px; background: none; border: 1px solid var(--rule-2); color: var(--ink); transition: border-color .2s var(--ease), color .2s var(--ease); }
+.theme { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 999px; background: none; border: 1px solid var(--rule-2); color: var(--ink); transition: border-color .2s var(--ease), color .2s var(--ease); }
 .theme:hover { border-color: var(--picked); color: var(--picked); }
 .theme svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .theme .t-sun { display: none; }
