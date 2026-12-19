@@ -206,7 +206,8 @@ def _confirmed(item) -> bool:
 
     try:
         attrs = _sns_client().get_subscription_attributes(SubscriptionArn=arn)["Attributes"]
-    except ClientError:
+    except ClientError as e:
+        print(f"safe-arrival: could not read subscription: {e!r}")
         return False  # unsubscribed or deleted
     return attrs.get("PendingConfirmation") == "false"
 

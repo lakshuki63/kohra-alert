@@ -113,7 +113,7 @@ Resources:
               Resource: !Ref SafeTopic
             - Effect: Allow
               Action: sns:GetSubscriptionAttributes
-              Resource: !Sub "${SafeTopic}:*"
+              Resource: "*"  # SNS has no resource-level permission for this action
         # rider-guard: warm-up stops near the route (Amazon Location SearchNearby)
         - Statement:
             - Effect: Allow
