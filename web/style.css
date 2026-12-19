@@ -363,7 +363,7 @@ footer a { color: var(--ink-2); }
 /* leaflet, on the light theme */
 .leaflet-container { font: 13px var(--sans); }
 #map .leaflet-tile-pane { filter: grayscale(1) contrast(.88) brightness(1.06) sepia(.08); }
-#ride-map .leaflet-tile-pane { filter: invert(1) grayscale(1) brightness(.78) contrast(1.1); }
+#ride-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.8) contrast(1.1) saturate(.35); }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { border-radius: 4px; box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .35); }
 .leaflet-popup-content { font-size: 13px; line-height: 1.5; }
 .leaflet-bar a { color: var(--ink); }
@@ -780,7 +780,8 @@ html[data-theme="dark"] .story-stage { border-color: var(--rule); }
 html[data-theme="dark"] .story-step { border-top-color: var(--rule); }
 
 /* map: dark tiles and controls */
-html[data-theme="dark"] #map .leaflet-tile-pane { filter: invert(1) grayscale(1) brightness(.78) contrast(1.08); }
+/* dark tiles: invert, turn the hues back (water stays blue), dim; low saturation so the fog colours on the route stand out */
+html[data-theme="dark"] #map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.82) contrast(1.05) saturate(.35); }
 html[data-theme="dark"] #map { background: #111118; }
 html[data-theme="dark"] .leaflet-bar a { background: var(--paper-2); color: var(--ink); border-bottom-color: var(--rule-2); }
 html[data-theme="dark"] .leaflet-bar a:hover { background: #27272e; }
