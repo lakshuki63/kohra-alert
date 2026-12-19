@@ -75,7 +75,7 @@
     head.append(el("h2", compact ? "doc-h" : "section-h", title));
     root.append(head);
     if (status === "loading") { root.append(el("p", "pf-muted", t("pf_loading"))); return; }
-    if (status === "error") { root.append(el("p", "pf-muted", t("pf_error"))); return; }
+    if (status === "error") { root.append(el("p", "pf-muted", t("pf_error")), Kohra.retry(() => { status = "loading"; render(); return load(); })); return; }
     const d = data;
     const card = el("div", `pf-card ${d.verdict}`);
     const meta = el("p", "pf-meta mono");

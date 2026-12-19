@@ -112,6 +112,7 @@
       data = null;
       $(".sr-cards").replaceChildren();
       $(".sr-status").textContent = e?.text || t("sr_error");
+      $(".sr-status").appendChild(Kohra.retry(() => { key = null; return load(); }));
     }
   }
 

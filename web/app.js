@@ -68,7 +68,16 @@ window.Kohra = (() => {
   };
   return { on, off, emit, i18n, state, t, riding: false, api: (path, body) => api(path, body), fold: (...a) => fold(...a),
     replan: (at) => replan(at), map: () => map, setRoute: (i) => setRoute(i), routeBody: () => routeBody(),
-    setReplay: (d) => setReplay(d), check: () => check(), select: (i) => selectDeparture(i) };
+    setReplay: (d) => setReplay(d), check: () => check(), select: (i) => selectDeparture(i),
+    /* a "Try again" button for a panel's error line; disabled while the retry runs */
+    retry: (fn) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn secondary retry";
+      b.textContent = t("retry");
+      b.onclick = async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } };
+      return b;
+    } };
 })();
 
 // ---------- collapsible plan sections ----------
@@ -138,7 +147,12 @@ async function api(path, body) {
   if (data.code === "too_late") throw new AppError("err_late");
   if (data.code === "no_route") throw new AppError("err_no_route");
   if (data.code === "maps") throw new AppError("err_maps");
-  if (res.status === 400) throw new AppError("err_input", { msg: data.error || "" });
+  if (res.status === 400) {
+    const m = String(data.error || "");
+    if (/same place/.test(m)) throw new AppError("err_same");
+    if (/inside India/.test(m)) throw new AppError("err_india");
+    throw new AppError(lang === "hi" ? "err_input_hi" : "err_input", { msg: m }); // server text is English only
+  }
   if (res.status === 429) throw new AppError("err_busy");
   if ([502, 503, 504].includes(res.status)) throw new AppError("err_weather");
   throw new AppError("err_other");
@@ -388,8 +402,11 @@ $("leave-mode").onchange = () => {
   }
 };
 
+const inIndia = (p) => p.lat >= 5 && p.lat <= 38 && p.lon >= 67 && p.lon <= 98;
 function routeBody() {
   if (!trip.from || !trip.to) throw new AppError("err_trip");
+  if (!inIndia(trip.from) || !inIndia(trip.to)) throw new AppError("err_india");
+  if (Math.hypot(trip.from.lat - trip.to.lat, (trip.from.lon - trip.to.lon) * Math.cos(trip.from.lat * Math.PI / 180)) < 0.01) throw new AppError("err_same");
   const body = {
     origin: [trip.from.lat, trip.from.lon],
     destination: [trip.to.lat, trip.to.lon],
@@ -459,7 +476,7 @@ async function check() {
     showResult(false);
     drawEnds();
     const err = asAppError(e);
-    showError("form-error", err, ["err_trip", "err_input", "err_late", "err_no_route"].includes(err.key) ? null : check);
+    showError("form-error", err, ["err_trip", "err_input", "err_input_hi", "err_same", "err_india", "err_late", "err_no_route"].includes(err.key) ? null : check);
     $("form-error").scrollIntoView({ behavior: "smooth", block: "nearest" });
   } finally {
     btn.disabled = false;

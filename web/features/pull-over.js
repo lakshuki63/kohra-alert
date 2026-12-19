@@ -101,7 +101,7 @@
     if (box.hidden) return;
     box.appendChild(el("h3", "po-h", t("po_title")));
     if (status === "loading") { box.appendChild(el("p", "po-muted", t("po_loading"))); return; }
-    if (status === "error") { box.appendChild(el("p", "po-muted", t("po_error"))); return; }
+    if (status === "error") { box.append(el("p", "po-muted", t("po_error")), Kohra.retry(() => { stamp = ""; return load(); })); return; }
     const p = plan;
     box.appendChild(el("p", "po-main", headline(p)));
     const why = t("po_fog", { from: p.fog.from_km, to: p.fog.to_km, time: hhmm(p.fog.arrive) });

@@ -359,6 +359,7 @@ const Ride = (() => {
       const left = Math.max(0, st.route.total - st.km);
       status = t("ride_eta", { km: left.toFixed(0), time: fmt(new Date(st.clock + st.remainingH * 3.6e6)) });
     }
+    if (st.offline) status = `${t("ride_offline_tag")} · ${status}`;
     $("ride-status").textContent = status;
     $("ride-status").className = `ride-status${st.denied || st.gpsLost || st.ann.offRoute ? " bad" : ""}`;
     // Re-route only when stopped: never a reason to touch the phone while moving
@@ -366,6 +367,16 @@ const Ride = (() => {
   }
 
   // ---------- buttons ----------
+  /* Network lost mid-ride: the warnings come from the forecast already loaded, so they go on;
+     say "offline" once per ride, and show it until the network is back. */
+  addEventListener("offline", () => {
+    if (!st) return;
+    st.offline = true;
+    if (!st.saidOffline) { st.saidOffline = true; speak(t("ride_offline"), false); }
+    render();
+  });
+  addEventListener("online", () => { if (st) { st.offline = false; render(); } });
+
   $("ride-start").onclick = () => start(false);
   $("ride-sim").onclick = () => start(true);
   $("ride-end").onclick = () => end(false);

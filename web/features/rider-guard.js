@@ -175,7 +175,7 @@
     if (!r) return;
     panel.replaceChildren(el("h2", "panel-title", t("rg_title")), el("p", "hint", t("rg_sub")));
     if (status === "loading") panel.appendChild(el("p", "rg-line rg-muted", t("rg_loading")));
-    if (status === "error") panel.appendChild(el("p", "rg-line rg-warn", t("rg_error")));
+    if (status === "error") panel.append(el("p", "rg-line rg-warn", t("rg_error")), Kohra.retry(() => { stamp = ""; return load(); }));
     if (status === "ready" && data) {
       panel.appendChild(summary());
       const s = stopsBlock();

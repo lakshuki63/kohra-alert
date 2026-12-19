@@ -71,6 +71,7 @@
     if (state !== "ready" || !hill?.active) {
       const key = state === "loading" ? "hm_loading" : state === "failed" ? "hm_failed" : "hm_none";
       el.replaceChildren(h, Object.assign(document.createElement("p"), { className: "hint", textContent: t(key) }));
+      if (state === "failed") el.appendChild(Kohra.retry(() => load(Kohra.state.result)));
       return;
     }
     const i = depIndex(), ref = hill.departures[i];
@@ -167,7 +168,7 @@
       state = "ready";
     } catch (e) {
       if (forResult !== result) return;
-      console.warn("hill-mode", e);
+      console.error("hill-mode", e);
       state = "failed";
     }
     render();
