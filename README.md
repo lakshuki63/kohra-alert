@@ -206,19 +206,19 @@ Why it matters (press reports of black-ice restrictions and crashes on the Manal
 | Safe speed per stretch (stopping distance, wet-road braking) | **Live** |
 | Ride Mode with Hindi/English voice warnings, Demo ride | **Live** |
 | Hourly email alerts, daily public track record vs real airport reports | **Live** |
-| Ask Kohra: spoken answers via Amazon Polly (Hindi voice Kajal) | **Live, rule-based answers** (`source: "rules"`) |
-| Ask Kohra with a generative model on Amazon Bedrock | **Code written, not working yet.** Bedrock calls from this account return "Operation not allowed" (account-level hold, AWS Support case open). Until it is lifted the app answers from the forecast numbers with rules. We do not claim generative AI is running. |
+| Ask Kohra: questions by voice or text, spoken back by Amazon Polly (Hindi voice Kajal) | **Live, Qwen via Groq with rules fallback** (`source: "llm"`, or `"rules"`) |
+| Ask Kohra on Amazon Bedrock | **Code written, not working.** Bedrock calls from this account return "Operation not allowed" (account-level hold, AWS Support case open), so the generative model runs on Groq, outside AWS. |
 | Safe Arrival: family share link, check-in alert by SNS email, 112 button | In the code and API; see the test notes in the writeup |
 | Rider Guard: wind chill at riding speed, warm-up stops, smog (Open-Meteo Air Quality) | In the code and API |
 | Hill Mode: black-ice and snow warnings (**rules, not ML, not backtested**) | In the code and API |
 | Training on Amazon SageMaker | **Not used.** Script is ready (`ml/sagemaker_job.py`); the deployed model was trained locally with the same `ml/train.py`. |
 | Live airport nowcast, offline PWA, vehicle profiles | Not built |
 
-## Ask Kohra: voice questions (rule-based answers)
+## Ask Kohra: voice questions (Qwen via Groq with rules fallback)
 
-In Ride Mode you can ask about the fog ahead, your safe speed or when to leave, in English or Hindi, by mic or text box (`POST /ask`, `POST /speak`, `web/features/ask-kohra*`). **The answers come from fixed rules applied to your forecast, not from generative AI**, and each one points you to IMD. Amazon Polly (voice Kajal) speaks them.
+In Ride Mode, while stopped (under 5 km/h), you can ask about the fog ahead, your safe speed or when to leave, in English or Hindi, by mic or text box (`POST /ask`, `POST /speak`, `web/features/ask-kohra*`). A Qwen model (`qwen/qwen3.8-27b`) on [Groq](https://groq.com/) words the answer from the trip facts the browser sends; Amazon Polly (voice Kajal) speaks it. The question and those trip facts go to Groq.
 
-The code can also send the question to a model on Amazon Bedrock and falls back to the rules if that call fails. In our AWS account Bedrock calls are refused (`ValidationException: Operation not allowed`), so the live app always uses the rules.
+The model is told to use the app's numbers exactly. If its answer states a speed that is not in those facts, or the call fails or takes over 8 seconds, fixed rules answer instead. The code can also use a model on Amazon Bedrock when no Groq key is set, but our account's Bedrock calls are refused (`ValidationException: Operation not allowed`).
 
 ## Limitations (read before trusting it)
 
@@ -230,7 +230,7 @@ The code can also send the question to a model on Amazon Bedrock and falls back 
 
 ## Cost
 
-Everything is pay-per-use, with nothing running when nobody uses it: Lambda, API Gateway, DynamoDB (on-demand, TTL), EventBridge, SNS email, Amplify Basic and Amazon Location. Forecasts are cached in DynamoDB so one Open-Meteo call serves many requests. Polly speech is only generated for short answers (600 characters at most). A Bedrock call, once available, is capped at 300 input characters and a small output limit. We have not measured a monthly bill at real traffic; at hackathon scale it sits inside the free tier and promotional credits.
+Everything is pay-per-use, with nothing running when nobody uses it: Lambda, API Gateway, DynamoDB (on-demand, TTL), EventBridge, SNS email, Amplify Basic and Amazon Location. Forecasts are cached in DynamoDB so one Open-Meteo call serves many requests. Polly speech is only generated for short answers (600 characters at most). Ask Kohra's model runs on Groq, outside AWS; a question is capped at 300 characters and the reply at 200 tokens. We have not measured a monthly bill at real traffic; at hackathon scale it sits inside the free tier and promotional credits.
 
 ## Credits & licences
 
@@ -239,6 +239,7 @@ Everything is pay-per-use, with nothing running when nobody uses it: Lambda, API
 - Map: [Leaflet](https://leafletjs.com/) (BSD-2), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL)
 - Roads and places: Amazon Location Service
 - Hindi speech: Amazon Polly (Kajal)
+- Ask Kohra's answers: [Qwen](https://github.com/QwenLM) `qwen/qwen3.8-27b`, served by [Groq](https://groq.com/)
 - Type: [IBM Plex](https://github.com/IBM/plex) (OFL), via Google Fonts
 - Fog categories: India Meteorological Department definitions
 

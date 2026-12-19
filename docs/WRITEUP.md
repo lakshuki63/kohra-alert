@@ -16,7 +16,7 @@ A bilingual (English / Hindi) web app with three parts:
 
 - **Plan a trip**, in plain words. Enter From, To and your vehicle, and get one answer for leaving now: *Safe to go now*, *Some fog risk: go slower* (with where and how fast), or *Dense fog likely: better leave at 12:00*. A timeline shows every departure hour in the next 18 hours, and the map colours the road by the visibility you would meet when you get there. It adjusts for a tired driver (sleep hours from the user's watch) and can email alerts before a regular trip.
 - **Ride Mode**, for the drive itself. The phone is mounted and hands-free: it follows GPS along the route and speaks fog warnings in English or Hindi 10, 5 and 2 km ahead, on entering and on leaving each fog stretch, with a safe speed for your vehicle. While moving, the screen has only Mute and End ride. A **demo ride** replays any departure with simulated GPS (1× to 120×, with pause): you watch the vehicle drive into the coloured fog stretches and hear each warning where it belongs.
-- **Ask Kohra**, inside Ride Mode: ask by voice or text about fog, safe speed or when to leave, in English or Hindi. Answers are rule-based, taken from your forecast (not generative AI; our account's Amazon Bedrock calls are refused), and spoken by Amazon Polly.
+- **Ask Kohra**, inside Ride Mode: while stopped, ask by voice or text about fog, safe speed or when to leave, in English or Hindi. A Qwen model on Groq answers from your forecast, with fixed rules as the fallback, and Amazon Polly speaks the answer.
 - **How it works**, for the technical reader: the model card, all four fog levels, calibration, the 16-winter backtest, the live track record, the safe-speed formula, data sources, the AWS architecture and the limitations.
 
 ## How it works
@@ -50,13 +50,13 @@ We build on this work rather than claim to beat it. Those efforts forecast fog f
 
 ## Status, honestly
 - **Live:** forecast for every departure hour, safe speed, Ride Mode and Demo ride with Hindi/English voice, hourly email alerts, public track record, Polly Hindi voice for Ask Kohra.
-- **Ask Kohra uses rules today.** The Bedrock path is written and switchable by one environment variable, but this account's Bedrock calls return "Operation not allowed" (AWS Support case open). Answers carry `source: "rules"`; we do not claim generative AI is running unless that changes before submission.
+- **Ask Kohra: Qwen via Groq with rules fallback.** Live answers carry `source: "llm"`, or `"rules"` if the model fails or states a speed the app did not give. The Bedrock path is written, but this account's Bedrock calls return "Operation not allowed" (AWS Support case open), so the model runs on Groq, outside AWS.
 - **Rule-based, not ML:** Hill Mode (black ice and snow). Not backtested.
 - **Not used:** SageMaker (training job script is ready; the deployed model was trained locally).
 - **Not built:** live airport nowcast, offline PWA, vehicle profiles.
 
 ## AI tools used
-Claude Code (Anthropic) for research, scaffolding, code and documentation.
+Claude Code (Anthropic) for research, scaffolding, code and documentation. In the app: Qwen (`qwen/qwen3.8-27b`) served by Groq writes Ask Kohra's answers.
 
 ## Links
 Repo: https://github.com/lakshuki63/kohra-alert · Live app: https://kohra-alert.amplify.app/ · Demo video: __
