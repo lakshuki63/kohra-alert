@@ -1,30 +1,159 @@
+<div align="center">
+
 # Kohra Alert ≋
+
+### Know when to leave. Know how fast to go. Hear it before the fog does.
 
 **IMD tells you where fog is likely. Kohra Alert tells you, on your road, when to leave.**
 
-Built for **WeMakeDevs Winter Hacks 2026** (theme: helping people get through winter).
+[![Live app](https://img.shields.io/badge/Live%20app-kohra--alert.amplify.app-2ea44f?style=for-the-badge)](https://kohra-alert.amplify.app/)
+[![Demo video](https://img.shields.io/badge/Demo%20video-YouTube-c4302b?style=for-the-badge)](#)
+[![Writeup](https://img.shields.io/badge/Writeup-docs%2FWRITEUP.md-2a5d8f?style=for-the-badge)](docs/WRITEUP.md)
 
-**Live app:** https://kohra-alert.amplify.app/ · English and हिन्दी · works on phones
+![AWS](https://img.shields.io/badge/Built%20on-AWS%20(Sydney)-ff9900?logo=amazonaws&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.13-3776ab?logo=python&logoColor=white)
+![XGBoost](https://img.shields.io/badge/ML-XGBoost-189fdd)
+![Languages](https://img.shields.io/badge/English%20%C2%B7%20%E0%A4%B9%E0%A4%BF%E0%A4%A8%E0%A5%8D%E0%A4%A6%E0%A5%80-voice%20and%20text-6f42c1)
+![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
-**Demo video:** _add the YouTube link here before submitting_ · **Writeup:** [`docs/WRITEUP.md`](docs/WRITEUP.md)
+*WeMakeDevs Winter Hacks 2026 · theme: helping people get through winter*
 
-## Meet Ravi
+[Problem](#-problem-statement) · [Solution](#-proposed-solution) · [Architecture](#-system-architecture) · [Technical approach](#-technical-approach) · [Feasibility](#-feasibility-and-viability) · [Impact](#-impact-and-benefits) · [Built / not built](#-what-is-built-and-what-is-not) · [Run it](#%EF%B8%8F-run-it)
 
-*Ravi is an illustrative persona, not a real interview.*
+</div>
 
-Ravi drives a dairy van from Noida to Agra on the Yamuna Expressway. To beat the traffic he leaves at 5 AM, and every December that is exactly when the fog is thickest. Last winter he followed the car ahead's tail-lights at 80 km/h and only saw the stopped truck at the last second. IMD's portal told him "dense fog likely in UP" - but not whether 5 AM or 8 AM was the better time, or where on his road to slow down.
+> **Demo video:** _add the YouTube link here before submitting_
 
-With Kohra Alert, Ravi types *Noida → Agra*, picks **Truck**, and gets one answer: *"Dense fog likely: better leave at 09:00."* If he must go at 5, the app tells him to keep under 25 km/h near km 138 and speaks the warning in Hindi, hands-free, before he reaches it. If he does not answer a check-in, his family gets an email with his last location.
+---
 
-## The problem
+## 🎯 Problem statement
 
 Every winter, dense fog (*kohra*) covers the Indo-Gangetic plain. Visibility drops below 50 m within minutes, and vehicles pile up on the Yamuna Expressway, NH44 and NH48.
 
 - **34,262 road accidents in 2022** were caused by fog and mist (MoRTH, via [PIB](https://pib.gov.in/PressReleasePage.aspx?PRID=2083424)).
-- IMD now publishes a [Fog Warning Portal](https://dss.imd.gov.in/dwr_img/GIS/fogwarningportal/main.html) with national-highway layers. It shows where fog is likely, day by day.
-- A driver still has to turn that into a decision: *if I leave at 6, will I hit dense fog, where, and is 10 better?* Kohra Alert answers that.
+- IMD publishes a [Fog Warning Portal](https://dss.imd.gov.in/dwr_img/GIS/fogwarningportal/main.html) that shows where fog is likely, day by day.
+- A driver still has to turn that into a decision: *if I leave at 6, will I hit dense fog, where, how fast can I safely go, and is 10 better?* Nothing answers that for **their** road and **their** vehicle, and nothing keeps talking to them once they are driving.
 
-## What Kohra Alert does
+### Meet Ravi *(an illustrative persona)*
+
+Ravi drives a dairy van from Noida to Agra on the Yamuna Expressway. He leaves at 5 AM to beat the traffic, which is exactly when the fog is thickest. Last winter he followed the tail-lights ahead at 80 km/h and saw a stopped truck only at the last second.
+
+With Kohra Alert he types *Noida → Agra*, picks **Truck**, and gets one answer: *"Dense fog likely: better leave at 09:00."* If he must go at 5, the phone, mounted on the dash, tells him in Hindi to keep under 25 km/h near km 138 *before* he reaches it. If he misses a check-in, his family gets an email with his last location.
+
+## 💡 Proposed solution
+
+A winter road co-pilot in three moments:
+
+| Before you leave | While you drive | If something goes wrong |
+|---|---|---|
+| Fog forecast for **every departure hour** along a **real road**, with the safest time starred | **Ride Mode**: GPS follows you and speaks warnings in Hindi or English 10, 5 and 2 km ahead, with a safe speed for your vehicle | **Safe Arrival**: live trip link for family, check-in alert, 112 button |
+| One plain answer: *Safe to go*, *Go slower*, or *Leave later* | **Ask Kohra**: ask by voice at a stop, answered by Amazon Bedrock and spoken by Amazon Polly | **Email alerts**: AWS re-checks your route every hour |
+| Expected visibility band and safe speed per stretch | **Rider Guard** (cold, smog, warm-up stops) and **Hill Mode** (black ice) | **Public track record**: every forecast checked against real airport reports |
+
+### What makes it different
+
+- **Real ML, honestly measured.** Four XGBoost models, one per IMD fog level, trained on 16 winters at 19 airports and tested on a winter they never saw, with a 16-winter backtest and a public live track record.
+- **Predicts anywhere on a road.** Weather-only features mean it works at any point on a highway, not only at airports.
+- **It decides *and* speaks.** Not a map layer: a departure time, a safe speed and a voice in the driver's own language.
+- **Honest about its limits.** Live skill is lower than the test score, and the app says so (see [Results](#-results-measured-not-promised)).
+
+## 🏗️ System architecture
+
+![Kohra Alert architecture](docs/architecture.svg)
+
+White boxes are AWS services in `ap-southeast-2` (Sydney); orange boxes are outside AWS. Everything on AWS is defined in `template.yaml` (SAM).
+
+**What happens when you tap "Check my route"**
+
+```mermaid
+flowchart LR
+    A[Phone: From, To, vehicle] --> B[API Gateway]
+    B --> C[Lambda: API]
+    C --> D[Amazon Location<br/>real road + travel times]
+    C --> E[Open-Meteo<br/>weather at ~every 10 km]
+    D --> F[Arrival hour at each point]
+    E --> G[20 weather features]
+    F --> H[XGBoost trees<br/>4 IMD fog levels]
+    G --> H
+    H --> I[Per hour: worst fog on the route,<br/>visibility band, safe speed]
+    I --> J[Answer + 18-hour timeline + coloured map]
+```
+
+**What happens during a ride**
+
+```mermaid
+sequenceDiagram
+    participant R as Rider (phone, GPS)
+    participant W as Web app
+    participant A as API (Lambda)
+    participant P as Amazon Polly / Bedrock
+    R->>W: Start ride
+    W->>A: forecast for the chosen departure
+    A-->>W: fog zones, safe speeds
+    loop every GPS fix
+        W->>W: position on route, distance to next fog zone
+        W-->>R: beep + spoken warning (10, 5, 2 km, entering, leaving)
+    end
+    R->>W: "Is it safe to go faster?" (while stopped)
+    W->>A: /ask (question + trip facts)
+    A->>P: Bedrock (Nova Lite) writes the answer
+    P-->>W: answer text + Polly audio (Hindi voice Kajal)
+```
+
+## 🔧 Technical approach
+
+| Layer | Choice | Why |
+|---|---|---|
+| **Model** | XGBoost, four classifiers (under 50 m, 200 m, 500 m, 1 km), isotonic calibration | Matches IMD's fog levels; calibrated so "30 %" means about 30 % |
+| **Data** | METAR visibility from 19 North Indian airports, 16 winters, plus Open-Meteo weather | Real observations as labels; free, open data |
+| **Serving** | Trees exported to JSON, scored by a ~60-line pure-Python scorer in Lambda | No heavy libraries in Lambda; parity with XGBoost checked to 1e-4 |
+| **Routing** | Amazon Location Service | Real roads, travel times and speed limits |
+| **Voice** | Browser voices for warnings; Amazon Polly (Kajal) for Ask Kohra answers | Warnings must work with no network round trip |
+| **Generative AI** | Amazon Bedrock (Nova Lite) → Qwen on Groq → fixed rules | Answers always arrive; numbers always come from the app |
+| **Alerts** | EventBridge hourly sweep → SNS email | Serverless, no always-on server |
+| **Frontend** | Plain HTML/JS + Leaflet on AWS Amplify | Light enough for a phone on a highway |
+
+Full details: [The ML](#-the-ml-learn-at-airports-predict-anywhere) · [Safe speed](#%EF%B8%8F-safe-speed) · [Results](#-results-measured-not-promised) · [Architecture details](#%EF%B8%8F-architecture-on-aws-details)
+
+## 📈 Feasibility and viability
+
+- **Technically proven:** it is live, on real AWS services, with a public repo and tests.
+- **Data is free and open:** Open-Meteo (CC BY 4.0), IEM METAR, OpenStreetMap. No paid weather feed.
+- **Costs scale with use:** serverless and pay-per-use. On 19 Dec the AWS bill was $0.13 month to date, inside the free credits (see [Cost](#-cost)).
+- **Works on a normal phone:** no app install, no special hardware, English and Hindi.
+- **Honest risks:** forecast accuracy is limited (live skill below test skill), Open-Meteo is a third-party dependency, and the safe-speed figures are guidance, not a guarantee. See [Limitations](#%EF%B8%8F-limitations-read-before-trusting-it).
+
+## 🌍 Impact and benefits
+
+- **Drivers** (commuters, truck and bus operators, families on winter trips) get a concrete leave-time and a speed instead of a regional warning.
+- **Families** know where a loved one is and get an alert if a check-in is missed.
+- **Hindi voice** reaches drivers who would not read an English map layer.
+- **Complements IMD, does not replace it:** every answer points to IMD for official warnings.
+- **Scalable:** weather-only features mean the same model scores any road in the fog belt; adding airports extends where it can learn.
+
+## 🔭 Future scope *(not built)*
+
+SageMaker training in the pipeline (script ready), live airport nowcast, offline mode, per-vehicle profiles, highway-authority integrations.
+
+---
+
+## ✅ What is built, and what is not
+
+| Feature | Status |
+|---|---|
+| Fog forecast for every departure hour on a real road (4 IMD levels, 16-winter backtest) | **Live** |
+| Safe speed per stretch (stopping distance, wet-road braking) | **Live** |
+| Ride Mode with Hindi/English voice warnings, Demo ride | **Live** |
+| Hourly email alerts, daily public track record vs real airport reports | **Live.** A real dense-fog alert arrived by email on 19 Dec (sweep run by hand) |
+| Ask Kohra: questions by voice or text, spoken back by Amazon Polly (Hindi voice Kajal) | **Live, Amazon Bedrock (Nova Lite)**, with Qwen on Groq and then fixed rules as fallbacks (`source: "bedrock"`, `"llm"` or `"rules"`) |
+| Safe Arrival: family share link, check-in alert by SNS email, 112 button | **Live.** Tested on 19 Dec with a real inbox: SNS confirmation, share email and check-in alert email all arrived (the impact was simulated in a browser; not yet tried on a real phone) |
+| Rider Guard: wind chill at riding speed, warm-up stops, smog (Open-Meteo Air Quality) | **Live**, checked in a browser |
+| Hill Mode: black-ice and snow warnings (**rules, not ML, not backtested**) | **Live**, checked in a browser |
+| Training on Amazon SageMaker | **Not used.** Script is ready (`ml/sagemaker_job.py`); the deployed model was trained locally with the same `ml/train.py`. |
+| Live airport nowcast, offline PWA, vehicle profiles | Not built |
+
+
+## 🧭 Feature tour
 
 The site has three parts: a landing page, **Plan a trip** (plain words, for anyone) and **How it works** (the technical detail). Links are shareable: `#plan`, `#how`.
 
@@ -45,7 +174,7 @@ The site has three parts: a landing page, **Plan a trip** (plain words, for anyo
 
 **How it works** (in the app): the model card, all four fog levels with their scores, the calibration chart, the 16-winter backtest, the public track record (every evening the next day's forecast for 19 airports is saved and later scored against what they reported), the safe-speed formula and table, data sources, the AWS architecture and the limitations.
 
-## The ML: learn at airports, predict anywhere
+## 🧠 The ML: learn at airports, predict anywhere
 
 Airports report real visibility every 30 minutes (METAR). Highways don't. So:
 
@@ -62,7 +191,7 @@ Airports report real visibility every 30 minutes (METAR). Highways don't. So:
 | **Tuning** | Optuna (`ml/tune.py`) on winters inside the training years only. |
 | **Serving** | Trees exported to compact JSON and evaluated by a ~60-line pure-Python scorer in Lambda. No numpy or xgboost in the Lambda, and parity with XGBoost is checked to 1e-4 on every training run. |
 
-## Results
+## 📊 Results (measured, not promised)
 
 **Test winter 2025-26**, which the model never saw, scored on recorded weather:
 
@@ -101,7 +230,7 @@ All four IMD levels on the test winter:
 
 Full numbers: [`src/model/metrics.json`](src/model/metrics.json) and [`src/model/backtest.json`](src/model/backtest.json). They are also shown in the app's "How it works" card.
 
-## Safe speed
+## 🛣️ Safe speed
 
 You should be able to stop within the distance you can see: `d = v·t + v²/(2a)`, with reaction time t = 2.5 s and braking a = 3.4 m/s² for a car, 2.5 for a bike and 2.0 for a truck, all ×0.7 because fog wets the road (2.38, 1.75 and 1.4 m/s²). Solved for v (`src/kohra/safety.py`).
 
@@ -119,9 +248,9 @@ Each sentence of a warning comes from the level that triggered it: the dense-fog
 
 Even 75 % of the lower edge isn't a guarantee: if you can see less, slow down more.
 
-## Architecture on AWS
+## ☁️ Architecture on AWS (details)
 
-![Kohra Alert architecture](docs/architecture.svg)
+The diagram is at the top of this page ([System architecture](#%EF%B8%8F-system-architecture)). The same flow as text, then a service-by-service table:
 
 ```
             ┌────────────── AWS Amplify Hosting (web/) ───────────────┐
@@ -161,7 +290,7 @@ Even 75 % of the lower edge isn't a guarantee: if you can see less, slow down mo
 | **Amplify Hosting** | Static frontend, auto-deployed from GitHub |
 | **SAM / CloudFormation** | All infrastructure as code (`template.yaml`) |
 
-## Run it
+## 🛠️ Run it
 
 ```bash
 pip install -r requirements-dev.txt
@@ -174,7 +303,7 @@ python scripts/dev_server.py              # http://localhost:8000, real forecast
 
 Deploying to AWS: see [`docs/DEPLOY.md`](docs/DEPLOY.md). The live stack runs in **ap-southeast-2 (Sydney)**. The API only calls Open-Meteo, so the region choice changes little for users in India.
 
-## Related work
+## 📚 Related work
 
 - **[IMD Fog Warning Portal](https://dss.imd.gov.in/dwr_img/GIS/fogwarningportal/main.html)**: the official source. It maps fog warnings for national highways and railways, by day, up to five days ahead. Check it first.
 - **WiFEX (IITM Pune / MoES)**: the Winter Fog Experiment at Delhi airport. [Pithani et al. (2020)](https://impacts.ucar.edu/en/publications/real-time-forecast-of-dense-fog-events-over-delhi-the-performance/) ran the WRF weather model at 2 km and report a hit rate of 0.78 over 43 very dense fog episodes.
@@ -183,7 +312,7 @@ Deploying to AWS: see [`docs/DEPLOY.md`](docs/DEPLOY.md). The live stack runs in
 
 We build on this work rather than claim to beat it. Those efforts forecast fog for an area or an airport. Kohra Alert applies a similar model to a driver's question: on this road, at this departure time, how bad is the worst stretch, and would leaving later help?
 
-## Hill Mode: black ice and snow (rule-based, not ML)
+## 🏔️ Hill Mode: black ice and snow (rule-based, not ML)
 
 The fog model knows nothing about ice, so mountain stretches get a separate, plainly rule-based check (`src/kohra/hill.py`, `POST /hill`, `web/features/hill-mode*`). It is **not** a trained model and has not been backtested.
 
@@ -201,22 +330,7 @@ Why it matters (press reports of black-ice restrictions and crashes on the Manal
 - [Pile-up near Atal Tunnel in Manali](https://www.tribuneindia.com/news/himachal/pile-up-near-atal-tunnel-in-manali-371612), The Tribune
 - [Over 200 vehicles stranded near Atal Tunnel guided out after heavy snow](https://www.outlookindia.com/national/over-200-vehicles-stranded-near-atal-tunnel-guided-out-after-heavy-snow-several-roads-shut), Outlook India
 
-## What is built, and what is not
-
-| Feature | Status |
-|---|---|
-| Fog forecast for every departure hour on a real road (4 IMD levels, 16-winter backtest) | **Live** |
-| Safe speed per stretch (stopping distance, wet-road braking) | **Live** |
-| Ride Mode with Hindi/English voice warnings, Demo ride | **Live** |
-| Hourly email alerts, daily public track record vs real airport reports | **Live.** A real dense-fog alert arrived by email on 19 Dec (sweep run by hand) |
-| Ask Kohra: questions by voice or text, spoken back by Amazon Polly (Hindi voice Kajal) | **Live, Amazon Bedrock (Nova Lite)**, with Qwen on Groq and then fixed rules as fallbacks (`source: "bedrock"`, `"llm"` or `"rules"`) |
-| Safe Arrival: family share link, check-in alert by SNS email, 112 button | **Live.** Tested on 19 Dec with a real inbox: SNS confirmation, share email and check-in alert email all arrived (the impact was simulated in a browser; not yet tried on a real phone) |
-| Rider Guard: wind chill at riding speed, warm-up stops, smog (Open-Meteo Air Quality) | **Live**, checked in a browser |
-| Hill Mode: black-ice and snow warnings (**rules, not ML, not backtested**) | **Live**, checked in a browser |
-| Training on Amazon SageMaker | **Not used.** Script is ready (`ml/sagemaker_job.py`); the deployed model was trained locally with the same `ml/train.py`. |
-| Live airport nowcast, offline PWA, vehicle profiles | Not built |
-
-## Ask Kohra: voice questions (Amazon Bedrock, Nova Lite)
+## 🎙️ Ask Kohra: voice questions (Amazon Bedrock, Nova Lite)
 
 In Ride Mode, while stopped (under 5 km/h), you can ask about the fog ahead, your safe speed or when to leave, in English or Hindi, by mic or text box (`POST /ask`, `POST /speak`, `web/features/ask-kohra*`). The answer is worded from the trip facts the browser sends, and Amazon Polly (voice Kajal) speaks it. Three things can write it, in this order:
 
@@ -226,7 +340,7 @@ In Ride Mode, while stopped (under 5 km/h), you can ask about the fog ahead, you
 
 A model is told to use the app's numbers exactly and never to say whether an official warning exists. If its answer states a speed that is not in the trip facts, or it errors, times out or returns nothing, the next one answers. When Groq answers, the question and trip facts go to Groq.
 
-## Limitations (read before trusting it)
+## ⚠️ Limitations (read before trusting it)
 
 - **Guidance, not an official warning.** Always follow IMD.
 - Training features come from ERA5 reanalysis (~25 km), while live forecasts come from Open-Meteo's forecast models. The two have different biases, so probabilities are approximate. Training on archived forecasts instead did not help (see Results).
@@ -234,11 +348,11 @@ A model is told to use the app's numbers exactly and never to say whether an off
 - Forecast points are every ~10 km along the road (~40 points at most), so a fog patch between two points can be missed.
 - The safe speed assumes a dry-road braking figure ×0.7 for cars and fixed figures for bikes and trucks; worn tyres, loads and road surface can make real stopping distances longer.
 
-## Cost
+## 💰 Cost
 
 Everything is pay-per-use, with nothing running when nobody uses it: Lambda, API Gateway, DynamoDB (on-demand, TTL), EventBridge, SNS email, Amplify Basic and Amazon Location. Forecasts are cached in DynamoDB so one Open-Meteo call serves many requests. Polly speech is only generated for short answers (600 characters at most). Ask Kohra calls Nova Lite on Bedrock (Groq only if that fails); a question is capped at 300 characters and the reply at 200 tokens. We have not measured a monthly bill at real traffic; at hackathon scale it sits inside the free tier and promotional credits.
 
-## Credits & licences
+## 🙏 Credits & licences
 
 - Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), ERA5 reanalysis (Copernicus)
 - Visibility labels: [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) METAR archive
