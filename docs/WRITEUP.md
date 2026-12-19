@@ -5,6 +5,9 @@ Dense winter fog across North India causes tens of thousands of road accidents a
 
 **IMD tells you where fog is likely. Kohra Alert tells you, on your road, when to leave.**
 
+## Meet Ravi
+*An illustrative persona.* Ravi drives a dairy van from Noida to Agra at 5 AM, the hour the fog is thickest. IMD tells him fog is likely in UP; it does not tell him whether leaving at 5 or 9 is better, or where on his road to slow down. Kohra Alert answers that for his truck, in Hindi, by voice, and can email his family if a check-in goes unanswered.
+
 ## Who it's for
 Anyone driving the fog belt between November and February: the Yamuna and Agra–Lucknow Expressways, NH44 and NH48. That includes daily commuters, intercity drivers, truck and bus operators, and families travelling for winter weddings and holidays.
 
@@ -42,6 +45,13 @@ We build on this work rather than claim to beat it. Those efforts forecast fog f
 - **SNS** sends the email alerts
 - **Amplify** hosts the frontend
 - Everything is defined in **SAM**
+
+## Status, honestly
+- **Live:** forecast for every departure hour, safe speed, Ride Mode and Demo ride with Hindi/English voice, hourly email alerts, public track record, Polly Hindi voice for Ask Kohra.
+- **Ask Kohra uses rules today.** The Bedrock path is written and switchable by one environment variable, but this account's Bedrock calls return "Operation not allowed" (AWS Support case open). Answers carry `source: "rules"`; we do not claim generative AI is running unless that changes before submission.
+- **Rule-based, not ML:** Hill Mode (black ice and snow). Not backtested.
+- **Not used:** SageMaker (training job script is ready; the deployed model was trained locally).
+- **Not built:** live airport nowcast, offline PWA, vehicle profiles.
 
 ## AI tools used
 Claude Code (Anthropic) for research, scaffolding, code and documentation.

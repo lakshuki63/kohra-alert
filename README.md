@@ -6,6 +6,16 @@ Built for **WeMakeDevs Winter Hacks 2026** (theme: helping people get through wi
 
 **Live app:** https://kohra-alert.amplify.app/ · English and हिन्दी · works on phones
 
+**Demo video:** _add the YouTube link here before submitting_ · **Writeup:** [`docs/WRITEUP.md`](docs/WRITEUP.md)
+
+## Meet Ravi
+
+*Ravi is an illustrative persona, not a real interview.*
+
+Ravi drives a dairy van from Noida to Agra on the Yamuna Expressway. To beat the traffic he leaves at 5 AM, and every December that is exactly when the fog is thickest. Last winter he followed the car ahead's tail-lights at 80 km/h and only saw the stopped truck at the last second. IMD's portal told him "dense fog likely in UP" - but not whether 5 AM or 8 AM was the better time, or where on his road to slow down.
+
+With Kohra Alert, Ravi types *Noida → Agra*, picks **Truck**, and gets one answer: *"Dense fog likely: better leave at 09:00."* If he must go at 5, the app tells him to keep under 25 km/h near km 138 and speaks the warning in Hindi, hands-free, before he reaches it. If he does not answer a check-in, his family gets an email with his last location.
+
 ## The problem
 
 Every winter, dense fog (*kohra*) covers the Indo-Gangetic plain. Visibility drops below 50 m within minutes, and vehicles pile up on the Yamuna Expressway, NH44 and NH48.
@@ -187,6 +197,22 @@ Why it matters (press reports of black-ice restrictions and crashes on the Manal
 - [Pile-up near Atal Tunnel in Manali](https://www.tribuneindia.com/news/himachal/pile-up-near-atal-tunnel-in-manali-371612), The Tribune
 - [Over 200 vehicles stranded near Atal Tunnel guided out after heavy snow](https://www.outlookindia.com/national/over-200-vehicles-stranded-near-atal-tunnel-guided-out-after-heavy-snow-several-roads-shut), Outlook India
 
+## What is built, and what is not
+
+| Feature | Status |
+|---|---|
+| Fog forecast for every departure hour on a real road (4 IMD levels, 16-winter backtest) | **Live** |
+| Safe speed per stretch (stopping distance, wet-road braking) | **Live** |
+| Ride Mode with Hindi/English voice warnings, Demo ride | **Live** |
+| Hourly email alerts, daily public track record vs real airport reports | **Live** |
+| Ask Kohra: spoken answers via Amazon Polly (Hindi voice Kajal) | **Live, rule-based answers** (`source: "rules"`) |
+| Ask Kohra with a generative model on Amazon Bedrock | **Code written, not working yet.** Bedrock calls from this account return "Operation not allowed" (account-level hold, AWS Support case open). Until it is lifted the app answers from the forecast numbers with rules. We do not claim generative AI is running. |
+| Safe Arrival: family share link, check-in alert by SNS email, 112 button | In the code and API; see the test notes in the writeup |
+| Rider Guard: wind chill at riding speed, warm-up stops, smog (Open-Meteo Air Quality) | In the code and API |
+| Hill Mode: black-ice and snow warnings (**rules, not ML, not backtested**) | In the code and API |
+| Training on Amazon SageMaker | **Not used.** Script is ready (`ml/sagemaker_job.py`); the deployed model was trained locally with the same `ml/train.py`. |
+| Live airport nowcast, offline PWA, vehicle profiles | Not built |
+
 ## Limitations (read before trusting it)
 
 - **Guidance, not an official warning.** Always follow IMD.
@@ -195,12 +221,17 @@ Why it matters (press reports of black-ice restrictions and crashes on the Manal
 - Forecast points are every ~10 km along the road (~40 points at most), so a fog patch between two points can be missed.
 - The safe speed assumes a dry-road braking figure ×0.7 for cars and fixed figures for bikes and trucks; worn tyres, loads and road surface can make real stopping distances longer.
 
+## Cost
+
+Everything is pay-per-use, with nothing running when nobody uses it: Lambda, API Gateway, DynamoDB (on-demand, TTL), EventBridge, SNS email, Amplify Basic and Amazon Location. Forecasts are cached in DynamoDB so one Open-Meteo call serves many requests. Polly speech is only generated for short answers (600 characters at most). A Bedrock call, once available, is capped at 300 input characters and a small output limit. We have not measured a monthly bill at real traffic; at hackathon scale it sits inside the free tier and promotional credits.
+
 ## Credits & licences
 
 - Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), ERA5 reanalysis (Copernicus)
 - Visibility labels: [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) METAR archive
 - Map: [Leaflet](https://leafletjs.com/) (BSD-2), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL)
 - Roads and places: Amazon Location Service
+- Hindi speech: Amazon Polly (Kajal)
 - Type: [IBM Plex](https://github.com/IBM/plex) (OFL), via Google Fonts
 - Fog categories: India Meteorological Department definitions
 
