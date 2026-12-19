@@ -1,0 +1,12 @@
+/* Pull-over plan: sits inside the result panel, under the verdict. */
+.po { margin: 14px 0 4px; padding: 12px 14px; border: 1px solid var(--rule-2); border-left: 4px solid var(--ok); border-radius: var(--r); background: var(--card); }
+.po-h { margin: 0 0 6px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); font-family: var(--mono); }
+.po-main { margin: 0 0 6px; font-size: 18px; font-weight: 600; line-height: 1.35; }
+.po-line { margin: 4px 0; line-height: 1.5; color: var(--ink-2); }
+.po-muted { margin: 8px 0 0; font-size: 13px; color: var(--ink-3); line-height: 1.45; }
+.po-list { list-style: none; padding: 0; margin: 8px 0 0; }
+.po-list li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--rule); }
+.po-list li.first b { color: var(--ok-ink); }
+.po-kind { font-size: 12px; padding: 1px 8px; border: 1px solid var(--rule-2); border-radius: 999px; color: var(--ink-2); }
+.po-km { margin-left: auto; font-size: 13px; color: var(--ink-3); }
+.po-ride { font-size: 18px; margin: 8px 0; }

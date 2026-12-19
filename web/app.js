@@ -30,6 +30,9 @@ const seasonLabel = (s) => `${s}-${String((s + 1) % 100).padStart(2, "0")}`;
      ride:fogzone   { zone, inside, km, aheadKm }   zone null = no fog ahead; fires when it changes
      ride:arrive    { km, sim }
      ride:end       { km, sim, arrived }
+     ride:warning   { kind: "approach" | "enter" | "leave", zone, km }   each fog warning Ride Mode gives
+     departure      { index, time }   when the selected departure changes (timeline tap or new forecast)
+   Kohra.replan("YYYY-MM-DDTHH:MM") re-runs the forecast for leaving at that time (IST) and shows it.
    Kohra.state: result, trip, selected, lang, view, riding (getters, always current).
    Kohra.i18n({ en: {...}, hi: {...} }) merges a feature's strings (then call t with the key).
    Kohra.api(path, body) calls the API (GET without body, POST with). Mount points:
@@ -62,7 +65,8 @@ window.Kohra = (() => {
     get view() { return currentView(); },
     get riding() { return Kohra.riding; },
   };
-  return { on, off, emit, i18n, state, t, riding: false, api: (path, body) => api(path, body), fold: (...a) => fold(...a) };
+  return { on, off, emit, i18n, state, t, riding: false, api: (path, body) => api(path, body), fold: (...a) => fold(...a),
+    replan: (at) => replan(at) };
 })();
 
 // ---------- collapsible plan sections ----------
@@ -387,6 +391,15 @@ async function check() {
 }
 $("go").onclick = check;
 
+/* Kohra.replan: the forecast again, for leaving at `at` (IST, "YYYY-MM-DDTHH:MM"). */
+async function replan(at) {
+  $("leave-mode").value = "at";
+  $("leave-mode").onchange();
+  $("leave-at").value = String(at).slice(0, 16);
+  $("more").open = true;
+  await check();
+}
+
 // ---------- results ----------
 /* One plain answer per departure: green, yellow or red. */
 function tone(d) {
@@ -517,6 +530,7 @@ function selectDeparture(i) {
   }
   $("ride-sim").textContent = t("ride_sim", { time: fmt(d.time) });
   $("selected").textContent = t("selected", { time: fmt(d.time) }) + (d.time === result.best.time ? ` · ${t("safest")}` : "");
+  Kohra.emit("departure", { index: i, time: d.time });
 }
 
 // ---------- alerts ----------

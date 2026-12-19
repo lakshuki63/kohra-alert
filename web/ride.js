@@ -217,7 +217,10 @@ const Ride = (() => {
     st.zones = C.zones(st.result, st.k0, st.startFrac, elapsedH, st.km, actual);
     st.remainingH = C.etaHours(st.result, st.k0, st.startFrac, elapsedH, st.km, actual);
     st.clock = st.clock0 === null ? Date.now() : now;
-    for (const item of st.ann.update(st.km, st.zones)) speak(line(item));
+    for (const item of st.ann.update(st.km, st.zones)) {
+      speak(line(item));
+      Kohra.emit("ride:warning", { kind: item.kind, zone: item.zone, km: item.km });
+    }
     Kohra.emit("ride:position", {
       lat, lon, speed: st.speed == null ? null : Math.round(st.speed), km: st.km, sim: st.sim, offRoute: st.ann.offRoute, accuracy,
     });
