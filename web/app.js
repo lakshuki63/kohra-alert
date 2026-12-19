@@ -909,10 +909,13 @@ function renderStatic() {
 // ---------- language ----------
 function renderFooter() {
   const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+  // version = the cache stamp on the scripts (YYYYMMDDNN)
+  const v = new URL(document.querySelector('script[src^="app.js"]').src).searchParams.get("v") || "";
+  const day = v.length >= 8 ? new Date(`${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}T00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" }) : "";
   $("footer").innerHTML = t("footer", {
     imd: link("https://dss.imd.gov.in/dwr_img/GIS/fogwarningportal/main.html", "IMD"),
     om: link("https://open-meteo.com/", "Open-Meteo"),
-  });
+  }) + " · " + t("footer_more", { gh: link("https://github.com/lakshuki63/kohra-alert", "GitHub"), v, day });
 }
 
 function renderAll() {
@@ -934,8 +937,13 @@ function currentView() {
   return "home"; // no hash, or #home: the landing page
 }
 let lastView = null;
+/* A title per view, so tabs, history and shared links say where you are. */
+function setTitle() {
+  document.title = t({ home: "title", plan: "title_plan", how: "title_how" }[currentView()]);
+}
 function showView() {
   const v = currentView();
+  setTitle();
   for (const name of ["home", "plan", "how"]) $(`view-${name}`).hidden = name !== v;
   if (v !== lastView) Kohra.emit("view", (lastView = v));
   document.querySelectorAll(".tab").forEach((a) => a.setAttribute("aria-current", String(a.dataset.view === v)));
@@ -952,6 +960,7 @@ window.addEventListener("hashchange", () => {
 $("lang").onclick = () => {
   setLanguage(lang === "en" ? "hi" : "en");
   renderAll();
+  setTitle();
   Kohra.emit("lang", lang);
 };
 

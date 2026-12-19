@@ -1,0 +1,17 @@
+{
+  "name": "Kohra Alert: know when to leave",
+  "short_name": "Kohra Alert",
+  "description": "Hour-by-hour dense-fog forecast for North Indian highways, with spoken warnings on the road. English and Hindi.",
+  "start_url": "/#plan",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f0f16",
+  "theme_color": "#0f0f16",
+  "lang": "en-IN",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

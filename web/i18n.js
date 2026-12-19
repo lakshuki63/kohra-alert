@@ -5,6 +5,8 @@
 const STRINGS = {
   en: {
     title: "Kohra Alert: know when to leave",
+    title_plan: "Plan a trip · Kohra Alert", title_how: "How it works · Kohra Alert",
+    footer_more: "Code on {gh} · Version {v} ({day})",
     tagline: "Fog on your road, and when to leave.",
     kicker: "Winter fog · North Indian highways",
     hero_h: "See the fog on your road before you leave.",
@@ -172,6 +174,8 @@ const STRINGS = {
   },
   hi: {
     title: "कोहरा अलर्ट: जानिए कब निकलें",
+    title_plan: "यात्रा देखें · कोहरा अलर्ट", title_how: "यह कैसे काम करता है · कोहरा अलर्ट",
+    footer_more: "कोड {gh} पर · संस्करण {v} ({day})",
     tagline: "आपकी सड़क पर कोहरा, और कब निकलें।",
     kicker: "सर्दियों का कोहरा · उत्तर भारत के हाईवे",
     hero_h: "निकलने से पहले अपनी सड़क का कोहरा देखें।",
