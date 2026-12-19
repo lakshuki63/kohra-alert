@@ -123,7 +123,9 @@
         mail, el("button", { type: "submit", class: "sa-btn" }, t("sa_email_add")));
     } else {
       contactRow = el("div", { class: "sa-row" },
-        el("p", { class: c.confirmed ? "sa-ok" : "sa-warn" }, t(c.confirmed ? "sa_email_ok" : "sa_email_pending", { hint: c.hint })),
+        el("p", { class: c.confirmed ? "sa-ok" : "sa-warn" },
+          el("b", { class: c.confirmed ? "sa-badge ok" : "sa-badge warn" }, t(c.confirmed ? "sa_confirmed" : "sa_unconfirmed")), " ",
+          t(c.confirmed ? "sa_email_ok" : "sa_email_pending", { hint: c.hint })),
         c.confirmed ? null : el("button", { type: "button", class: "sa-btn", onclick: checkContact }, t("sa_email_check")),
         el("button", { type: "button", class: "sa-btn ghost", onclick: () => { prefs.contact = null; prefs.checkin = false; save(); renderPlan(); } }, t("sa_email_change")));
     }
@@ -139,6 +141,7 @@
       el("p", { class: "sa-lead" }, t("sa_lead")),
       el("div", { class: "sa-grid" }, nameIn, contactRow),
       c ? null : el("p", { class: "sa-muted" }, t("sa_email_none")),
+      c ? null : el("p", { class: "sa-muted" }, t("sa_email_aws")),
       auto,
       el("h3", { class: "sa-h" }, t("sa_consent_h")),
       el("p", { class: "sa-consent" }, t("sa_consent")),
@@ -169,10 +172,17 @@
     ride.sharing = true; renderRide();
     const r = Kohra.state.result;
     try {
-      const out = await Kohra.api("/trip", { contact_id: canCheckin() ? contact().id : undefined, label: label(),
+      // Send the contact even if not confirmed here: the server checks, and says why no email went out.
+      const out = await Kohra.api("/trip", { contact_id: contact()?.id, label: label(),
         name: prefs.name || "", path: r?.path || [], lang: Kohra.state.lang });
       if (!ride) return;
       ride.trip = out;
+      ride.email = out.email || (out.emailed ? "sent" : contact() ? "unconfirmed" : "none");
+      ride.hint = contact()?.hint || "";
+      if (ride.email === "sent" && contact()) prefs.contact.confirmed = true;
+      if (ride.email === "unconfirmed" && contact()) { prefs.contact.confirmed = false; prefs.checkin = false; }
+      if (ride.email === "unknown") { prefs.contact = null; prefs.checkin = false; }
+      save(); renderPlan();
       postPos();
       ride.timer = setInterval(() => postPos(), 30e3);
     } catch (e) {
@@ -203,9 +213,12 @@
     if (ride.trip) {
       const url = ride.trip.url;
       kids.push(el("p", { class: "sa-live" }, el("i", { class: "sa-dot" }), t("sa_sharing")));
-      if (ride.trip.emailed) kids.push(el("p", { class: "sa-small" }, t("sa_shared_emailed")));
+      kids.push(el("a", { class: "sa-link", href: url, target: "_blank", rel: "noopener" }, url));
+      kids.push(el("p", { class: ride.email === "sent" ? "sa-small" : "sa-small sa-bad" }, t(`sa_mail_${ride.email}`, { hint: ride.hint })));
       if (!ride.moving) {
+        const wa = `https://wa.me/?text=${encodeURIComponent(t("sa_wa_msg", { label: label() ? ` (${label()})` : "", url }))}`;
         kids.push(el("div", { class: "sa-ride-row" },
+          el("a", { class: "ride-btn sa-rbtn sa-wa", href: wa, target: "_blank", rel: "noopener" }, t("sa_whatsapp")),
           navigator.share ? el("button", { type: "button", class: "ride-btn sa-rbtn", onclick: () => navigator.share({ title: t("sa_tr_title"), url }).catch(() => {}) }, t("sa_send")) : null,
           el("button", { type: "button", class: "ride-btn sa-rbtn", onclick: (e) => {
             navigator.clipboard?.writeText(url).then(() => { e.target.textContent = t("sa_copied"); });

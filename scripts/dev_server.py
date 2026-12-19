@@ -19,6 +19,9 @@ import urllib.parse
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 WEB = os.path.join(ROOT, "web")
+# Local mode prints Hindi emails to the console; a Windows console (cp1252) can't encode them.
+for stream in (sys.stdout, sys.stderr):
+    stream.reconfigure(encoding="utf-8", errors="replace")
 
 import handlers  # noqa: E402
 from kohra import routes  # noqa: E402

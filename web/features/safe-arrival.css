@@ -34,3 +34,8 @@
 .sa-count { font: 600 26px var(--mono); padding: 8px 0; }
 .sa-okbtn { min-height: 88px; font: 700 28px var(--sans); background: #fff; color: #7a0c06; border: 0; border-radius: 12px; }
 .sa-call { display: block; min-height: 88px; line-height: 88px; font: 700 32px var(--sans); background: #111; color: #fff; border-radius: 12px; text-decoration: none; border: 3px solid #fff; }
+.sa-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; margin-right: 4px; }
+.sa-badge.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+.sa-badge.warn { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn); }
+.sa-link { display: block; font: 14px var(--mono, monospace); color: var(--rtext); word-break: break-all; margin: 4px 0; }
+.sa-wa { display: flex; align-items: center; justify-content: center; text-decoration: none; background: #1f7a4d; color: #fff; }

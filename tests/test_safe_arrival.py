@@ -91,10 +91,16 @@ def test_contact_must_confirm_before_alerts(sns):
     assert call("POST", "/safe/alert", alert) == (409, {"error": "family email not confirmed yet", "code": "unconfirmed"})
     assert not sns.published
 
+    s, t = call("POST", "/trip", {"contact_id": cid, "label": "Delhi to Agra"})
+    assert s == 201 and t["emailed"] is False and t["email"] == "unconfirmed" and not sns.published
+    s, t = call("POST", "/trip", {"contact_id": "B" * 22})
+    assert s == 201 and t["email"] == "unknown"  # an expired contact never blocks the link
+    assert call("POST", "/trip", {})[1]["email"] == "none"
+
     sns.confirmed.add(next(iter(sns.subs)))
     assert call("GET", f"/safe/contact/{cid}")[1]["confirmed"] is True
     s, t = call("POST", "/trip", {"contact_id": cid, "label": "Delhi to Agra"})
-    assert t["emailed"] is True and t["url"] in sns.published[-1]["Message"]
+    assert t["emailed"] is True and t["email"] == "sent" and t["url"] in sns.published[-1]["Message"]
 
     assert call("POST", "/safe/alert", {**alert, "trip_id": t["trip_id"], "key": t["key"]}) == (200, {"sent": True})
     msg = sns.published[-1]

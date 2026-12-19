@@ -3,7 +3,8 @@
 Routes (feature "safe-arrival"):
   POST /safe/contact            {email, name?, lang?}           -> {contact_id, confirmed}
   GET  /safe/contact/{cid}                                       -> {confirmed}
-  POST /trip                    {contact_id?, label?, path?, dest?, lang?} -> {trip_id, key, url, emailed}
+  POST /trip                    {contact_id?, label?, path?, dest?, lang?} -> {trip_id, key, url, emailed, email}
+                                email: "sent" | "unconfirmed" | "none" | "unknown" (why no email went out)
   POST /trip/{tid}/pos          {key, lat, lon, eta?, fog?, speed?} -> {ok}
   POST /trip/{tid}/end          {key}                            -> {ok, expires}
   GET  /trip/{tid}                                               -> what the track page shows
@@ -301,7 +302,12 @@ def _forbidden(fn):
 def start_trip(req):
     b = req.body
     cid = _id(b["contact_id"], "contact_id") if b.get("contact_id") else None
-    contact = _contact(cid) if cid else None
+    contact, email = None, "none"  # why an email was or was not sent, shown to the rider
+    if cid:
+        try:
+            contact = _contact(cid)
+        except ValueError:
+            cid, email = None, "unknown"  # contact expired or removed: the link still works
     tid, key = secrets.token_urlsafe(16), secrets.token_urlsafe(24)
     now = _now()
     item = {
@@ -311,14 +317,15 @@ def start_trip(req):
     }
     store().put(item)
     url = track_url(tid)
-    emailed = False
-    if contact and _confirmed(contact):
+    if contact and not _confirmed(contact):
+        email = "unconfirmed"
+    elif contact:
         who = item["name"] or ("कोई अपना" if contact["lang"] == "hi" else "Your family member")
         en = f"{who} started a ride{': ' + item['label'] if item['label'] else ''} and shared it with you.\n\nFollow it live: {url}\n\nThe link stops working 2 hours after the ride ends.\n\nKohra Alert"
         hi = f"{who} ने सफ़र शुरू किया{': ' + item['label'] if item['label'] else ''} और आपके साथ साझा किया।\n\nलाइव देखें: {url}\n\nसफ़र ख़त्म होने के 2 घंटे बाद यह लिंक बंद हो जाएगा।\n\nकोहरा अलर्ट"
         _email(cid, "Kohra Alert: live trip shared with you", hi + "\n\n---\n\n" + en if contact["lang"] == "hi" else en + "\n\n---\n\n" + hi)
-        emailed = True
-    return 201, {"trip_id": tid, "key": key, "url": url, "emailed": emailed}
+        email = "sent"
+    return 201, {"trip_id": tid, "key": key, "url": url, "emailed": email == "sent", "email": email}
 
 
 @routes.route("POST", "/trip/{tid}/pos", feature=FEATURE)
