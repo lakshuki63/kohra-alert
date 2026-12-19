@@ -260,8 +260,12 @@ def test_safest_scores_and_ranks():
     foggy, clear = make_result(), make_result(fog_hours=0)
     r0, r1 = {**make_route(), "alt": 0, "route_id": "a"}, {**make_route(), "alt": 1, "route_id": "b"}
     out = safest.compare([r0, r1], lambda r: foggy if r["alt"] == 0 else clear)
-    assert out["safest"] == 1 and out["routes"][0]["dense_km"] == 70 and out["routes"][1]["dense_km"] == 0
-    assert safest.say(out, False).startswith("Safest is the route via Yamuna Expressway: 0 km of dense fog against 70 km")
+    assert out["safest"] == 1 and not out["similar"]
+    assert out["routes"][0]["fog_km"] == 70 and out["routes"][1]["fog_km"] == 0
+    # same roads: the labels still differ
+    assert out["routes"][0]["label"] != out["routes"][1]["label"]
+    assert safest.say(out, False).startswith("Safest is via Yamuna Expressway")
+    assert "under 500 m" in safest.say(out, False)
 
 
 def test_ride_hides_pre_trip_tools():
@@ -284,3 +288,50 @@ def test_ahead_uses_the_screen_zone():
     out = here.ahead({"what": "fog", "zone": {"start_km": 87, "end_km": 120, "band": 1, "safe_kmh": 30}}, toolbox=(tb, "en"))
     assert out["fog"]["km_to_start"] == 12 and out["fog"]["length_km"] == 33
     assert out["stop"]["name"] == "HP Petrol Pump"
+
+
+
+def test_similar_fog_no_star():
+    a, b = make_result(fog_from=90, fog_to=150), make_result(fog_from=90, fog_to=140)  # 70 vs 60 km: < 15 % apart
+    r0 = {**make_route(), "alt": 0, "route_id": "a", "distance_km": 230}
+    r1 = {**make_route(), "alt": 1, "route_id": "b", "distance_km": 240}
+    out = safest.compare([r0, r1], lambda r: a if r["alt"] == 0 else b)
+    assert out["similar"] and out["safest"] is None and not any(r["safest"] for r in out["routes"])
+    assert safest.say(out, False).startswith("All roads have similar fog; take the fastest")
+    labels = [r["label"] for r in out["routes"]]
+    assert labels[0] != labels[1] and labels[0].endswith("shorter")
+
+
+def test_labels_use_a_distinct_road():
+    r0 = {**make_route(roads=[[0, 200, "expressway", "Yamuna Expressway", None, None, 100], [200, 230, "national_highway", "NH-19", None, "NH-19", 80]]), "alt": 0}
+    r1 = {**make_route(roads=[[0, 200, "expressway", "Yamuna Expressway", None, None, 100], [200, 230, "state_highway", "Mathura Road", None, "SH-33", 80]]), "alt": 1}
+    out = safest.compare([r0, r1], lambda r: make_result())
+    assert {r["label"] for r in out["routes"]} == {"via NH-19", "via Mathura Road"}
+
+
+def test_eta_uses_ride_clock_and_screen_estimate():
+    r = here.Ride(make_route(), make_result(), {"km": 134, "at": datetime(2026, 12, 20, 5, 50), "left_h": 1.5, "left_km": 96})
+    o = here.eta(r, "Greater Noida → Agra")
+    assert o["arrive_at"] == "07:20" and o["km_left"] == 96 and o["clock"] == "05:50"
+    assert here.clean_here({"km": 3, "clock": "2026-12-20T05:50"})["at"] == datetime(2026, 12, 20, 5, 50)
+
+
+def test_wait_out_fog_inside_and_no_exits(no_models):
+    PLACES.append(place_at(81, "Jewar Toll Plaza-Exit", ["tollbooth"]))
+    try:
+        _, out = ask("safe place to wait out the fog", speed=0)
+        assert "Exit" not in out["answer"]
+        assert out["answer"].startswith("Fog starts at km 85. Wait it out at HP Petrol Pump, 4 km ahead, before the fog.")
+        ctx_km = 120
+        PLACES.append(place_at(121, "Highway Dhaba", ["restaurant"]))
+        ev = {"requestContext": {"http": {"method": "POST"}}, "rawPath": "/ask", "body": json.dumps({"text": "safe place to wait out the fog", "lang": "en",
+              "context": {"trip": TRIP, "here": {"km": ctx_km, "at": "2026-12-19T22:00"}}})}
+        o = json.loads(handlers.api_handler(ev)["body"])
+        assert o["answer"].startswith("You're already in fog; the nearest place to pull in is")
+    finally:
+        del PLACES[8:]
+
+
+def test_devanagari_question_gets_hindi(no_models):
+    _, out = ask("सबसे पास पेट्रोल पंप", lang="en")
+    assert out["lang"] == "hi" and out["answer"].startswith("सबसे पास")

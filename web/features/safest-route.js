@@ -24,6 +24,7 @@
 
   let data = null, key = null, layer = null, seq = 0;
 
+  const label = (r) => (Kohra.state.lang === "hi" ? r.label_hi || r.label : r.label) || t("sr_route", { n: r.route + 1 });
   const hm = (min) => t("sr_time", { h: Math.floor(min / 60), m: String(min % 60).padStart(2, "0") });
   const when = (iso) => (typeof fmt === "function" ? fmt(iso) : iso.slice(11, 16));
 
@@ -36,7 +37,7 @@
     data.routes.forEach((r, i) => {
       if (r.route === cur) return; // the shown road is the app's own coloured line
       L.polyline(r.path, { color: COLORS[i % 3], weight: 4, opacity: 0.75, dashArray: "8 8" })
-        .bindTooltip(r.via ? t("sr_via", { via: r.via }) : t("sr_route", { n: r.route + 1 })).addTo(layer);
+        .bindTooltip(label(r)).addTo(layer);
     });
   }
 
@@ -48,17 +49,17 @@
     const cards = $(".sr-cards");
     cards.replaceChildren();
     if (data.routes.length < 2) { $(".sr-status").textContent = t("sr_one"); return; }
+    $(".sr-status").textContent = "";
     data.routes.forEach((r, i) => {
       const c = document.createElement("div");
       c.className = `sr-card${r.safest ? " safest" : ""}${r.route === cur ? " current" : ""}`;
       c.style.borderLeftColor = COLORS[i % 3];
-      const via = Kohra.state.lang === "hi" ? r.via_hi || r.via : r.via;
-      const name = via ? t("sr_via", { via }) : t("sr_route", { n: r.route + 1 });
-      const fog = r.dense_km ? t("sr_dense", { km: r.dense_km }) : r.fog_km ? t("sr_fog", { km: r.fog_km }) : t("sr_no_fog");
+      const name = label(r);
+      const fog = r.fog_km ? t("sr_fog", { km: r.fog_km }) : t("sr_no_fog");
       c.innerHTML = `<div class="sr-head"><b class="sr-name"></b><span class="sr-star"></span></div>
         <div class="sr-facts"><span class="sr-fog"></span><span>${Math.round(r.distance_km)} km</span><span>${hm(r.fog_min)}</span></div>`;
       c.querySelector(".sr-name").textContent = name;
-      c.querySelector(".sr-star").textContent = r.safest ? t("sr_safest") : "";
+      c.querySelector(".sr-star").textContent = r.safest ? t("sr_safest") : data.similar && r.fastest ? t("sr_fastest") : "";
       c.querySelector(".sr-fog").textContent = fog;
       if (r.route === cur) {
         const s = document.createElement("span");
@@ -75,7 +76,8 @@
       }
       cards.appendChild(c);
     });
-    $(".sr-status").textContent = "";
+    // no star unless one road is clearly better (15 % fewer fog km, or a better worst band)
+    $(".sr-status").textContent = data.similar ? t(data.routes.every((r) => !r.fog_km) ? "sr_no_fog_all" : "sr_similar") : "";
     draw();
   }
 

@@ -44,13 +44,15 @@
 
   function render() {
     title.textContent = t("ak_title");
-    mic.textContent = rec ? t("ak_listening") : t("ak_mic");
+    // Moving: no text box at all, one big tap-to-talk area and the last answer in large text
+    el.classList.toggle("ak-moving", moving());
+    mic.textContent = rec ? t("ak_listening") : moving() ? t("ak_tap_talk") : t("ak_mic");
     mic.hidden = !Recognition;
     input.placeholder = t("ak_placeholder");
     sendBtn.textContent = t("ak_send");
     input.disabled = sendBtn.disabled = moving() || busy;
     mic.disabled = busy;
-    const note = Recognition ? t("ak_moving_voice") : t("ak_moving");
+    const note = Recognition ? "" : t("ak_moving"); // with a mic, the big Tap to talk button says it all
     if (moving() && !busy && !rec && !status.textContent) status.textContent = note;
     else if (!moving() && [t("ak_moving"), t("ak_moving_voice"), t("ak_eyes")].includes(status.textContent)) status.textContent = "";
   }
@@ -84,8 +86,7 @@
   }
 
   /* Polly voice if the API has it, else the browser's; both go through the site's one speech queue. */
-  function say(text) {
-    const lang = Kohra.state.lang;
+  function say(text, lang = Kohra.state.lang) {
     Kohra.speak(text, {
       priority: "answer", lang, tag: "ask",
       audio: async () => {
@@ -116,17 +117,19 @@
       const out = await Kohra.api("/ask", body);
       Kohra.copilot?.act(out.actions);
       input.value = "";
-      if (moving()) { // speech out only: nothing to read on screen
-        answerEl.textContent = sourceEl.textContent = "";
-        status.textContent = t("ak_eyes");
-        say(firstSentences(out.answer, 2));
+      if (moving()) { // 2 sentences, spoken; shown large so a glance is enough
+        const short = firstSentences(out.answer, 2);
+        answerEl.textContent = short;
+        sourceEl.textContent = "";
+        status.textContent = "";
+        say(short, out.lang);
         Kohra.emit("ask:answer", { text: out.answer, moving: true });
       } else {
         answerEl.textContent = out.answer;
         Kohra.emit("ask:answer", { text: out.answer, moving: false });
         sourceEl.textContent = t(out.source === "rules" || out.worded_by === "rules" ? "ak_source_rules" : "ak_source_ai");
         status.textContent = "";
-        say(out.answer);
+        say(out.answer, out.lang); // a question in Devanagari is answered in Hindi
       }
     } catch (e) {
       status.textContent = e?.text || t("ak_error");

@@ -228,6 +228,7 @@ const Ride = (() => {
     Kohra.emit("ride:position", {
       lat, lon, speed: st.speed == null ? null : Math.round(st.speed), km: st.km, sim: st.sim, offRoute: st.ann.offRoute, accuracy,
       at: localIso(st.clock), heading: Math.round(C.headingAt(st.route, st.km)),
+      left_h: st.remainingH, left_km: Math.max(0, st.route.total - st.km), // the ETA line's own numbers
     });
     emitZone();
     if (!st.arrived && st.km >= st.route.total - 0.3) {
@@ -382,7 +383,8 @@ const Ride = (() => {
     if (st.paused && st.pos) {
       st.speed = 0;
       Kohra.emit("ride:position", { lat: st.pos[0], lon: st.pos[1], speed: 0, km: st.km, sim: true, offRoute: st.ann.offRoute, accuracy: 0,
-        at: st.clock ? localIso(st.clock) : undefined, heading: Math.round(C.headingAt(st.route, st.km)) });
+        at: st.clock ? localIso(st.clock) : undefined, heading: Math.round(C.headingAt(st.route, st.km)),
+        left_h: st.remainingH, left_km: Math.max(0, st.route.total - st.km) });
     }
     render();
   };

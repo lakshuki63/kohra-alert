@@ -2,6 +2,7 @@ Kohra.i18n({
   en: {
     ak_title: "Ask Kohra",
     ak_mic: "Ask by voice",
+    ak_tap_talk: "Tap to talk",
     ak_listening: "Listening…",
     ak_placeholder: "Ask about fog or speed on your route",
     ak_send: "Ask",
@@ -19,6 +20,7 @@ Kohra.i18n({
   hi: {
     ak_title: "कोहरा से पूछें",
     ak_mic: "बोलकर पूछें",
+    ak_tap_talk: "बोलने के लिए टैप करें",
     ak_listening: "सुन रहा हूँ…",
     ak_placeholder: "अपने रास्ते पर कोहरे या रफ़्तार के बारे में पूछें",
     ak_send: "पूछें",

@@ -212,10 +212,16 @@ class Toolbox:
 
     def _t_nearby(self, args):
         kind = str(args.get("kind") or "rest")
-        out = here.nearby(self.ride(), kind, self.finder)
+        r = self.ride()
+        out = here.nearby(r, kind, self.finder)
         if out["places"]:
             self.actions.append({"type": "places", "kind": kind, "places": out["places"]})
-        self._say(here.say_nearby(out, self.lang == "hi"))
+        if kind == "rest":  # waiting out fog: relative to the next fog stretch
+            z = r.zone()
+            out["zone"] = z and {"start_km": round(z["start_km"]), "end_km": round(z["end_km"]), "inside": r.inside(z)}
+            self._say(here.say_wait(out, self.lang == "hi"))
+        else:
+            self._say(here.say_nearby(out, self.lang == "hi"))
         return out
 
     def _t_weather_here(self, args):

@@ -59,6 +59,7 @@ KIND_WORD = {
     "rest": ("safe place to stop", "रुकने की सुरक्षित जगह"), "toilet": ("fuel station or dhaba with a toilet", "शौचालय वाला पेट्रोल पंप या ढाबा"),
     "hospital": ("hospital", "अस्पताल"), "police": ("police station", "पुलिस थाना"), "ev": ("EV charger", "EV चार्जर"),
 }
+EXIT_RE = re.compile(r"\bexit\b|\bramp\b|interchange|एग्ज़िट|निकास", re.I)
 LPG_WORDS = ("indane", "bharatgas", "bharat gas", "hp gas", "gas agency", "gas service", "lpg")
 BAND_KEYS = ["very_dense", "dense", "moderate", "shallow", "clear"]
 BAND_EN = {"very_dense": "under 50 m", "dense": "50 to 200 m", "moderate": "200 to 500 m"}
@@ -90,10 +91,13 @@ def clean_here(raw) -> dict | None:
     }
     if isinstance(raw.get("route_id"), str) and re.fullmatch(r"[0-9a-f]{40}", raw["route_id"]):
         out["route_id"] = raw["route_id"]
-    try:
-        out["at"] = datetime.fromisoformat(str(raw.get("at") or "")[:16])
+    try:  # the ride clock: a demo ride replays a later departure ("clock" is accepted too)
+        out["at"] = datetime.fromisoformat(str(raw.get("at") or raw.get("clock") or "")[:16])
     except ValueError:
         out["at"] = None
+    # Ride Mode's own ETA (ride-core etaHours with your pace): the spoken ETA must match the screen
+    out["left_h"] = _num(raw.get("left_h"), 0, 48)
+    out["left_km"] = _num(raw.get("left_km"), 0, 5000)
     if out["km"] is None and (out["lat"] is None or out["lon"] is None):
         return None
     return {k: v for k, v in out.items() if v is not None}
@@ -296,14 +300,20 @@ def fog_ahead(ride: Ride, zone=None) -> dict:
 
 
 def eta(ride: Ride, label: str = "") -> dict:
+    """Arrival from the ride clock. In Ride Mode the screen's own estimate (here.left_h, with your pace)
+    is used, so the spoken time is the one on the ETA line; else this module's forward() estimate."""
     pts = ride.result["points"]
     plain_h = max(0.0, pts[-1]["eta_h"] - eta_at(pts, ride.km))
-    arrive = ride.at + timedelta(hours=ride.left_h)
+    left_h = ride.here.get("left_h")
+    left_h = ride.left_h if left_h is None else left_h
+    left_km = ride.here.get("left_km")
+    arrive = ride.at + timedelta(hours=left_h)
     dest = label.split("→")[-1].strip() if "→" in label else ""
     return {
-        "destination": dest or None, "km_left": round(ride.total_km - ride.km),
+        "destination": dest or None, "km_left": round(ride.total_km - ride.km if left_km is None else left_km),
         "arrive_at": arrive.strftime("%H:%M"), "arrive_day": arrive.strftime("%Y-%m-%d"),
-        "hours_left": round(ride.left_h, 2), "fog_delay_min": max(0, _round((ride.left_h - plain_h) * 60)),
+        "hours_left": round(left_h, 2), "fog_delay_min": max(0, _round((left_h - plain_h) * 60)),
+        "clock": ride.at.strftime("%H:%M"),
     }
 
 
@@ -392,7 +402,12 @@ def nearby(ride: Ride, kind: str, finder, ahead_km=LOOK_AHEAD_KM, limit=3, zone=
         seen.add(key)
         out.append({"name": it["name"], "type": k, "km": round(km, 1), "km_ahead": round(km - ride.km, 1),
                     "off_road_m": round(off), "fog": fog_side(ride, km, zone), "lat": it["lat"], "lon": it["lon"]})
-    out.sort(key=lambda p: p["km"])
+    if kind == "rest":
+        # a place to wait out fog: never a highway exit or ramp; before the fog first, nearest first
+        out = [p for p in out if not EXIT_RE.search(p["name"])]
+        out.sort(key=lambda p: (p["fog"] not in ("before_fog", None), p["km"]))
+    else:
+        out.sort(key=lambda p: p["km"])
     return {"kind": kind, "km_now": round(ride.km), "looked_ahead_km": round(min(ahead_km, ride.total_km - ride.km)),
             "places": out[:limit], "search_failed": failed and not out}
 
@@ -505,6 +520,30 @@ def say_nearby(o, hi) -> str:
         return f"सबसे पास {p['name']} है, {_km(p['km_ahead'])} किमी आगे{s}।{more}{note}"
     more = f" Then {ps[1]['name']} at {_km(ps[1]['km_ahead'])} km." if len(ps) > 1 else ""
     return f"Nearest is {p['name']}, {_km(p['km_ahead'])} km ahead{s}.{more}{note}"
+
+
+def say_wait(o, hi) -> str:
+    """'Where can I wait out the fog?': before the fog if possible; inside fog, say so first."""
+    ps = o["places"]
+    if o.get("search_failed"):
+        return say_nearby(o, hi)
+    z = o.get("zone")
+    if not ps:
+        return (f"अगले {o['looked_ahead_km']} किमी में रुकने की सुरक्षित जगह नहीं मिली।" if hi
+                else f"I found no safe place to pull in within the next {o['looked_ahead_km']} km.")
+    p = ps[0]
+    d = _km(p["km_ahead"])
+    if z and z["inside"]:
+        return (f"आप पहले से कोहरे में हैं; रुकने की सबसे पास जगह {p['name']} है, {d} किमी आगे।" if hi
+                else f"You're already in fog; the nearest place to pull in is {p['name']}, {d} km ahead.")
+    if z and p["fog"] == "before_fog":
+        return (f"कोहरा किमी {z['start_km']} से शुरू है। उससे पहले {p['name']} पर रुककर इंतज़ार करें, {d} किमी आगे।" if hi
+                else f"Fog starts at km {z['start_km']}. Wait it out at {p['name']}, {d} km ahead, before the fog.")
+    if z:
+        return (f"कोहरे से पहले कोई जगह नहीं; सबसे पास {p['name']} है, {d} किमी आगे, कोहरे के अंदर।" if hi
+                else f"There is no place before the fog; the nearest is {p['name']}, {d} km ahead, inside the fog.")
+    return (f"आगे कोहरा नहीं है; रुकने की सबसे पास सुरक्षित जगह {p['name']} है, {d} किमी आगे।" if hi
+            else f"No fog ahead of you; the nearest safe place to stop is {p['name']}, {d} km ahead.")
 
 
 def say_weather(o, hi, vehicle) -> str:

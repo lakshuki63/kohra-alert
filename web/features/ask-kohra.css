@@ -9,3 +9,10 @@
 .ak-status { margin: 8px 0 0; font-weight: 600; }
 .ak-answer { margin: 8px 0 0; font-size: 17px; line-height: 1.45; }
 .ak-source { margin: 4px 0 0; font-size: 12px; opacity: 0.7; }
+
+/* Moving: one big tap-to-talk target and the last answer in large text; no text box */
+.ak-moving .ak-form { display: none; }
+.ak-moving .ak-row { display: block; }
+.ak-moving .ak-mic { display: block; width: 100%; min-height: 120px; font-size: 26px; font-weight: 700; border-radius: 14px; }
+.ak-moving .ak-answer { font-size: 24px; line-height: 1.35; font-weight: 600; }
+.ak-moving .ak-status:not(:empty) { font-size: 18px; }

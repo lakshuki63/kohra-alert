@@ -16,7 +16,8 @@
 
   function here() {
     if (!Kohra.riding || !pos) return null;
-    const out = { km: pos.km, lat: pos.lat, lon: pos.lon, speed_kmh: pos.speed, heading: pos.heading, at: pos.at };
+    const out = { km: pos.km, lat: pos.lat, lon: pos.lon, speed_kmh: pos.speed, heading: pos.heading, at: pos.at,
+      left_h: pos.left_h, left_km: pos.left_km };
     const id = Kohra.state.result?.route_id;
     if (id) out.route_id = id;
     return out;

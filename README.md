@@ -154,7 +154,7 @@ SageMaker training in the pipeline (script ready), live airport nowcast, offline
 | Ride co-pilot: Ask Kohra knows where you are (fog ahead from your km, nearest fuel/food/hospital/police/EV **ahead**, temperature and feels-like, road class and limit, "can I stop here", arrival time, emergency) | **Live.** 15 questions asked on the live API on 19 Dec (English and Hindi, rider at km 80 of Greater Noida-Agra); Bedrock picked the tool every time except "can I stop here", which is a fixed rule that never goes to a model |
 | Proactive co-pilot: ~12 km before dense fog it names the best stop and asks "stop there?" (voice yes/no or tap), then counts down to it; "fog ends in X km" inside fog; cold alert on a bike | **Live**, checked on the live site with Playwright (390x844, English car and Hindi bike) with a simulated "yes"; not yet on a real phone |
 | Hands-free ask: tap the lower half of the ride screen to talk, question chips while stopped | **Live**, checked on the live site with Playwright; not yet on a real phone. Bluetooth earphone button: not built |
-| Safest road: 2-3 road routes scored for your departure (dense-fog km, time with the fog slowdown), ★ on the safest, "Use this road" | **Live**, checked on the live site with Playwright |
+| Safest road: 2-3 road routes scored for your departure (km where visibility may drop under 500 m, time with the fog slowdown), each with its own label; ★ only if one is clearly safer (15 % fewer fog km or a better worst band), else "All roads have similar fog; take the fastest"; "Use this road" | **Live**, checked on the live site with Playwright |
 | Training on Amazon SageMaker | **Not used.** Script is ready (`ml/sagemaker_job.py`); the deployed model was trained locally with the same `ml/train.py`. |
 | Live airport nowcast, offline PWA | Not built |
 
@@ -349,7 +349,7 @@ Engineering numbers, measured on 19 Dec 2026 (not estimates):
 
 ## Ask Kohra: voice questions (Amazon Bedrock, Nova Lite)
 
-In Ride Mode you can ask about the fog ahead, your safe speed or when to leave, in English or Hindi. While stopped (under 5 km/h) by mic or text box; while moving only by one tap on the mic, and the answer is spoken, never shown, and cut to 2 sentences (`POST /ask`, `POST /speak`, `web/features/ask-kohra*`). The answer is worded from the trip facts the browser sends, and Amazon Polly (voice Kajal) speaks it. Three things can write it, in this order:
+In Ride Mode you can ask about the fog ahead, your safe speed or when to leave, in English or Hindi. While stopped (under 5 km/h) by mic or text box; while moving there is no text box, only one large Tap to talk button; the answer is cut to 2 sentences, spoken and shown in large text. A question written in Devanagari is answered in Hindi whatever the page language (`POST /ask`, `POST /speak`, `web/features/ask-kohra*`). The answer is worded from the trip facts the browser sends, and Amazon Polly (voice Kajal) speaks it. Three things can write it, in this order:
 
 1. **Amazon Nova Lite on Amazon Bedrock** (`apac.amazon.nova-lite-v1:0`, Converse API; the Lambda role is the only credential)
 2. **Qwen** (`qwen/qwen3.8-27b`) on [Groq](https://groq.com/), outside AWS, if Bedrock fails

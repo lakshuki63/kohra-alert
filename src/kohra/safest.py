@@ -11,7 +11,9 @@ Ride Mode drives it (kohra.here.forward: the hour you reach each point, safe spe
   fog_km     km under 500 m (bands 0-2)
   worst_band lowest band met (0 = under 50 m)
   fog_min    drive time with the fog slowdown
-Safest = least dense km, then the better worst band, then less fog, then the shorter time.
+One fog measure everywhere: fog_km, km where visibility may drop under 500 m. A road is starred
+safest only if it is clearly better (15 % fewer fog km than every other, or a better worst band);
+otherwise "all roads have similar fog; take the fastest". Each road gets a distinct label.
 Selecting a route in the page sends route: <index> with the usual /forecast body.
 """
 from __future__ import annotations
@@ -74,7 +76,75 @@ def score(result) -> dict:
 
 
 def rank_key(r):
-    return (r["dense_km"], -r["worst_band"], r["fog_km"], r["fog_min"])
+    """One fog measure everywhere: km where visibility may drop under 500 m (fog_km)."""
+    return (r["fog_km"], -r["worst_band"], r["fog_min"])
+
+
+CLEARLY = 0.85  # the safest road needs at least 15 % fewer fog km than every other, or a better worst band
+
+
+def clearly_better(best, others) -> bool:
+    if not others:
+        return False
+    if all(best["worst_band"] > o["worst_band"] for o in others):
+        return True
+    return all(o["fog_km"] > 0 and best["fog_km"] <= CLEARLY * o["fog_km"] for o in others)
+
+
+NOTE = {"shorter": ("छोटा", "shorter"), "fewer_fog": ("कम कोहरा", "less fog"), "faster": ("तेज़", "faster"), "longer": ("लंबा", "longer")}
+
+
+def hi_names(route) -> dict:
+    """English road name -> its Hindi name, where the map has one."""
+    return {(r[3] or r[5]): (r[4] or r[3] or r[5]) for r in route.get("roads") or [] if r[3] or r[5]}
+
+
+def labels(alts, out):
+    """A distinct label per road: its most distinctive road name; where two still share one, a second
+    distinctive road, else a note (shorter / less fog / faster / longer)."""
+    kms = [road_km(r) for r in alts]
+    for i, r in enumerate(out):
+        r["label"], r["label_hi"] = r["via"], r["via_hi"]
+    for _ in range(2):
+        groups = {}
+        for i, r in enumerate(out):
+            groups.setdefault(r["label"], []).append(i)
+        for name, idx in groups.items():
+            if len(idx) < 2 or name is None:
+                continue
+            for i in idx:  # another road this one uses and the others in the group don't
+                gain = {n: v - max(kms[j].get(n, 0) for j in idx if j != i) for n, v in kms[i].items() if n != name}
+                if gain:
+                    n = max(gain, key=gain.get)
+                    if gain[n] >= 2 and n not in [out[j]["label"] for j in range(len(out))]:
+                        out[i]["label"] = n
+                        out[i]["label_hi"] = hi_names(alts[i]).get(n, n)
+    groups = {}
+    for i, r in enumerate(out):
+        groups.setdefault(r["label"], []).append(i)
+    for name, idx in groups.items():
+        if len(idx) < 2:
+            continue
+        used = set()
+        rest = sorted(idx, key=lambda i: out[i]["distance_km"])
+        for i in rest:
+            others = [out[j] for j in idx if j != i]
+            r = out[i]
+            for note, ok in (("shorter", all(r["distance_km"] < o["distance_km"] - 0.5 for o in others)),
+                             ("fewer_fog", all(r["fog_km"] < o["fog_km"] for o in others)),
+                             ("faster", all(r["fog_min"] < o["fog_min"] for o in others)),
+                             ("longer", True)):
+                if ok and note not in used:
+                    used.add(note)
+                    r["note"] = note
+                    break
+    for r in out:
+        base_en = f"via {r['label']}" if r["label"] else f"Route {r['route'] + 1}"
+        base_hi = f"{r['label_hi'] or r['label']} से" if r["label"] else f"रास्ता {r['route'] + 1}"
+        if r.get("note"):
+            base_en += f", {NOTE[r['note']][1]}"
+            base_hi += f", {NOTE[r['note']][0]}"
+        r["label"], r["label_hi"] = base_en, base_hi
 
 
 def _thin(path, n=DRAW_POINTS):
@@ -95,10 +165,16 @@ def compare(alts, forecaster) -> dict:
         s = score(res)
         out.append({"route": r.get("alt", i), "route_id": r.get("route_id"), "via": names[i], "via_hi": names_hi[i],
                     "distance_km": r["distance_km"], "duration_min": r["duration_min"], **s, "path": _thin(r["path"])})
+    labels(alts, out)
     best = min(range(len(out)), key=lambda i: rank_key(out[i]))
+    fastest = min(range(len(out)), key=lambda i: out[i]["fog_min"])
+    clear = clearly_better(out[best], [r for i, r in enumerate(out) if i != best])
     for i, r in enumerate(out):
-        r["safest"] = i == best
-    return {"depart": out[0]["depart"], "safest": out[best]["route"], "routes": out}
+        r["safest"] = clear and i == best
+        r["fastest"] = i == fastest
+    return {"depart": out[0]["depart"], "safest": out[best]["route"] if clear else None,
+            "similar": not clear, "fastest": out[fastest]["route"], "measure": "fog_km: km where visibility may drop under 500 m",
+            "routes": out}
 
 
 def compare_trip(body) -> dict:
@@ -114,33 +190,28 @@ def compare_trip(body) -> dict:
 
 
 def for_model(out) -> dict:
-    return {"depart": out["depart"][11:16], "safest_route": out["safest"],
-            "routes": [{k: r[k] for k in ("route", "via", "distance_km", "dense_km", "fog_km", "fog_min")} for r in out["routes"]]}
+    return {"depart": out["depart"][11:16], "safest_route": out["safest"], "similar_fog": out["similar"],
+            "routes": [{k: r[k] for k in ("route", "label", "distance_km", "fog_km", "fog_min")} for r in out["routes"]]}
 
 
 def say(out, hi) -> str:
     rs = out["routes"]
-    best = next(r for r in rs if r["safest"])
-    via = (best.get("via_hi") if hi else None) or best.get("via")
-    name_en = f"the route via {via}" if via else f"route {best['route'] + 1}"
-    name_hi = f"{via} वाला रास्ता" if via else f"रास्ता {best['route'] + 1}"
     if len(rs) == 1:
         return "इस यात्रा के लिए एक ही सड़क रास्ता मिला।" if hi else "There is only one road route for this trip."
-    others = [r for r in rs if not r["safest"]]
-    o = min(others, key=rank_key)
-    if best["dense_km"] == o["dense_km"] == 0 and best["fog_km"] == o["fog_km"] == 0:
-        return (f"किसी भी रास्ते पर कोहरा नहीं दिख रहा; {name_hi} {best['fog_min']} मिनट का है।" if hi
-                else f"No fog on any route at this time; {name_en} takes {best['fog_min']} minutes.")
-    if best["dense_km"] == o["dense_km"]:
-        if hi:
-            return (f"सबसे सुरक्षित {name_hi} है: इस पर {best['fog_km']} किमी कोहरा है, दूसरे पर {o['fog_km']} किमी। "
-                    f"इसमें कोहरे की धीमी रफ़्तार के साथ {best['fog_min']} मिनट लगेंगे।")
-        return (f"Safest is {name_en}: {best['fog_km']} km of fog against {o['fog_km']} km on the next best. "
-                f"It takes {best['fog_min']} minutes with the fog slowdown.")
+    name = lambda r: r["label_hi"] if hi else r["label"]  # noqa: E731
+    fast = next(r for r in rs if r["fastest"])
+    if all(r["fog_km"] == 0 for r in rs):
+        return (f"किसी भी रास्ते पर कोहरा नहीं दिख रहा; सबसे तेज़ {name(fast)} है, {fast['fog_min']} मिनट।" if hi
+                else f"No fog on any road at this time; the fastest is {name(fast)}, {fast['fog_min']} minutes.")
+    if out["similar"]:
+        return (f"सभी रास्तों पर कोहरा लगभग बराबर है; सबसे तेज़ लें: {name(fast)}, कोहरे की धीमी रफ़्तार के साथ {fast['fog_min']} मिनट।" if hi
+                else f"All roads have similar fog; take the fastest: {name(fast)}, {fast['fog_min']} minutes with the fog slowdown.")
+    best = next(r for r in rs if r["safest"])
+    o = min((r for r in rs if not r["safest"]), key=rank_key)
     if hi:
-        return (f"सबसे सुरक्षित {name_hi} है: {best['dense_km']} किमी घना कोहरा, दूसरे पर {o['dense_km']} किमी। "
-                f"इसमें कोहरे की धीमी रफ़्तार के साथ {best['fog_min']} मिनट लगेंगे।")
-    return (f"Safest is {name_en}: {best['dense_km']} km of dense fog against {o['dense_km']} km on the next best. "
+        return (f"सबसे सुरक्षित {name(best)} है: {best['fog_km']} किमी पर दृश्यता 500 मीटर से कम हो सकती है, अगले पर {o['fog_km']} किमी। "
+                f"कोहरे की धीमी रफ़्तार के साथ {best['fog_min']} मिनट।")
+    return (f"Safest is {name(best)}: {best['fog_km']} km where visibility may drop under 500 m, against {o['fog_km']} km on the next best. "
             f"It takes {best['fog_min']} minutes with the fog slowdown.")
 
 

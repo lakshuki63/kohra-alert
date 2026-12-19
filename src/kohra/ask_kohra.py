@@ -329,6 +329,8 @@ def ask(req):
     if not 1 <= len(text) <= MAX_TEXT:
         raise ValueError(f"text must be 1-{MAX_TEXT} characters")
     lang = _lang(body)
+    if re.search(r"[\u0900-\u097F]", text):  # asked in Devanagari: answer in Hindi whatever the page language
+        lang = "hi"
     raw = body.get("context")
     ctx = clean_context(raw)
     trip = copilot.clean_trip(raw.get("trip")) if isinstance(raw, dict) and routes.enabled(copilot.FEATURE) else None
@@ -340,7 +342,10 @@ def ask(req):
     if matched and matched[0] not in {sp["toolSpec"]["name"] for sp in toolbox.specs()}:
         matched = None
     answer, source = None, "rules"
-    if matched and matched[0] in ("can_stop_here", "emergency"):
+    riding = bool(pos) and pos.get("km") is not None
+    # while riding, "where can I wait out the fog" is answered from your km by rule (the Plan tab keeps the
+    # pull-over plan for the chosen departure, which the model picks there)
+    if matched and (matched[0] in ("can_stop_here", "emergency") or (riding and matched == ("nearby", {"kind": "rest"}))):
         toolbox.run(*matched)
         answer = toolbox.summary()
     for model in (bedrock, llm):
