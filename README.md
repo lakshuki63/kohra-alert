@@ -18,7 +18,7 @@
 
 *WeMakeDevs Winter Hacks 2026 · theme: helping people get through winter*
 
-[Problem](#-problem-statement) · [Solution](#-proposed-solution) · [Architecture](#-system-architecture) · [Technical approach](#-technical-approach) · [Feasibility](#-feasibility-and-viability) · [Impact](#-impact-and-benefits) · [Built / not built](#-what-is-built-and-what-is-not) · [Run it](#%EF%B8%8F-run-it)
+[Problem](#problem-statement) · [Solution](#proposed-solution) · [Architecture](#system-architecture) · [Technical approach](#technical-approach) · [Feasibility](#feasibility-and-viability) · [Impact](#impact-and-benefits) · [Built / not built](#what-is-built-and-what-is-not) · [Run it](#run-it)
 
 </div>
 
@@ -26,7 +26,7 @@
 
 ---
 
-## 🎯 Problem statement
+## Problem statement
 
 Every winter, dense fog (*kohra*) covers the Indo-Gangetic plain. Visibility drops below 50 m within minutes, and vehicles pile up on the Yamuna Expressway, NH44 and NH48.
 
@@ -40,7 +40,7 @@ Ravi drives a dairy van from Noida to Agra on the Yamuna Expressway. He leaves a
 
 With Kohra Alert he types *Noida → Agra*, picks **Truck**, and gets one answer: *"Dense fog likely: better leave at 09:00."* If he must go at 5, the phone, mounted on the dash, tells him in Hindi to keep under 25 km/h near km 138 *before* he reaches it. If he misses a check-in, his family gets an email with his last location.
 
-## 💡 Proposed solution
+## Proposed solution
 
 A winter road co-pilot in three moments:
 
@@ -55,9 +55,9 @@ A winter road co-pilot in three moments:
 - **Real ML, honestly measured.** Four XGBoost models, one per IMD fog level, trained on 16 winters at 19 airports and tested on a winter they never saw, with a 16-winter backtest and a public live track record.
 - **Predicts anywhere on a road.** Weather-only features mean it works at any point on a highway, not only at airports.
 - **It decides *and* speaks.** Not a map layer: a departure time, a safe speed and a voice in the driver's own language.
-- **Honest about its limits.** Live skill is lower than the test score, and the app says so (see [Results](#-results-measured-not-promised)).
+- **Honest about its limits.** Live skill is lower than the test score, and the app says so (see [Results](#results-measured-not-promised)).
 
-## 🏗️ System architecture
+## System architecture
 
 ![Kohra Alert architecture](docs/architecture.svg)
 
@@ -100,7 +100,7 @@ sequenceDiagram
     P-->>W: answer text + Polly audio (Hindi voice Kajal)
 ```
 
-## 🔧 Technical approach
+## Technical approach
 
 | Layer | Choice | Why |
 |---|---|---|
@@ -113,17 +113,17 @@ sequenceDiagram
 | **Alerts** | EventBridge hourly sweep → SNS email | Serverless, no always-on server |
 | **Frontend** | Plain HTML/JS + Leaflet on AWS Amplify | Light enough for a phone on a highway |
 
-Full details: [The ML](#-the-ml-learn-at-airports-predict-anywhere) · [Safe speed](#%EF%B8%8F-safe-speed) · [Results](#-results-measured-not-promised) · [Architecture details](#%EF%B8%8F-architecture-on-aws-details)
+Full details: [The ML](#the-ml-learn-at-airports-predict-anywhere) · [Safe speed](#safe-speed) · [Results](#results-measured-not-promised) · [Architecture details](#architecture-on-aws-details)
 
-## 📈 Feasibility and viability
+## Feasibility and viability
 
 - **Technically proven:** it is live, on real AWS services, with a public repo and tests.
 - **Data is free and open:** Open-Meteo (CC BY 4.0), IEM METAR, OpenStreetMap. No paid weather feed.
-- **Costs scale with use:** serverless and pay-per-use. On 19 Dec the AWS bill was $0.13 month to date, inside the free credits (see [Cost](#-cost)).
+- **Costs scale with use:** serverless and pay-per-use. On 19 Dec the AWS bill was $0.13 month to date, inside the free credits (see [Cost](#cost)).
 - **Works on a normal phone:** no app install, no special hardware, English and Hindi.
-- **Honest risks:** forecast accuracy is limited (live skill below test skill), Open-Meteo is a third-party dependency, and the safe-speed figures are guidance, not a guarantee. See [Limitations](#%EF%B8%8F-limitations-read-before-trusting-it).
+- **Honest risks:** forecast accuracy is limited (live skill below test skill), Open-Meteo is a third-party dependency, and the safe-speed figures are guidance, not a guarantee. See [Limitations](#limitations-read-before-trusting-it).
 
-## 🌍 Impact and benefits
+## Impact and benefits
 
 - **Drivers** (commuters, truck and bus operators, families on winter trips) get a concrete leave-time and a speed instead of a regional warning.
 - **Families** know where a loved one is and get an alert if a check-in is missed.
@@ -131,13 +131,13 @@ Full details: [The ML](#-the-ml-learn-at-airports-predict-anywhere) · [Safe spe
 - **Complements IMD, does not replace it:** every answer points to IMD for official warnings.
 - **Scalable:** weather-only features mean the same model scores any road in the fog belt; adding airports extends where it can learn.
 
-## 🔭 Future scope *(not built)*
+## Future scope *(not built)*
 
 SageMaker training in the pipeline (script ready), live airport nowcast, offline mode, per-vehicle profiles, highway-authority integrations.
 
 ---
 
-## ✅ What is built, and what is not
+## What is built, and what is not
 
 | Feature | Status |
 |---|---|
@@ -153,7 +153,7 @@ SageMaker training in the pipeline (script ready), live airport nowcast, offline
 | Live airport nowcast, offline PWA, vehicle profiles | Not built |
 
 
-## 🧭 Feature tour
+## Feature tour
 
 The site has three parts: a landing page, **Plan a trip** (plain words, for anyone) and **How it works** (the technical detail). Links are shareable: `#plan`, `#how`.
 
@@ -174,7 +174,7 @@ The site has three parts: a landing page, **Plan a trip** (plain words, for anyo
 
 **How it works** (in the app): the model card, all four fog levels with their scores, the calibration chart, the 16-winter backtest, the public track record (every evening the next day's forecast for 19 airports is saved and later scored against what they reported), the safe-speed formula and table, data sources, the AWS architecture and the limitations.
 
-## 🧠 The ML: learn at airports, predict anywhere
+## The ML: learn at airports, predict anywhere
 
 Airports report real visibility every 30 minutes (METAR). Highways don't. So:
 
@@ -191,7 +191,7 @@ Airports report real visibility every 30 minutes (METAR). Highways don't. So:
 | **Tuning** | Optuna (`ml/tune.py`) on winters inside the training years only. |
 | **Serving** | Trees exported to compact JSON and evaluated by a ~60-line pure-Python scorer in Lambda. No numpy or xgboost in the Lambda, and parity with XGBoost is checked to 1e-4 on every training run. |
 
-## 📊 Results (measured, not promised)
+## Results (measured, not promised)
 
 **Test winter 2025-26**, which the model never saw, scored on recorded weather:
 
@@ -230,7 +230,7 @@ All four IMD levels on the test winter:
 
 Full numbers: [`src/model/metrics.json`](src/model/metrics.json) and [`src/model/backtest.json`](src/model/backtest.json). They are also shown in the app's "How it works" card.
 
-## 🛣️ Safe speed
+## Safe speed
 
 You should be able to stop within the distance you can see: `d = v·t + v²/(2a)`, with reaction time t = 2.5 s and braking a = 3.4 m/s² for a car, 2.5 for a bike and 2.0 for a truck, all ×0.7 because fog wets the road (2.38, 1.75 and 1.4 m/s²). Solved for v (`src/kohra/safety.py`).
 
@@ -248,9 +248,9 @@ Each sentence of a warning comes from the level that triggered it: the dense-fog
 
 Even 75 % of the lower edge isn't a guarantee: if you can see less, slow down more.
 
-## ☁️ Architecture on AWS (details)
+## Architecture on AWS (details)
 
-The diagram is at the top of this page ([System architecture](#%EF%B8%8F-system-architecture)). The same flow as text, then a service-by-service table:
+The diagram is at the top of this page ([System architecture](#system-architecture)). The same flow as text, then a service-by-service table:
 
 ```
             ┌────────────── AWS Amplify Hosting (web/) ───────────────┐
@@ -290,7 +290,7 @@ The diagram is at the top of this page ([System architecture](#%EF%B8%8F-system-
 | **Amplify Hosting** | Static frontend, auto-deployed from GitHub |
 | **SAM / CloudFormation** | All infrastructure as code (`template.yaml`) |
 
-## 🛠️ Run it
+## Run it
 
 ```bash
 pip install -r requirements-dev.txt
@@ -303,7 +303,7 @@ python scripts/dev_server.py              # http://localhost:8000, real forecast
 
 Deploying to AWS: see [`docs/DEPLOY.md`](docs/DEPLOY.md). The live stack runs in **ap-southeast-2 (Sydney)**. The API only calls Open-Meteo, so the region choice changes little for users in India.
 
-## 📚 Related work
+## Related work
 
 - **[IMD Fog Warning Portal](https://dss.imd.gov.in/dwr_img/GIS/fogwarningportal/main.html)**: the official source. It maps fog warnings for national highways and railways, by day, up to five days ahead. Check it first.
 - **WiFEX (IITM Pune / MoES)**: the Winter Fog Experiment at Delhi airport. [Pithani et al. (2020)](https://impacts.ucar.edu/en/publications/real-time-forecast-of-dense-fog-events-over-delhi-the-performance/) ran the WRF weather model at 2 km and report a hit rate of 0.78 over 43 very dense fog episodes.
@@ -312,7 +312,7 @@ Deploying to AWS: see [`docs/DEPLOY.md`](docs/DEPLOY.md). The live stack runs in
 
 We build on this work rather than claim to beat it. Those efforts forecast fog for an area or an airport. Kohra Alert applies a similar model to a driver's question: on this road, at this departure time, how bad is the worst stretch, and would leaving later help?
 
-## 🏔️ Hill Mode: black ice and snow (rule-based, not ML)
+## Hill Mode: black ice and snow (rule-based, not ML)
 
 The fog model knows nothing about ice, so mountain stretches get a separate, plainly rule-based check (`src/kohra/hill.py`, `POST /hill`, `web/features/hill-mode*`). It is **not** a trained model and has not been backtested.
 
@@ -330,7 +330,7 @@ Why it matters (press reports of black-ice restrictions and crashes on the Manal
 - [Pile-up near Atal Tunnel in Manali](https://www.tribuneindia.com/news/himachal/pile-up-near-atal-tunnel-in-manali-371612), The Tribune
 - [Over 200 vehicles stranded near Atal Tunnel guided out after heavy snow](https://www.outlookindia.com/national/over-200-vehicles-stranded-near-atal-tunnel-guided-out-after-heavy-snow-several-roads-shut), Outlook India
 
-## 🎙️ Ask Kohra: voice questions (Amazon Bedrock, Nova Lite)
+## Ask Kohra: voice questions (Amazon Bedrock, Nova Lite)
 
 In Ride Mode, while stopped (under 5 km/h), you can ask about the fog ahead, your safe speed or when to leave, in English or Hindi, by mic or text box (`POST /ask`, `POST /speak`, `web/features/ask-kohra*`). The answer is worded from the trip facts the browser sends, and Amazon Polly (voice Kajal) speaks it. Three things can write it, in this order:
 
@@ -340,7 +340,7 @@ In Ride Mode, while stopped (under 5 km/h), you can ask about the fog ahead, you
 
 A model is told to use the app's numbers exactly and never to say whether an official warning exists. If its answer states a speed that is not in the trip facts, or it errors, times out or returns nothing, the next one answers. When Groq answers, the question and trip facts go to Groq.
 
-## ⚠️ Limitations (read before trusting it)
+## Limitations (read before trusting it)
 
 - **Guidance, not an official warning.** Always follow IMD.
 - Training features come from ERA5 reanalysis (~25 km), while live forecasts come from Open-Meteo's forecast models. The two have different biases, so probabilities are approximate. Training on archived forecasts instead did not help (see Results).
@@ -348,11 +348,11 @@ A model is told to use the app's numbers exactly and never to say whether an off
 - Forecast points are every ~10 km along the road (~40 points at most), so a fog patch between two points can be missed.
 - The safe speed assumes a dry-road braking figure ×0.7 for cars and fixed figures for bikes and trucks; worn tyres, loads and road surface can make real stopping distances longer.
 
-## 💰 Cost
+## Cost
 
 Everything is pay-per-use, with nothing running when nobody uses it: Lambda, API Gateway, DynamoDB (on-demand, TTL), EventBridge, SNS email, Amplify Basic and Amazon Location. Forecasts are cached in DynamoDB so one Open-Meteo call serves many requests. Polly speech is only generated for short answers (600 characters at most). Ask Kohra calls Nova Lite on Bedrock (Groq only if that fails); a question is capped at 300 characters and the reply at 200 tokens. We have not measured a monthly bill at real traffic; at hackathon scale it sits inside the free tier and promotional credits.
 
-## 🙏 Credits & licences
+## Credits & licences
 
 - Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), ERA5 reanalysis (Copernicus)
 - Visibility labels: [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) METAR archive
