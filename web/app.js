@@ -630,24 +630,40 @@ function renderModel() {
       pct(m[k].threshold), mean[k] ? f2(mean[k].pr_auc) : "–",
     ]));
   if (m.bands) $("bands-note").textContent = t("bands_note", { e: pct(m.bands.exact), w1: pct(m.bands.within_one), worse: pct(m.bands.worse_than_band_in_fog) });
+  // One small chart per fog level, for calibration and for the backtest.
+  const levels = LEVELS.filter((k) => m[k]);
+  const name = (k) => `${t(`lv_${k}`)} (${t(`lvv_${k}`)})`;
+  const slots = (id) => {
+    const divs = levels.map(() => document.createElement("div"));
+    $(id).replaceChildren(...divs);
+    return divs;
+  };
   if (dn.reliability) {
-    Charts.reliability($("reliability-chart"), {
-      title: t("rel_title"), name: t("rel_name"), idealName: t("rel_ideal"), bins: dn.reliability,
-      tip: (b) => t("rel_tip", { p: pct(b.p), o: pct(b.obs), n: b.n.toLocaleString(locale()) }),
-      tableText: t("table"), head: [t("rel_head"), t("rel_obs"), t("hours")],
-      rows: dn.reliability.map((b) => [pct(b.p), pct(b.obs), b.n.toLocaleString(locale())]),
+    $("rel-head").textContent = t("rel_title");
+    slots("reliability-charts").forEach((el, i) => {
+      const bins = m[levels[i]].reliability || [];
+      Charts.reliability(el, {
+        title: name(levels[i]), name: t("rel_name"), idealName: t("rel_ideal"), bins,
+        tip: (b) => t("rel_tip", { p: pct(b.p), o: pct(b.obs), n: b.n.toLocaleString(locale()) }),
+        tableText: t("table"), head: [t("rel_head"), t("rel_obs"), t("hours")],
+        rows: bins.map((b) => [pct(b.p), pct(b.obs), b.n.toLocaleString(locale())]),
+      });
     });
   }
   if (model.backtest) {
     const ws = model.backtest.winters;
-    Charts.columns($("backtest-chart"), {
-      title: t("bt_title", { n: ws.length }), valueName: "PR-AUC", refName: t("bt_chance"),
-      items: ws.map(({ label, dense: d }) => ({
-        label, value: d.pr_auc, ref: d.base_rate,
-        tip: t("bt_tip", { w: label, a: f2(d.pr_auc), c: f2(d.base_rate), r: pct(d.recall), p: pct(d.precision) }),
-      })),
-      tableText: t("table"), head: [t("winter"), t("airports"), "PR-AUC", t("bt_chance"), t("caught_short"), t("right_short")],
-      rows: ws.map((x) => [x.label, x.stations, f2(x.dense.pr_auc), f2(x.dense.base_rate), pct(x.dense.recall), pct(x.dense.precision)]),
+    $("bt-head").textContent = t("bt_title", { n: ws.length });
+    slots("backtest-charts").forEach((el, i) => {
+      const k = levels[i];
+      Charts.columns(el, {
+        title: name(k), valueName: "PR-AUC", refName: t("bt_chance"),
+        items: ws.map((x) => ({
+          label: x.label, value: x[k].pr_auc, ref: x[k].base_rate,
+          tip: t("bt_tip", { w: x.label, a: f2(x[k].pr_auc), c: f2(x[k].base_rate), r: pct(x[k].recall), p: pct(x[k].precision) }),
+        })),
+        tableText: t("table"), head: [t("winter"), t("airports"), "PR-AUC", t("bt_chance"), t("caught_short"), t("right_short")],
+        rows: ws.map((x) => [x.label, x.stations, f2(x[k].pr_auc), f2(x[k].base_rate), pct(x[k].recall), pct(x[k].precision)]),
+      });
     });
   }
 }
