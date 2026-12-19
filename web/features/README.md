@@ -18,7 +18,7 @@ Kohra.i18n({ en: { ak_title: "Ask Kohra" }, hi: { ak_title: "कोहरा स
 
 // <name>.js
 (() => {
-  const box = document.getElementById("plan-extras");   // or ride-extras, how-extras
+  const box = document.getElementById("plan-extras");   // or ride-extras, how-extras, home-extras
   const el = document.createElement("section");
   el.className = "panel";
   box.appendChild(el);
@@ -46,9 +46,14 @@ Use `data-i18n="key"` on static nodes and they re-translate on language switch.
 | `ride:arrive` | `{ km, sim }` |
 | `ride:end` | `{ km, sim, arrived }` |
 | `profile` | the saved profile `{ name, vehicle, family, lang }` (features/profile.js) |
+| `departure` | `{ index, time }` when the selected departure changes (timeline tap or new forecast) |
+| `ride:warning` | `{ kind: "approach" \| "enter" \| "leave" \| "pullover", zone, km }` each warning Ride Mode gives |
+| `pullover:plan` | a `/pullover` answer to show (the co-pilot's find_safe_stop) |
+| `copilot:share` | a Safe Arrival `/trip` answer made by the co-pilot (safe-arrival adopts it while riding) |
 
 **State** (read-only, always current): `Kohra.state.result`, `.trip`, `.selected`, `.lang`, `.view`, `.riding`.
 **API:** `await Kohra.api("/path")` (GET) or `Kohra.api("/path", body)` (POST); throws `AppError` with `.text`.
+**Re-plan:** `Kohra.replan("YYYY-MM-DDTHH:MM")` runs the forecast again for leaving at that time (IST) and shows it.
 
 **Speech:** never call `speechSynthesis` yourself. `Kohra.speak(text, { priority: "warning" | "answer", lang, tag })` queues it (web/speech.js): one voice at a time, warnings first. `Kohra.speech.cancel(tag)` drops only your own lines.
 

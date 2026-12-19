@@ -57,6 +57,13 @@ We build on this work rather than claim to beat it. Those efforts forecast fog f
 - **Not used:** SageMaker (training job script is ready; the deployed model was trained locally).
 - **Not built:** live airport nowcast, offline PWA, vehicle profiles.
 
+## Measured (19 Dec 2026)
+| What | Measured |
+|---|---|
+| Forecast latency, live API | 3.1-4.5 s for a road's first request, 1.3-2.0 s cached (curl from India to the Sydney API) |
+| Tests | 225 pytest tests, all passing (4 of them run 33 Node tests for the browser logic) |
+| AWS cost to date | $0.10 of usage, 1-19 Dec 2026, all covered by credits: $0.00 billed (Cost Explorer; Bedrock not posted yet) |
+
 ## AI tools used
 Claude Code (Anthropic) for research, scaffolding, code and documentation. In the app: Amazon Nova Lite on Amazon Bedrock writes Ask Kohra's answers; the fallback is Qwen (`qwen/qwen3.8-27b`) served by Groq.
 

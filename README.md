@@ -332,6 +332,16 @@ Why it matters (press reports of black-ice restrictions and crashes on the Manal
 - [Pile-up near Atal Tunnel in Manali](https://www.tribuneindia.com/news/himachal/pile-up-near-atal-tunnel-in-manali-371612), The Tribune
 - [Over 200 vehicles stranded near Atal Tunnel guided out after heavy snow](https://www.outlookindia.com/national/over-200-vehicles-stranded-near-atal-tunnel-guided-out-after-heavy-snow-several-roads-shut), Outlook India
 
+## Measured
+
+Engineering numbers, measured on 19 Dec 2026 (not estimates):
+
+| What | Measured | How |
+|---|---|---|
+| Forecast latency, live API | 3.1-4.5 s for a road's first request, 1.3-2.0 s when its route and weather are cached | 6 `POST /forecast` calls with curl from India to the Sydney API: Delhi-Agra, Delhi-Amritsar (the longest), Delhi-Jaipur |
+| Tests | 225 pytest tests, all passing; 4 of them run 33 Node tests for the browser logic (Ride Mode, speech queue, Safe Arrival check-in, bike buzz) | `pytest`, `node --test tests/<file>.test.js` |
+| AWS cost to date | $0.10 of usage from 1 to 19 Dec 2026, all covered by credits: **$0.00 billed**. Amazon Location is $0.098 of it (route and place searches); DynamoDB $0.004; API Gateway, Polly, S3 under $0.001 each | AWS Cost Explorer. It lags about a day, and Bedrock charges have not shown up in it yet |
+
 ## Ask Kohra: voice questions (Amazon Bedrock, Nova Lite)
 
 In Ride Mode you can ask about the fog ahead, your safe speed or when to leave, in English or Hindi. While stopped (under 5 km/h) by mic or text box; while moving only by one tap on the mic, and the answer is spoken, never shown, and cut to 2 sentences (`POST /ask`, `POST /speak`, `web/features/ask-kohra*`). The answer is worded from the trip facts the browser sends, and Amazon Polly (voice Kajal) speaks it. Three things can write it, in this order:
