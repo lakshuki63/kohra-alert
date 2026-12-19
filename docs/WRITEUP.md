@@ -17,6 +17,7 @@ A bilingual (English / Hindi) web app with three parts:
 - **Plan a trip**, in plain words. Enter From, To and your vehicle, and get one answer for leaving now: *Safe to go now*, *Some fog risk: go slower* (with where and how fast), or *Dense fog likely: better leave at 12:00*. A timeline shows every departure hour in the next 18 hours, and the map colours the road by the visibility you would meet when you get there. It adjusts for a tired driver (sleep hours from the user's watch) and can email alerts before a regular trip.
 - **Ride Mode**, for the drive itself. The phone is mounted and hands-free: it follows GPS along the route and speaks fog warnings in English or Hindi 10, 5 and 2 km ahead, on entering and on leaving each fog stretch, with a safe speed for your vehicle. While moving, the screen has only Mute and End ride. A **demo ride** replays any departure with simulated GPS (1× to 120×, with pause): you watch the vehicle drive into the coloured fog stretches and hear each warning where it belongs.
 - **Ask Kohra**, inside Ride Mode: while stopped, ask by voice or text (while moving, one tap on the mic: spoken answer only, 2 sentences) about fog, safe speed or when to leave, in English or Hindi. Amazon Nova Lite on Amazon Bedrock answers from your forecast, with Qwen on Groq and then fixed rules as fallbacks, and Amazon Polly speaks the answer.
+- **Ride co-pilot**: Ask Kohra knows where you are. "Nearest petrol pump", "till where is the fog", "temperature", "is this an expressway", "how far to Agra" are answered from your current km, looking only ahead (Amazon Location for places and road data, Bedrock tool use to pick the tool). "Can I stop here?" is a fixed rule, never a model. About 12 km before dense fog it offers the best stop and asks "stop there?"; say yes and it counts you down to it. Tap the lower half of the ride screen to talk. On the Plan page, 2-3 roads are scored for fog and the safest gets a star.
 - **How it works**, for the technical reader: the model card, all four fog levels, calibration, the 16-winter backtest, the live track record, the safe-speed formula, data sources, the AWS architecture and the limitations.
 
 ## How it works
@@ -53,6 +54,7 @@ We build on this work rather than claim to beat it. Those efforts forecast fog f
 - **Ask Kohra: Amazon Bedrock (Nova Lite), with Groq/Qwen and rules as fallbacks.** Live answers carry `source: "bedrock"`, or `"llm"` (Groq, outside AWS) or `"rules"` if the one before fails or states a speed the app did not give.
 - **Safe Arrival emails tested** on 19 Dec with a real inbox: confirmation, share and check-in alert. The impact was simulated in a browser; not yet tried on a real phone.
 - **Checked on the dev server only** (Playwright, phone size, English and Hindi): one speech queue for all spoken lines, Share on WhatsApp and the "why no email" message, the welcome screen and on-phone profile (no login, no password), Leaflet served from the site itself, foldable Plan sections with one-line summaries, phone-friendly tables, Safe Arrival filled from the profile, a link preview image.
+- **Ride co-pilot live** (19 Dec): 15 questions on the live API in English and Hindi answered from the rider's position; proactive stop offer, tap-to-talk and route cards checked on the live site with Playwright at phone size. Not yet on a real phone.
 - **Rule-based, not ML:** Hill Mode (black ice and snow). Not backtested.
 - **Not used:** SageMaker (training job script is ready; the deployed model was trained locally).
 - **Not built:** live airport nowcast, offline PWA, vehicle profiles.
@@ -61,7 +63,8 @@ We build on this work rather than claim to beat it. Those efforts forecast fog f
 | What | Measured |
 |---|---|
 | Forecast latency, live API | 3.1-4.5 s for a road's first request, 1.3-2.0 s cached (curl from India to the Sydney API) |
-| Tests | 225 pytest tests, all passing (4 of them run 33 Node tests for the browser logic) |
+| Tests | 267 pytest tests, all passing (4 of them run 33 Node tests for the browser logic) |
+| Co-pilot latency, live API | `/ask` with a tool 1.1-5.6 s; road comparison 2.2 s for 3 roads |
 | AWS cost to date | $0.10 of usage, 1-19 Dec 2026, all covered by credits: $0.00 billed (Cost Explorer; Bedrock not posted yet) |
 
 ## AI tools used

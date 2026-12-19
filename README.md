@@ -151,6 +151,10 @@ SageMaker training in the pipeline (script ready), live airport nowcast, offline
 | Hill Mode: black-ice and snow warnings (**rules, not ML, not backtested**) | **Live**, checked in a browser |
 | Welcome screen and profile: name, vehicle, family email, language (no login, no password, kept only on the phone) | Built, checked on the dev server with Playwright at phone size, English and Hindi |
 | Plan page tidy-up: Email alerts, Hill Mode, Rider Guard and Safe Arrival fold into one-line sections (open state kept), tables stack on phones, Safe Arrival reuses the profile, link preview image | Built, checked on the dev server with Playwright at 390x844 and 1440x900, English and Hindi |
+| Ride co-pilot: Ask Kohra knows where you are (fog ahead from your km, nearest fuel/food/hospital/police/EV **ahead**, temperature and feels-like, road class and limit, "can I stop here", arrival time, emergency) | **Live.** 15 questions asked on the live API on 19 Dec (English and Hindi, rider at km 80 of Greater Noida-Agra); Bedrock picked the tool every time except "can I stop here", which is a fixed rule that never goes to a model |
+| Proactive co-pilot: ~12 km before dense fog it names the best stop and asks "stop there?" (voice yes/no or tap), then counts down to it; "fog ends in X km" inside fog; cold alert on a bike | **Live**, checked on the live site with Playwright (390x844, English car and Hindi bike) with a simulated "yes"; not yet on a real phone |
+| Hands-free ask: tap the lower half of the ride screen to talk, question chips while stopped | **Live**, checked on the live site with Playwright; not yet on a real phone. Bluetooth earphone button: not built |
+| Safest road: 2-3 road routes scored for your departure (dense-fog km, time with the fog slowdown), ★ on the safest, "Use this road" | **Live**, checked on the live site with Playwright |
 | Training on Amazon SageMaker | **Not used.** Script is ready (`ml/sagemaker_job.py`); the deployed model was trained locally with the same `ml/train.py`. |
 | Live airport nowcast, offline PWA | Not built |
 
@@ -339,7 +343,8 @@ Engineering numbers, measured on 19 Dec 2026 (not estimates):
 | What | Measured | How |
 |---|---|---|
 | Forecast latency, live API | 3.1-4.5 s for a road's first request, 1.3-2.0 s when its route and weather are cached | 6 `POST /forecast` calls with curl from India to the Sydney API: Delhi-Agra, Delhi-Amritsar (the longest), Delhi-Jaipur |
-| Tests | 225 pytest tests, all passing; 4 of them run 33 Node tests for the browser logic (Ride Mode, speech queue, Safe Arrival check-in, bike buzz) | `pytest`, `node --test tests/<file>.test.js` |
+| Tests | 267 pytest tests, all passing; 4 of them run 33 Node tests for the browser logic (Ride Mode, speech queue, Safe Arrival check-in, bike buzz) | `pytest`, `node --test tests/<file>.test.js` |
+| Co-pilot latency, live API | `/ask` with a tool 1.1-5.6 s (the first question on a road builds its forecast); `/routes/compare` 2.2 s for 3 roads; `/copilot/ahead` 1.0-1.5 s | curl from India to the Sydney API, 19 Dec |
 | AWS cost to date | $0.10 of usage from 1 to 19 Dec 2026, all covered by credits: **$0.00 billed**. Amazon Location is $0.098 of it (route and place searches); DynamoDB $0.004; API Gateway, Polly, S3 under $0.001 each | AWS Cost Explorer. It lags about a day, and Bedrock charges have not shown up in it yet |
 
 ## Ask Kohra: voice questions (Amazon Bedrock, Nova Lite)
@@ -349,6 +354,8 @@ In Ride Mode you can ask about the fog ahead, your safe speed or when to leave, 
 1. **Amazon Nova Lite on Amazon Bedrock** (`apac.amazon.nova-lite-v1:0`, Converse API; the Lambda role is the only credential)
 2. **Qwen** (`qwen/qwen3.8-27b`) on [Groq](https://groq.com/), outside AWS, if Bedrock fails
 3. **Fixed rules** over the same numbers, if both fail
+
+**Co-pilot tools.** In Ride Mode each question carries where you are (km along the road, GPS, speed, ride clock). Bedrock tool use picks one of: `fog_ahead` (start, end, minutes to reach and cross at the safe speed, when it should clear), `nearby(kind)` (Amazon Location SearchNearby around points ahead, projected onto the road: only places ahead of you, nearest 3, before or inside the fog), `weather_here`, `road_here` (road class, name and limit from the route's own spans: RoadAttributes, RouteNumbers, Names), `can_stop_here`, `eta` (with the fog slowdown), `emergency` (nearest hospital and police within 20 km, 112 button, live link) and `compare_routes`. After a tool, the spoken words are the app's own sentence from the tool result, never the model's, so every number comes from the tool. "Can I stop here" is a fixed rule: on an expressway or highway, never on the shoulder, go to the next fuel station or toll plaza ahead; on a local road, pull fully off with hazard lights. The same tools also answer without any model, by matching the question (English and Hindi). The map data has no toilet category, so "toilet" lists the fuel stations and dhabas ahead and says so.
 
 A model is told to use the app's numbers exactly and never to say whether an official warning exists. If its answer states a speed that is not in the trip facts, or it errors, times out or returns nothing, the next one answers. When Groq answers, the question and trip facts go to Groq.
 
