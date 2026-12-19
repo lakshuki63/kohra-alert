@@ -555,3 +555,80 @@ details.fold > .panel > .panel-title:first-child { display: none; }
   .st-scan, .st-ping, .st-wave i { animation: none; }
   .story-stage[data-scene="2"] .st-scan { offset-distance: 50%; }
 }
+
+/* ---------- landing hero scene: a driver, clear road to fog (hero-scene.js) ---------- */
+.hero-scene { position: relative; margin: 0; width: 100%; aspect-ratio: 560 / 420; animation: rise-in .9s .3s cubic-bezier(.2, .7, .2, 1) both; }
+.hv { display: block; width: 100%; height: 100%; overflow: visible;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.hv-sun { transition: opacity 2s ease; }
+.hv-far path { fill: #dcd8cf; }
+.hv-mid { color: #26282c; }
+.hv-tree rect, .hv-pole rect { fill: #26282c; }
+.hv-tree circle, .hv-tree path { fill: #26282c; }
+.hv-pole path { stroke: #26282c; stroke-width: 3; fill: none; }
+.hv-lamp { fill: #f4c430; opacity: .25; transition: opacity 1.5s; }
+.hv-sign rect { fill: #26282c; }
+.hv-sign-face { fill: #fff; stroke: #c4231b; stroke-width: 4; }
+.hv-sign text { font: 700 14px var(--sans); fill: #15171a; }
+.hv-haze { fill: #f3f1ec; opacity: 0; transition: opacity 2.2s ease; }
+.hv-road { fill: #2b2d31; }
+.hv-lane { stroke: #f3f1ec; stroke-width: 4; stroke-dasharray: 30 26; animation: hv-lane .5s linear infinite; }
+.hv-loop { animation: hv-loop 3.2s linear infinite; }
+.hv-slow { animation-duration: 26s; }
+.hv-fast { animation-duration: 3.4s; }
+@keyframes hv-loop { to { transform: translateX(-560px); } }
+@keyframes hv-lane { to { stroke-dashoffset: -56; } }
+.hv-body { animation: hv-bob .42s ease-in-out infinite alternate; }
+@keyframes hv-bob { to { transform: translateY(-1.6px); } }
+.hv-shell { fill: #f4c430; stroke: #15171a; stroke-width: 3; stroke-linejoin: round; }
+.hv-glass { fill: #eef1f3; stroke: #15171a; stroke-width: 3; stroke-linejoin: round; }
+.hv-stripe { stroke: #15171a; stroke-width: 2; stroke-dasharray: 2 6; opacity: .5; }
+.hv-hair { fill: #15171a; }
+.hv-face { fill: #fff; stroke: #15171a; stroke-width: 2.5; }
+.hv-arm { stroke: #15171a; stroke-width: 4; stroke-linecap: round; fill: none; }
+.hv-wheel-s { fill: none; stroke: #15171a; stroke-width: 3; }
+.hv-head { fill: #fff6d6; stroke: #15171a; stroke-width: 2; transition: fill .6s; }
+.hv-tail { fill: #c4231b; }
+.hv-tyre { fill: #15171a; }
+.hv-hub { fill: #f3f1ec; }
+.hv-spoke { stroke: #15171a; stroke-width: 3; }
+.hv-spin { animation: hv-spin .5s linear infinite; }
+@keyframes hv-spin { to { transform: rotate(360deg); } }
+.hv-beam { opacity: 0; transition: opacity 1s ease; }
+.hv-fog { opacity: 0; transition: opacity 2.2s ease; }
+.hv-fog ellipse { fill: #fbfaf7; }
+.hv-drift { animation: hv-drift 9s linear infinite; }
+.hv-drift-fast { animation-duration: 5s; }
+@keyframes hv-drift { to { transform: translateX(-460px); } }
+.hv-chip { position: absolute; left: 8%; top: 6%; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 999px; background: #fff; border: 1px solid var(--rule);
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, .35); font-size: 14px; transition: background .6s, color .6s; }
+.hv-chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px rgba(31, 122, 77, .15); transition: background .6s, box-shadow .6s; }
+.hv-speed { font-size: 13px; color: var(--ink-2); min-width: 6.2ch; text-align: right; }
+.hv-say { position: absolute; right: 4%; top: 30%; max-width: 62%; margin: 0; padding: 12px 16px; border-radius: 14px 14px 4px 14px; background: #15171a; color: #f6f4ef;
+  font: 500 16px/1.35 var(--serif); box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .6); opacity: 0; transform: translateY(10px) scale(.96); transform-origin: bottom right; transition: opacity .4s, transform .4s; }
+.hv-say::after { content: ""; position: absolute; right: 18px; bottom: -8px; border: 8px solid transparent; border-top-color: #15171a; border-bottom: 0; }
+
+/* fog state */
+.hero-scene.is-fog .hv-sun { opacity: .08; }
+.hero-scene.is-fog .hv-haze { opacity: .78; }
+.hero-scene.is-fog .hv-fog { opacity: .95; }
+.hero-scene.is-fog .hv-fog-front { opacity: .55; }
+.hero-scene.is-fog .hv-beam { opacity: 1; }
+.hero-scene.is-fog .hv-head { fill: #ffe08a; }
+.hero-scene.is-fog .hv-lamp { opacity: 1; }
+.hero-scene.is-fog .hv-chip { background: #15171a; color: #f6f4ef; border-color: #15171a; }
+.hero-scene.is-fog .hv-chip i { background: var(--dn); box-shadow: 0 0 0 4px rgba(224, 102, 27, .25); animation: hv-blink 1s ease-in-out infinite; }
+.hero-scene.is-fog .hv-speed { color: #f6c66b; }
+.hero-scene.warn .hv-say { opacity: 1; transform: none; }
+@keyframes hv-blink { 50% { opacity: .35; } }
+.hero-scene.paused *, .hero-scene.still * { animation-play-state: paused !important; }
+
+/* the scene has its own road: the old perspective road behind the hero would compete with it */
+.hero .road { display: none; }
+@media (min-width: 861px) { .hero-inner { grid-template-columns: 1fr 1.08fr; gap: 40px; } .hero-scene { transform-origin: left center; } }
+@media (max-width: 860px) {
+  .hero-scene { max-width: 520px; margin: 0 auto; }
+  .hv-chip { font-size: 13px; padding: 6px 11px; left: 6%; top: 2%; }
+  .hv-say { font-size: 14px; top: 26%; max-width: 70%; }
+}
+@media (prefers-reduced-motion: reduce) { .hero-scene { animation: none; } }

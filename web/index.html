@@ -29,7 +29,7 @@
   <script>/* first visit: hide the page until the welcome screen (features/profile.js) is up */
     try { if (!localStorage.getItem("kohra-welcome") && !sessionStorage.getItem("kohra-welcome")) document.documentElement.classList.add("pf-first"); } catch (_) {}
     setTimeout(() => document.documentElement.classList.remove("pf-first"), 4000); // never hide the page for long</script>
-  <link rel="stylesheet" href="style.css?v=2026121926" />
+  <link rel="stylesheet" href="style.css?v=2026121927" />
 </head>
 <body>
   <!-- line icons, used by the vehicle picker and the landing page -->
@@ -89,17 +89,59 @@
             <a class="btn quiet" href="#how" data-i18n="cta_how"></a>
           </div>
         </div>
-        <figure class="sample" aria-labelledby="sample-cap">
-          <figcaption id="sample-cap" class="kicker" data-i18n="ex_label"></figcaption>
-          <div class="sample-route"><span data-i18n="ex_route"></span><span class="mono" data-i18n="ex_meta"></span></div>
-          <div class="verdict red">
-            <div class="verdict-head"><small data-i18n="when_now"></small><span data-i18n="ex_head"></span></div>
-            <p class="verdict-sub" data-i18n="ex_sub"></p>
-          </div>
-          <div class="sample-bars" aria-hidden="true">
-            <i style="--h:.85" class="r"></i><i style="--h:.92" class="r"></i><i style="--h:.96" class="r"></i><i style="--h:.9" class="r"></i><i style="--h:.8" class="r"></i><i style="--h:.7" class="r"></i><i style="--h:.55" class="y"></i><i style="--h:.38" class="y"></i><i style="--h:.24" class="g"></i><i style="--h:.2" class="g"></i><i style="--h:.16" class="g b"></i><i style="--h:.3" class="y"></i>
-          </div>
-          <div class="sample-axis mono"><span>00:00</span><span>06:00</span><span>11:00</span></div>
+        <!-- animated hero: a driver goes from a clear road into fog; Kohra warns, the speed drops (hero-scene.js) -->
+        <figure class="hero-scene" data-i18n-label="hv_label" role="img">
+          <svg class="hv" viewBox="0 0 560 420" aria-hidden="true">
+            <defs>
+              <filter id="hv-blur" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="14" /></filter>
+              <linearGradient id="hv-beam" x1="0" x2="1"><stop offset="0" stop-color="#ffe7a3" stop-opacity=".95" /><stop offset="1" stop-color="#ffe7a3" stop-opacity="0" /></linearGradient>
+              <radialGradient id="hv-sun"><stop offset=".55" stop-color="#f4c430" /><stop offset="1" stop-color="#f4c430" stop-opacity="0" /></radialGradient>
+            </defs>
+            <circle class="hv-sun" cx="430" cy="96" r="46" fill="url(#hv-sun)" />
+            <g class="hv-far"><g class="hv-loop hv-slow">
+              <path d="M0 300 C 60 250 110 240 170 270 S 280 230 340 262 S 470 236 560 280 V340 H0Z" />
+              <path transform="translate(560 0)" d="M0 300 C 60 250 110 240 170 270 S 280 230 340 262 S 470 236 560 280 V340 H0Z" />
+            </g></g>
+            <g class="hv-mid"><g class="hv-loop hv-fast">
+              <g class="hv-tile">
+                <g class="hv-tree" transform="translate(40 0)"><rect x="-3" y="290" width="6" height="50" /><circle cy="272" r="26" /></g>
+                <g class="hv-pole" transform="translate(150 0)"><rect x="-2" y="230" width="4" height="110" /><path d="M0 232 h22" /><circle cx="24" cy="236" r="4" class="hv-lamp" /></g>
+                <g class="hv-tree" transform="translate(250 0)"><rect x="-3" y="300" width="6" height="40" /><path d="M0 236 L26 304 H-26Z" /></g>
+                <g class="hv-tree" transform="translate(300 0)"><rect x="-3" y="296" width="6" height="44" /><circle cy="280" r="20" /></g>
+                <g class="hv-sign" transform="translate(430 0)"><rect x="-2" y="268" width="4" height="72" /><circle cy="262" r="17" class="hv-sign-face" /><text y="268" text-anchor="middle">80</text></g>
+                <g class="hv-tree" transform="translate(510 0)"><rect x="-3" y="292" width="6" height="48" /><circle cy="268" r="30" /></g>
+              </g>
+            </g></g>
+            <rect class="hv-haze" x="0" y="0" width="560" height="345" />
+            <g class="hv-fog" filter="url(#hv-blur)">
+              <g class="hv-drift"><ellipse cx="80" cy="300" rx="150" ry="46" /><ellipse cx="330" cy="280" rx="170" ry="50" /><ellipse cx="560" cy="300" rx="150" ry="46" /><ellipse cx="790" cy="280" rx="170" ry="50" /><ellipse cx="1040" cy="300" rx="150" ry="46" /></g>
+            </g>
+            <rect class="hv-road" x="0" y="338" width="560" height="82" />
+            <path class="hv-lane" d="M0 382 H560" />
+            <g class="hv-beam"><path d="M470 318 L560 286 L560 356 Z" fill="url(#hv-beam)" /></g>
+            <g class="hv-car">
+              <g class="hv-body">
+                <path class="hv-shell" d="M96 330 q0-24 24-27 l46-6 l40-38 q9-9 22-9 h104 q15 0 26 11 l34 36 l48 7 q22 4 22 26 v12 q0 8-8 8 h-350 q-8 0-8-8z" />
+                <path class="hv-glass" d="M214 262 h48 v40 h-84 z" />
+                <path class="hv-glass" d="M276 262 h36 q8 0 14 6 l30 34 h-80 z" />
+                <path class="hv-stripe" d="M104 322 h330" />
+                <!-- the driver -->
+                <path class="hv-hair" d="M296 276 q-2-16 14-17 q16 0 16 14 q-6-5-14-4 q-8 1-16 7z" />
+                <circle class="hv-face" cx="311" cy="281" r="11" />
+                <path class="hv-arm" d="M303 302 q10-2 26-4" />
+                <ellipse class="hv-wheel-s" cx="334" cy="292" rx="3" ry="11" />
+                <rect class="hv-head" x="430" y="314" width="16" height="9" rx="3" />
+                <rect class="hv-tail" x="94" y="314" width="8" height="10" rx="2" />
+              </g>
+              <g transform="translate(176 358)"><circle class="hv-tyre" r="27" /><g class="hv-spin"><circle class="hv-hub" r="11" /><path class="hv-spoke" d="M-11 0 H11 M0 -11 V11" /></g></g>
+              <g transform="translate(384 358)"><circle class="hv-tyre" r="27" /><g class="hv-spin"><circle class="hv-hub" r="11" /><path class="hv-spoke" d="M-11 0 H11 M0 -11 V11" /></g></g>
+            </g>
+            <g class="hv-fog hv-fog-front" filter="url(#hv-blur)">
+              <g class="hv-drift hv-drift-fast"><ellipse cx="120" cy="352" rx="140" ry="30" /><ellipse cx="420" cy="346" rx="150" ry="34" /><ellipse cx="680" cy="352" rx="140" ry="30" /><ellipse cx="980" cy="346" rx="150" ry="34" /></g>
+            </g>
+          </svg>
+          <div class="hv-chip"><i></i><span class="hv-state" data-i18n="hv_clear"></span><b class="mono hv-speed">80 km/h</b></div>
+          <p class="hv-say" data-i18n="hv_say"></p>
         </figure>
       </div>
     </section>
@@ -392,14 +434,15 @@
   </div>
 
   <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
-  <script src="config.js?v=2026121926"></script>
-  <script src="i18n.js?v=2026121926"></script>
-  <script src="charts.js?v=2026121926"></script>
-  <script src="ride-core.js?v=2026121926"></script>
-  <script src="app.js?v=2026121926"></script>
-  <script src="speech.js?v=2026121926"></script>
-  <script src="ride.js?v=2026121926"></script>
-  <script src="story.js?v=2026121926"></script>
+  <script src="config.js?v=2026121927"></script>
+  <script src="i18n.js?v=2026121927"></script>
+  <script src="charts.js?v=2026121927"></script>
+  <script src="ride-core.js?v=2026121927"></script>
+  <script src="app.js?v=2026121927"></script>
+  <script src="speech.js?v=2026121927"></script>
+  <script src="ride.js?v=2026121927"></script>
+  <script src="story.js?v=2026121927"></script>
+  <script src="hero-scene.js?v=2026121927"></script>
   <script>
     /* Optional features: one name per line, alphabetical. Each loads
        features/<name>.i18n.js then features/<name>.js, in this order, after the app.
