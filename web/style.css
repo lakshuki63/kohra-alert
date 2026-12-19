@@ -305,7 +305,7 @@ body.riding { overflow: hidden; }
 .ride {
   --rbg: #0d0e10; --rcard: #17191c; --rline: #2a2d32; --rtext: #f1efe9; --rmuted: #a3a7ad;
   position: fixed; inset: 0; z-index: 5000; background: var(--rbg); color: var(--rtext);
-  display: flex; flex-direction: column; gap: 10px;
+  display: flex; flex-direction: column; gap: 10px; overflow-y: auto; overscroll-behavior: contain;
   padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
 }
 .ride > * { flex-shrink: 0; }
@@ -332,6 +332,8 @@ body.riding { overflow: hidden; }
 .ride-status.bad { color: #ffb4ab; }
 .ride-reroute { width: 100%; min-height: 56px; font-size: 18px; font-weight: 600; background: var(--rcard); color: var(--rtext); border: 1px solid var(--rline); border-radius: 8px; }
 .ride-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+/* Mute and End stay on screen however much the features below the map add */
+.ride-buttons { position: sticky; bottom: calc(-1 * max(12px, env(safe-area-inset-bottom))); margin-top: auto; padding: 10px 0 max(12px, env(safe-area-inset-bottom)); background: var(--rbg); z-index: 1; }
 .ride-btn { min-height: 72px; font: 600 21px var(--sans); background: var(--rcard); color: var(--rtext); border: 1px solid var(--rline); border-radius: 10px; }
 .ride-btn.end { background: #4a1714; border-color: #5f201b; }
 .sim-ctl { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
