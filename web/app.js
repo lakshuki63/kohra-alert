@@ -224,7 +224,7 @@ function drawEnds() {
 function showResult(on) {
   $("result").hidden = !on;
   $("view-plan").classList.toggle("has-result", on); // the answer goes to the top
-  if (on) { editTrip(false); tripLine(); }
+  if (on) { editTrip(false); tripLine(); } else $("stretches").hidden = true;
 }
 
 /* Phones: after Check the form folds into one line ("Greater Noida → Agra · Car · Edit"). */
@@ -630,6 +630,26 @@ function drawRoute(d) {
       }))
       .addTo(fogLayer);
   });
+  stretchList(d, at);
+}
+
+/* The coloured stretches as a list (text alternative to the map): consecutive points with the same band. */
+function stretchList(d, at) {
+  const pts = result.points, rows = [];
+  pts.forEach((p, i) => {
+    const k = at[i].k, band = result.bands?.[i][k] ?? 4;
+    const a = i ? Math.round((pts[i - 1].km + p.km) / 2) : 0, b = Math.round(i < pts.length - 1 ? (p.km + pts[i + 1].km) / 2 : p.km);
+    const last = rows[rows.length - 1];
+    if (last && last.band === band) { last.b = b; last.safe = Math.min(last.safe ?? Infinity, result.safe_kmh?.[i][k] ?? Infinity); }
+    else rows.push({ band, a, b, safe: result.safe_kmh?.[i][k] ?? null });
+  });
+  const fog = rows.filter((r) => r.band <= 2);
+  $("stretch-list").replaceChildren(...(fog.length ? fog : [null]).map((r) => {
+    const li = document.createElement("li");
+    li.textContent = !r ? t("st_none") : t("st_row", { a: r.a, b: r.b, vis: bandName(r.band), safe: safeText(r.band, Number.isFinite(r.safe) ? r.safe : null) });
+    return li;
+  }));
+  $("stretches").hidden = false;
 }
 
 function selectDeparture(i) {

@@ -14,7 +14,7 @@
   --ink-3: #686e76;
   --rule: #d8d4cb;
   --rule-2: #c4bfb4;
-  --amber: #b5560f;
+  --amber: #a84f0d; /* 4.9:1 on the paper (AA) */
   --amber-lamp: #e8a33d;
   --route: #2a5d8f;
   /* visibility bands on the map: under 50 m, 50-200 m, 200-500 m */
@@ -396,8 +396,8 @@ body.riding { overflow: hidden; }
 .ride-zone.clear .ride-zone-label { color: #6fd39d; }
 .ride-speeds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ride-speeds div { background: var(--rcard); border-radius: 8px; padding: 8px 12px; }
-.ride-speeds span { display: block; color: var(--rmuted); font-size: 13px; }
-.ride-speeds b { font: 600 26px var(--sans); font-variant-numeric: tabular-nums; }
+.ride-speeds span { display: block; color: var(--rmuted); font-size: 14px; }
+.ride-speeds b { font: 600 30px var(--sans); font-variant-numeric: tabular-nums; }
 .ride-speeds b.over { color: #ff7b72; }
 .ride-status { margin: 0; font-size: 16px; color: var(--rmuted); }
 .ride-status.bad { color: #ffb4ab; }
@@ -479,7 +479,7 @@ body.riding { overflow: hidden; }
   .ride-btn { min-height: 64px; font-size: 19px; }
   .ride-zone-label { font-size: 24px; }
   .ride-zone-safe { font-size: 34px; }
-  .ride-speeds b { font-size: 22px; }
+  .ride-speeds b { font-size: 30px; } /* readable at arm's length in a holder */
 }
 
 /* first visit: the welcome screen (features/profile.js) shows before the landing page */
@@ -515,7 +515,7 @@ details.fold > .panel > .panel-title:first-child { display: none; }
 .story-stage { position: sticky; top: 96px; border-radius: 14px; overflow: hidden; background: #0f1114; border: 1px solid #2a2d32; box-shadow: 0 30px 80px -40px rgba(0, 0, 0, .8); }
 .story-map { display: block; width: 100%; height: auto; aspect-ratio: 400 / 260; }
 .story-steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
-.story-step { min-height: 62vh; display: flex; flex-direction: column; justify-content: center; padding: 24px 0; border-top: 1px solid #2a2d32; opacity: .32; transition: opacity .5s ease; }
+.story-step { min-height: 62vh; display: flex; flex-direction: column; justify-content: center; padding: 24px 0; border-top: 1px solid #2a2d32; opacity: .72; transition: opacity .5s ease; } /* dimmed steps still pass AA */
 .story-step:first-child { border-top: 0; }
 .story-step.on, html:not(.story-on) .story-step { opacity: 1; }
 .story-step .num { font-size: 13px; color: var(--amber-lamp); letter-spacing: .1em; margin-bottom: 14px; }
@@ -880,3 +880,7 @@ html[data-theme="dark"] .story-stage { box-shadow: 0 30px 80px -40px rgba(0, 0, 
 
 /* the Check button shows each loading step; this line repeats it for screen readers only */
 .go-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
+.stretches { margin-top: 10px; font-size: 14px; }
+.stretches summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--ink-2); }
+.stretches ul { margin: 4px 0 0; padding-left: 18px; line-height: 1.6; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }

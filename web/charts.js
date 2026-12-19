@@ -50,7 +50,7 @@ const Charts = (() => {
 
   /* Invisible full-height hit area, so thin marks are easy to hover, tap or tab to. */
   function hit({ svg, tip, box }, x, w, text) {
-    const r = el("rect", { x, y: 0, width: w, height: H, class: "hit", tabindex: 0, "aria-label": text });
+    const r = el("rect", { x, y: 0, width: w, height: H, class: "hit", tabindex: 0, role: "img", "aria-label": text });
     const show = () => {
       tip.textContent = text;
       tip.hidden = false;
