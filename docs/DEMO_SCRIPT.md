@@ -1,28 +1,43 @@
-# Demo video script (target 2:45, hard limit 3:00)
+# Demo video script (target 2:50, hard limit 3:00)
 
-Record at 1080p from https://kohra-alert.amplify.app/ in a desktop browser, zoom 110 %. Voice over the screen, and keep system sound on so the beeps and spoken warnings are recorded. Upload to YouTube as **Unlisted** and test the link in a signed-out browser.
+Record at 1080p from https://kohra-alert.amplify.app/ in a desktop browser, zoom 110 %. Voice over the screen and keep system sound on, so the beeps and spoken warnings are recorded. Read the real numbers off the screen; [brackets] are placeholders.
 
 | Time | Screen | Say |
 |---|---|---|
-| 0:00–0:15 | A stat card (your own slide): "34,262 road accidents from fog and mist in 2022 (MoRTH)" | "In 2022, fog and mist were behind over 34,000 road accidents in India. IMD tells you where fog is likely. Kohra Alert tells you, on your road, when to leave, and warns you on the way." |
-| 0:15–0:30 | Landing page: the headline, then scroll slowly past the example answer, the three steps and the visibility-to-speed strip | "It's built for ordinary drivers: plain words, in English or Hindi, on a phone." |
-| 0:30–1:05 | Click **Plan a trip**. Tap the Delhi → Amritsar quick pick, keep Car, click **Check my route**. Point at the answer box, then the coloured road on the map | "Delhi to Amritsar by car. One answer at the top: [read the box, e.g. 'dense fog likely, better leave at 12:00']. It tells me where, and how slow: [read the km and km/h]. The map colours the road by how far I'll see when I get there: yellow, orange, red." |
-| 1:05–1:20 | Scroll to **Other times to leave**. Tap two or three bars, ending on **03:00** | "Each bar is a time to leave. Tap one and the answer and the map change. The star is the least fog. Let's take the worst one: leaving at three in the morning." |
-| 1:20–2:05 | Click **Watch a demo ride (leaving … 03:00)**. Start at 60×. Let one warning play (beep, then voice). Switch to 120× on a clear stretch, then 30× near the next fog. Press Pause once, then Resume | "This is Ride Mode, replayed with simulated GPS. The phone is mounted: while moving there are only two buttons, mute and end ride, because using a phone while driving is an offence. [let a warning play] It warns ten, five and two kilometres ahead, when I enter the fog and when I leave it, with a safe speed for my vehicle. The arrival time already allows for slowing down in the fog ahead." |
-| 2:05–2:15 | Click **हिन्दी**, start the demo again for a few seconds so a Hindi warning plays | "The same in Hindi, for truck and bus drivers who'd rather hear it in their own language." |
-| 2:15–2:40 | **How it works** tab: the model card numbers, the 4 fog levels table, the backtest chart, the architecture flow | "Under the hood: four XGBoost models, one per IMD fog level, trained on 16 winters of real visibility reports from 19 North Indian airports. They use only weather inputs, so they can score any point on a highway. Tested on a winter the model never saw, it caught 93 % of dense-fog hours. Live forecasts are harder: about 41 %, and the app shows that track record openly. It runs on Lambda, API Gateway, DynamoDB, EventBridge, SNS, Amazon Location and Amplify." |
-| 2:40–2:50 | Back to the landing page headline | "Kohra Alert: see the fog on your road before you leave. Built for Winter Hacks." |
+| 0:00–0:20 | Landing page headline | "This is Ravi, a persona we designed for. He drives a dairy van from Noida to Agra at 5 AM, when fog is thickest. IMD tells him fog is likely in UP. It doesn't tell him whether to leave at 5 or at 9, or where on his road to slow down. Kohra Alert does." |
+| 0:20–0:50 | **Plan a trip**: tap a quick pick with fog, keep the vehicle, **Check my route**. Point at the answer box, the coloured road, then tap the worst departure bar | "One answer at the top: [read it]. The map colours the road by how far he'll see when he gets there. Each bar is a time to leave." |
+| 0:50–1:25 | **Watch a demo ride**. Let one warning play (beep, then voice). Switch to 120× on clear road, 30× near fog | "Ride Mode, replayed with simulated GPS. It warns before the fog, with a safe speed for his vehicle, hands-free." |
+| 1:25–1:55 | Press **Pause**. Type or speak "आगे कोहरे में कितनी रफ़्तार रखूँ?" and let Polly answer. Show the line "AI answer from your forecast" | "Stopped, he can ask Kohra. A Qwen model on Groq words the answer from the forecast, Amazon Polly speaks it, and if the model fails or invents a speed, fixed rules answer instead. While moving, it's locked." |
+| 1:55–2:05 | **Safe Arrival insert**: still paused, tap **Share with family**; cut to the family track page on a second tab | "His family can follow the ride, and get an email if he doesn't answer a safety check-in." |
+| 2:05–2:40 | **AWS console**, about 5 s each (list below) | "It runs on AWS: Lambda scores the model, DynamoDB stores trips and subscriptions, EventBridge sweeps every hour, SNS sends the emails, Amplify hosts the site, Amazon Location finds the roads and Polly speaks." |
+| 2:40–2:55 | **How it works** tab: 4-level table and the four backtest charts | "Four XGBoost models, one per IMD fog level, trained on 16 winters of airport reports. On a winter it never saw, it caught 93 % of dense-fog hours. Live is harder, about 41 %, and the app shows that openly. Kohra Alert, built for Winter Hacks." |
 
-## If you have time (optional inserts, keep the total under 3:00)
+## AWS console shots (region: Sydney, ap-southeast-2)
 
-- **Email alert (10 s):** the Get a warning by email form, the AWS confirmation email, then an alert email. Only if the end-to-end alert test has been done and you received a real alert email.
-- **SageMaker (5 s):** the training job page. Only if `ml/sagemaker_job.py` has actually been run. Otherwise don't say "trained on SageMaker": the deployed model was trained locally.
-- **Phone (10 s):** the same trip on an Android phone in a car mount, Start ride, a spoken warning.
+1. **Lambda**: the function list filtered by `kohra-alert`. **Do not open Configuration → Environment variables of the API function: the Groq key is readable there.**
+2. **DynamoDB**: the table list (the two `kohra-alert-` tables). Don't open items: they hold trip positions.
+3. **EventBridge → Scheduler → Schedules**: the hourly sweep and the daily 18:00 check.
+4. **SNS → Topics**: the three `kohra-alert-` topics. Don't open Subscriptions: it shows email addresses.
+5. **Amplify**: the app's deployments page (in the region where the app was created).
+6. **Amazon Location**: the service page. The app calls its Places and Routes APIs directly, so there are no resources to list.
+7. **Polly**: the text-to-speech page, voice **Kajal**, Hindi, one sentence.
 
-## Checklist before recording
+Hide the account number and your email (crop the top-right corner).
 
-- Live site loads the new design (if not, close and reopen the tab).
-- Pick the route in the morning of recording: check that the 03:00 departure has fog stretches (red or orange on the map). If Delhi → Amritsar has none, try Delhi → Chandigarh or the Yamuna Expressway.
-- Read the actual numbers off the screen; the bracketed lines above are placeholders.
-- Do one test run of the demo ride with sound, so the browser has voices loaded (Chrome loads them on first use).
-- Sound recording on, notifications off.
+## Optional (only if the total stays under 3:00)
+
+- **Email alert (8 s):** the alert email in the inbox, address blurred. Only a real one you received.
+- Don't say "trained on SageMaker" or "Amazon Bedrock": neither runs.
+
+## Before recording
+
+- Reload the live site so it has the latest version.
+- Record in the evening or early morning and pick a route whose selected departure shows fog on the map. Otherwise Ask Kohra will say there's no fog ahead.
+- Do one test run with sound, so the browser has loaded its voices.
+- Notifications off.
+
+## After recording
+
+1. Upload to YouTube as **Unlisted**.
+2. Open the link in a signed-out (incognito) window and check it plays in 1080p.
+3. Paste the link into `README.md` ("Demo video") and `docs/WRITEUP.md`.

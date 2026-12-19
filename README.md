@@ -121,6 +121,8 @@ Even 75 % of the lower edge isn't a guarantee: if you can see less, slow down mo
 
 ## Architecture on AWS
 
+![Kohra Alert architecture](docs/architecture.svg)
+
 ```
             ┌────────────── AWS Amplify Hosting (web/) ───────────────┐
  user ────▶ │  landing · Plan a trip · Ride Mode · How it works       │
@@ -146,7 +148,7 @@ Even 75 % of the lower edge isn't a guarantee: if you can see less, slow down mo
 | AWS service | Role |
 |---|---|
 | **SageMaker** | Training job on the managed XGBoost container (`ml/sagemaker_job.py`, ready to run; the deployed model was trained locally with the same `ml/train.py`) |
-| **S3** | Training dataset, source bundle, model artifacts |
+| **S3** | SAM deployment bundles (and the training files, if the SageMaker job is run) |
 | **Lambda** | Forecast API, hourly alert sweep, daily verification (Python 3.13, arm64) |
 | **API Gateway** | HTTP API with CORS and throttling |
 | **DynamoDB** | Subscriptions, track record, and an Open-Meteo response cache with TTL |

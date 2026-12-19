@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" width="1000" height="620" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="1000" height="620" fill="#f7f5f0"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#52575e"/></marker></defs>
+<text x="30" y="30" font-size="13" font-weight="600" fill="#2a5d8f">Requests</text>
+<rect x="30" y="45" width="180" height="56" rx="8" fill="#ffffff" stroke="#2a5d8f" stroke-width="1.5"/>
+<text x="120.0" y="70" text-anchor="middle" font-size="15" font-weight="600" fill="#15171a">Phone / browser</text>
+<text x="120.0" y="89" text-anchor="middle" font-size="12" fill="#52575e">English and Hindi</text>
+<rect x="280" y="45" width="180" height="56" rx="8" fill="#ffffff" stroke="#2a5d8f" stroke-width="1.5"/>
+<text x="370.0" y="70" text-anchor="middle" font-size="15" font-weight="600" fill="#15171a">AWS Amplify</text>
+<text x="370.0" y="89" text-anchor="middle" font-size="12" fill="#52575e">static web app</text>
+<rect x="30" y="150" width="180" height="56" rx="8" fill="#ffffff" stroke="#2a5d8f" stroke-width="1.5"/>
+<text x="120.0" y="175" text-anchor="middle" font-size="15" font-weight="600" fill="#15171a">API Gateway</text>
+<text x="120.0" y="194" text-anchor="middle" font-size="12" fill="#52575e">HTTP API</text>
+<rect x="280" y="150" width="200" height="56" rx="8" fill="#ffffff" stroke="#2a5d8f" stroke-width="1.5"/>
+<text x="380.0" y="175" text-anchor="middle" font-size="15" font-weight="600" fill="#15171a">Lambda: API</text>
+<text x="380.0" y="194" text-anchor="middle" font-size="12" fill="#52575e">XGBoost trees as JSON</text>
+<polyline points="210,73 280,73" fill="none" stroke="#52575e" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="120,101 120,150" fill="none" stroke="#52575e" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="210,178 280,178" fill="none" stroke="#52575e" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="720" y="45" width="240" height="56" rx="8" fill="#ffffff" stroke="#2a5d8f" stroke-width="1.5"/>
+<text x="840.0" y="70" text-anchor="middle" font-size="15" font-weight="600" fill="#15171a">Amazon Location</text>
+<text x="840.0" y="89" text-anchor="middle" font-size="12" fill="#52575e">places, road routes</text>
+<polyline points="480,178 600,178 600,73 720,73" fill="none" stroke="#52575e" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="720" y="117" width="240" height="56" rx="8" fill="#ffffff" stroke="#2a5d8f" stroke-width="1.5"/>
+<text x="840.0" y="142" text-anchor="middle" font-size="15" font-weight="600" fill="#15171a">DynamoDB</text>
+<text x="840.0" y="161" text-anchor="middle" font-size="12" fill="#52575e">cache, trips, subscriptions</text>
+<polyline points="480,178 600,178 600,145 720,145" fill="none" stroke="#52575e" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="720" y="189" width="240" height="56" rx="8" fill="#ffffff" stroke="#2a5d8f" stroke-width="1.5"/>
+<text x="840.0" y="214" text-anchor="middle" font-size="15" font-weight="600" fill="#15171a">Amazon Polly</text>
+<text x="840.0" y="233" text-anchor="middle" font-size="12" fill="#52575e">spoken answers</text>
+<polyline points="480,178 600,178 600,217 720,217" fill="none" stroke="#52575e" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="720" y="261" width="240" height="56" rx="8" fill="#fdf0dc" stroke="#b56a12" stroke-width="1.5"/>
+<text x="840.0" y="286" text-anchor="middle" font-size="15" font-weight="600" fill="#15171a">Open-Meteo</text>
+<text x="840.0" y="305" text-anchor="middle" font-size="12" fill="#52575e">weather forecast</text>
+<polyline points="480,178 600,178 600,289 720,289" fill="none" stroke="#52575e" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="720" y="333" width="240" height="56" rx="8" fill="#fdf0dc" stroke="#b56a12" stroke-width="1.5"/>
+<text x="840.0" y="358" text-anchor="middle" font-size="15" font-weight="600" fill="#15171a">Groq: Qwen</text>
+<text x="840.0" y="377" text-anchor="middle" font-size="12" fill="#52575e">Ask Kohra answers</text>
+<polyline points="480,178 600,178 600,361 720,361" fill="none" stroke="#52575e" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="30" y="430" font-size="13" font-weight="600" fill="#2a5d8f">Scheduled and alerts</text>
+<rect x="30" y="445" width="200" height="56" rx="8" fill="#ffffff" stroke="#2a5d8f" stroke-width="1.5"/>
+<text x="130.0" y="470" text-anchor="middle" font-size="15" font-weight="600" fill="#15171a">EventBridge</text>
+<text x="130.0" y="489" text-anchor="middle" font-size="12" fill="#52575e">hourly and 18:00 IST</text>
+<rect x="290" y="445" width="200" height="56" rx="8" fill="#ffffff" stroke="#2a5d8f" stroke-width="1.5"/>
+<text x="390.0" y="470" text-anchor="middle" font-size="15" font-weight="600" fill="#15171a">Lambda: sweep, verify</text>
+<text x="390.0" y="489" text-anchor="middle" font-size="12" fill="#52575e">alerts, track record</text>
+<rect x="550" y="445" width="180" height="56" rx="8" fill="#ffffff" stroke="#2a5d8f" stroke-width="1.5"/>
+<text x="640.0" y="470" text-anchor="middle" font-size="15" font-weight="600" fill="#15171a">Amazon SNS</text>
+<text x="640.0" y="489" text-anchor="middle" font-size="12" fill="#52575e">driver and family email</text>
+<rect x="790" y="445" width="170" height="56" rx="8" fill="#ffffff" stroke="#2a5d8f" stroke-width="1.5"/>
+<text x="875.0" y="470" text-anchor="middle" font-size="15" font-weight="600" fill="#15171a">Inbox</text>
+<text x="875.0" y="489" text-anchor="middle" font-size="12" fill="#52575e">after confirming</text>
+<polyline points="230,473 290,473" fill="none" stroke="#52575e" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="490,473 550,473" fill="none" stroke="#52575e" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="730,473 790,473" fill="none" stroke="#52575e" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="390,206 390,330 640,330 640,445" fill="none" stroke="#52575e" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="405" y="322" font-size="12" fill="#52575e">family emails (Safe Arrival)</text>
+<rect x="290" y="540" width="200" height="56" rx="8" fill="#ffffff" stroke="#2a5d8f" stroke-width="1.5"/>
+<text x="390.0" y="565" text-anchor="middle" font-size="15" font-weight="600" fill="#15171a">CloudWatch alarms</text>
+<text x="390.0" y="584" text-anchor="middle" font-size="12" fill="#52575e">email the operator</text>
+<polyline points="390,501 390,540" fill="none" stroke="#52575e" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="550" y="565" font-size="12" fill="#52575e">White: AWS (ap-southeast-2) and the user. Orange: outside AWS.</text>
+<text x="550" y="585" font-size="12" fill="#52575e">All AWS resources are defined in template.yaml (SAM).</text>
+</svg>

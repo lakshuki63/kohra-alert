@@ -381,6 +381,11 @@ const Ride = (() => {
   $("sim-pause").onclick = () => {
     if (!st) return;
     st.paused = !st.paused;
+    // A paused demo is a stopped vehicle: features that wait for a stop (Ask Kohra, Share) open up.
+    if (st.paused && st.pos) {
+      st.speed = 0;
+      Kohra.emit("ride:position", { lat: st.pos[0], lon: st.pos[1], speed: 0, km: st.km, sim: true, offRoute: st.ann.offRoute, accuracy: 0 });
+    }
     render();
   };
   $("ride-mute").onclick = () => {
