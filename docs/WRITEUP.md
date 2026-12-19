@@ -51,6 +51,7 @@ We build on this work rather than claim to beat it. Those efforts forecast fog f
 ## Status, honestly
 - **Live:** forecast for every departure hour, safe speed, Ride Mode and Demo ride with Hindi/English voice, hourly email alerts, public track record, Polly Hindi voice for Ask Kohra.
 - **Ask Kohra: Qwen via Groq with rules fallback.** Live answers carry `source: "llm"`, or `"rules"` if the model fails or states a speed the app did not give. The Bedrock path is written, but this account's Bedrock calls return "Operation not allowed" (AWS Support case open), so the model runs on Groq, outside AWS.
+- **Safe Arrival emails tested** on 19 Dec with a real inbox: confirmation, share and check-in alert. The impact was simulated in a browser; not yet tried on a real phone.
 - **Rule-based, not ML:** Hill Mode (black ice and snow). Not backtested.
 - **Not used:** SageMaker (training job script is ready; the deployed model was trained locally).
 - **Not built:** live airport nowcast, offline PWA, vehicle profiles.

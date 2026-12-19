@@ -210,7 +210,7 @@ Why it matters (press reports of black-ice restrictions and crashes on the Manal
 | Hourly email alerts, daily public track record vs real airport reports | **Live** |
 | Ask Kohra: questions by voice or text, spoken back by Amazon Polly (Hindi voice Kajal) | **Live, Qwen via Groq with rules fallback** (`source: "llm"`, or `"rules"`) |
 | Ask Kohra on Amazon Bedrock | **Code written, not working.** Bedrock calls from this account return "Operation not allowed" (account-level hold, AWS Support case open), so the generative model runs on Groq, outside AWS. |
-| Safe Arrival: family share link, check-in alert by SNS email, 112 button | **Live.** Share link, family track page and the test check-in checked in a browser; the family emails are not yet tested end to end |
+| Safe Arrival: family share link, check-in alert by SNS email, 112 button | **Live.** Tested on 19 Dec with a real inbox: SNS confirmation, share email and check-in alert email all arrived (the impact was simulated in a browser; not yet tried on a real phone) |
 | Rider Guard: wind chill at riding speed, warm-up stops, smog (Open-Meteo Air Quality) | **Live**, checked in a browser |
 | Hill Mode: black-ice and snow warnings (**rules, not ML, not backtested**) | **Live**, checked in a browser |
 | Training on Amazon SageMaker | **Not used.** Script is ready (`ml/sagemaker_job.py`); the deployed model was trained locally with the same `ml/train.py`. |
