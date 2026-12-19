@@ -186,6 +186,10 @@ button:disabled { opacity: .55; cursor: wait; }
 main.view:not(.home-view) { max-width: var(--wrap); margin: 0 auto; padding: 28px; }
 .plan-view { display: grid; gap: 24px; grid-template-columns: minmax(340px, 440px) 1fr; align-items: start; grid-template-areas: "form map" "result map" "copilot map" "alerts map" "extras map"; }
 .plan-view.has-result { grid-template-areas: "result map" "copilot map" "form map" "alerts map" "extras map"; }
+.trip-line { grid-area: line; display: none; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 8px 8px 8px 16px; min-width: 0; }
+.trip-line-text { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.trip-line .btn { min-height: 44px; padding: 8px 16px; flex: none; }
 #trip-form { grid-area: form; } #result { grid-area: result; } .fold[data-fold="alerts"] { grid-area: alerts; }
 /* features: the co-pilot under the answer, the rest in the left column too. Never in the map's column:
    the sticky map stays on screen to the end of the page and would cover them. */
@@ -421,7 +425,11 @@ body.riding { overflow: hidden; }
   .hero-inner { grid-template-columns: 1fr; gap: 40px; padding: 56px 24px 64px; }
   .sample { max-width: 520px; }
   .plan-view { grid-template-columns: 1fr; grid-template-areas: "form" "result" "map" "copilot" "alerts" "extras"; }
-  .plan-view.has-result { grid-template-areas: "result" "map" "copilot" "form" "alerts" "extras"; }
+  /* after Check: one line with the trip and Edit at the top; Edit opens the form there */
+  .plan-view.has-result { grid-template-areas: "line" "result" "map" "copilot" "alerts" "extras"; }
+  .plan-view.has-result.editing { grid-template-areas: "line" "form" "result" "map" "copilot" "alerts" "extras"; }
+  .plan-view.has-result:not(.editing) #trip-form { display: none; }
+  .plan-view.has-result .trip-line { display: flex; }
   #plan-extras { gap: 16px; }
   .map-panel { position: static; }
   #map { min-height: 420px; }

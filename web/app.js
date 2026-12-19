@@ -202,7 +202,26 @@ function drawEnds() {
 function showResult(on) {
   $("result").hidden = !on;
   $("view-plan").classList.toggle("has-result", on); // the answer goes to the top
+  if (on) { editTrip(false); tripLine(); }
 }
+
+/* Phones: after Check the form folds into one line ("Greater Noida → Agra · Car · Edit"). */
+function tripLine() {
+  if (!trip.from || !trip.to) return;
+  $("trip-line-text").textContent = `${shortName(trip.from.label)} → ${shortName(trip.to.label)} · ${t(`v_${vehicle()}`)}`;
+}
+function editTrip(on) {
+  $("view-plan").classList.toggle("editing", on);
+  $("trip-edit").setAttribute("aria-expanded", String(on));
+  $("trip-edit").textContent = t(on ? "edit_close" : "edit_trip");
+}
+Kohra.on("lang", () => { if (result) { tripLine(); editTrip($("view-plan").classList.contains("editing")); } });
+$("trip-edit").onclick = () => {
+  const on = !$("view-plan").classList.contains("editing");
+  editTrip(on);
+  if (on) $("from").focus({ preventScroll: true });
+  $("trip-line").scrollIntoView({ block: "start", behavior: "smooth" });
+};
 
 // ---------- place search ----------
 function setPlace(kind, place) {
