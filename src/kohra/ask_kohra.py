@@ -1,13 +1,15 @@
 """Ask Kohra: short spoken answers about the current trip.
 
-POST /ask    {text, lang: "en"|"hi", context?: {...}}  ->  {answer, source: "llm"|"bedrock"|"rules", lang}
+POST /ask    {text, lang: "en"|"hi", context?: {...}}  ->  {answer, source: "bedrock"|"llm"|"rules", lang}
 POST /speak  {text, lang}                               ->  {audio: base64 mp3, content_type}
 
 The browser sends a small context (its forecast advice, where the rider is, the fog
-ahead). Answers come only from that context. If LLM_API_KEY is set, OpenAICompatClient asks
-an OpenAI-compatible API (Qwen on Groq by default); otherwise BedrockClient asks Amazon
-Bedrock. If the model fails for any reason, RuleClient answers from the same numbers, so
-the rider always gets an answer.
+ahead). Answers come only from that context, tried in this order:
+  1. BedrockClient: Amazon Bedrock Converse (KOHRA_ASK_MODEL, Nova Lite); the Lambda role is the credential
+  2. OpenAICompatClient: Qwen on Groq, when LLM_API_KEY is set
+  3. RuleClient: fixed rules over the same numbers
+An error, throttle, timeout, empty answer or a speed that is not in the context moves to
+the next one, so the rider always gets an answer.
 """
 from __future__ import annotations
 
@@ -19,7 +21,7 @@ import urllib.request
 
 from kohra import routes
 
-MODEL_ID = os.environ.get("KOHRA_ASK_MODEL", "openai.gpt-oss-120b-1:0")
+MODEL_ID = os.environ.get("KOHRA_ASK_MODEL", "apac.amazon.nova-lite-v1:0")
 LLM_URL = "https://api.groq.com/openai/v1"
 LLM_MODEL = "qwen/qwen3.8-27b"
 MAX_TEXT = 300
@@ -82,18 +84,6 @@ class ModelClient:
         raise NotImplementedError
 
 
-def _system_prompt(lang: str, ctx: dict) -> str:
-    language = "Hindi (Devanagari script)" if lang == "hi" else "English"
-    return (
-        "You are Kohra Alert, a fog safety assistant for drivers on North Indian highways. "
-        "Answer ONLY from the trip facts below. If the facts don't answer the question, say you don't know "
-        "and suggest planning the trip in the app. Never invent numbers. "
-        f"Reply in {language}, in 2-3 short sentences suitable for reading aloud, no lists, no markdown. "
-        "Always end by telling the driver to check IMD for official fog warnings.\n\n"
-        f"Trip facts (JSON): {json.dumps(ctx, ensure_ascii=False)}"
-    )
-
-
 class BedrockClient(ModelClient):
     """Amazon Bedrock Converse. Uses only the text blocks of the reply (no reasoning blocks)."""
 
@@ -111,23 +101,20 @@ class BedrockClient(ModelClient):
             import boto3
             from botocore.config import Config
 
-            # Short timeouts: API Gateway gives up at 29 s and the rule answer is a fine fallback.
-            self._client = boto3.client("bedrock-runtime", config=Config(connect_timeout=3, read_timeout=12, retries={"max_attempts": 1}))
+            # Short timeouts, no retries: Groq and the rules come next, and API Gateway gives up at 29 s.
+            self._client = boto3.client("bedrock-runtime", config=Config(connect_timeout=3, read_timeout=8, retries={"total_max_attempts": 1}))
         return self._client
 
     def answer(self, text, lang, ctx):
         r = self.client().converse(
             modelId=self.model_id,
-            system=[{"text": _system_prompt(lang, ctx)}],
+            system=[{"text": _llm_prompt(lang, ctx)}],
             messages=[{"role": "user", "content": [{"text": text}]}],
-            inferenceConfig={"maxTokens": 600, "temperature": 0.2},
+            inferenceConfig={"maxTokens": 200, "temperature": 0.2},
         )
         blocks = r["output"]["message"]["content"]
         out = " ".join(b["text"].strip() for b in blocks if isinstance(b.get("text"), str) and b["text"].strip())
-        out = re.sub(r"<reasoning>.*?</reasoning>", "", out, flags=re.S).strip()
-        if not out:
-            raise RuntimeError("model returned no text")
-        return out
+        return _checked(out, ctx)
 
 
 # Numbers written next to a speed unit, in English or Hindi.
@@ -146,6 +133,17 @@ def invented_speed(answer: str, ctx: dict) -> bool:
     known = {float(v) for v in (fog.get("safe_kmh"), ctx.get("safe_kmh_now"), ctx.get("speed_kmh")) if v is not None}
     known |= _speeds(ctx.get("advice") or "")
     return any(all(abs(n - k) >= 1 for k in known) for n in _speeds(answer))
+
+
+def _checked(out: str, ctx: dict) -> str:
+    """A model's reply, or an error so that the next client answers."""
+    # drops reasoning, including a block cut off by the token limit
+    out = re.sub(r"<(think|reasoning)>.*?(?:</\1>|\Z)", "", out, flags=re.S).strip()
+    if not out:
+        raise RuntimeError("model returned no text")
+    if invented_speed(out, ctx):
+        raise RuntimeError("model stated a speed that is not in the trip context")
+    return out
 
 
 def _whole(facts: dict) -> dict:
@@ -205,13 +203,7 @@ class OpenAICompatClient(ModelClient):
         })
         with urllib.request.urlopen(req, timeout=self.timeout) as r:
             out = json.load(r)["choices"][0]["message"]["content"] or ""
-        # also drops an unfinished <think> block (cut off by max_tokens)
-        out = re.sub(r"<think>.*?(?:</think>|\Z)", "", out, flags=re.S).strip()
-        if not out:
-            raise RuntimeError("model returned no text")
-        if invented_speed(out, ctx):
-            raise RuntimeError("model stated a speed that is not in the trip context")
-        return out
+        return _checked(out, ctx)
 
 
 _INTENTS = [
@@ -314,18 +306,18 @@ def ask(req):
         raise ValueError(f"text must be 1-{MAX_TEXT} characters")
     lang = _lang(body)
     ctx = clean_context(body.get("context"))
-    model = next((m for m in (llm, bedrock) if m.configured()), None)
     answer, source = None, "rules"
-    if model:
+    for model in (bedrock, llm):
+        if not model.configured():
+            continue
         try:
             answer, source = model.answer(text, lang, ctx), model.name
-        except Exception as e:  # any model problem: answer from the numbers instead
-            print(f"ask-kohra: {model.name} failed, using rules: {e!r}")
+            break
+        except Exception as e:  # any model problem: try the next one
+            print(f"ask-kohra: {model.name} failed: {e!r}")
     if answer is None:
-        answer = rules.answer(text, lang, ctx)
-    # the LLM adds the IMD pointer itself, only when asked about official warnings
-    if source != "llm":
-        answer = with_imd(answer, lang)
+        # the models add the IMD pointer themselves, when asked about official warnings
+        answer = with_imd(rules.answer(text, lang, ctx), lang)
     return {"answer": answer, "source": source, "lang": lang}
 
 

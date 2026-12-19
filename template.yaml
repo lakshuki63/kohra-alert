@@ -22,7 +22,7 @@ Parameters:
     Type: String
     Default: ""
     NoEcho: true
-    Description: API key for the Ask Kohra LLM (Groq). Empty means Bedrock, then the rule answers
+    Description: API key for Ask Kohra's second model (Groq), used if Bedrock fails. Empty means no Groq
 
   LlmUrl:
     Type: String
@@ -97,11 +97,19 @@ Resources:
               Action: geo-routes:CalculateRoutes
               Resource: !Sub "arn:${AWS::Partition}:geo-routes:${AWS::Region}::provider/default"
         # ---- Feature IAM for the API function: add Statements under your feature only ----
-        # ask-kohra: Bedrock answers (model in KOHRA_ASK_MODEL, used when no LLM key) and Polly speech
+        # ask-kohra: Bedrock answers (model in KOHRA_ASK_MODEL, tried first) and Polly speech
         - Statement:
             - Effect: Allow
               Action: bedrock:InvokeModel
-              Resource: !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/openai.gpt-oss-120b-1:0"
+              # the apac Nova Lite inference profile and the model in every region it routes to
+              Resource:
+                - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/apac.amazon.nova-lite-v1:0"
+                - !Sub "arn:${AWS::Partition}:bedrock:ap-southeast-2::foundation-model/amazon.nova-lite-v1:0"
+                - !Sub "arn:${AWS::Partition}:bedrock:ap-southeast-1::foundation-model/amazon.nova-lite-v1:0"
+                - !Sub "arn:${AWS::Partition}:bedrock:ap-south-1::foundation-model/amazon.nova-lite-v1:0"
+                - !Sub "arn:${AWS::Partition}:bedrock:ap-northeast-1::foundation-model/amazon.nova-lite-v1:0"
+                - !Sub "arn:${AWS::Partition}:bedrock:ap-northeast-2::foundation-model/amazon.nova-lite-v1:0"
+                - !Sub "arn:${AWS::Partition}:bedrock:ap-northeast-3::foundation-model/amazon.nova-lite-v1:0"
             - Effect: Allow
               Action: polly:SynthesizeSpeech
               Resource: "*"
@@ -126,7 +134,7 @@ Resources:
           FEATURES: !Ref Features
           # ---- Feature env vars: add under your feature only ----
           # ask-kohra:
-          KOHRA_ASK_MODEL: openai.gpt-oss-120b-1:0
+          KOHRA_ASK_MODEL: apac.amazon.nova-lite-v1:0
           LLM_API_KEY: !Ref LlmApiKey
           KOHRA_LLM_URL: !Ref LlmUrl
           KOHRA_LLM_MODEL: !Ref LlmModel

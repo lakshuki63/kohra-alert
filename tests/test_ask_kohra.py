@@ -59,10 +59,10 @@ def test_bedrock_answer_uses_text_blocks_only(fake):
     assert '"safe_kmh": 30' in kw["system"][0]["text"] and "English" in kw["system"][0]["text"]
 
 
-def test_bedrock_answer_gets_imd_added_and_hindi_prompt(fake):
+def test_bedrock_hindi_prompt(fake):
     f = fake(reply=[{"text": "आगे कोहरा है।"}])
     _, out = call("/ask", {"text": "आगे कोहरा है?", "lang": "hi", "context": CTX})
-    assert out["source"] == "bedrock" and out["answer"].startswith("आगे कोहरा है।") and "IMD" in out["answer"]
+    assert out == {"answer": "आगे कोहरा है।", "source": "bedrock", "lang": "hi"}
     assert "Hindi" in f.calls[0]["system"][0]["text"]
 
 
@@ -167,7 +167,7 @@ def test_feature_is_listed_and_switchable(monkeypatch):
 # ---------- OpenAI-compatible LLM (Qwen on Groq) ----------
 @pytest.fixture
 def llm(monkeypatch, fake):
-    fake(reply=[{"text": "from bedrock"}])
+    fake(error=RuntimeError("ThrottlingException"))  # Bedrock first; here it always fails
     monkeypatch.setenv("LLM_API_KEY", "test-key")
     for name in ("KOHRA_LLM_URL", "KOHRA_LLM_MODEL"):
         monkeypatch.delenv(name, raising=False)
@@ -205,7 +205,7 @@ def test_llm_answer_and_request(llm):
     {"content": "Drive at 45 km/h."},
     {"content": "४५ किमी/घंटा पर चलें।"},
 ])
-def test_llm_problem_falls_back_to_rules_not_bedrock(llm, kwargs):
+def test_llm_problem_falls_back_to_rules(llm, kwargs):
     llm(**kwargs)
     _, out = call("/ask", {"text": "what speed?", "lang": "en", "context": CTX})
     assert out["source"] == "rules" and "30 km/h" in out["answer"] and "IMD" in out["answer"]
@@ -217,12 +217,22 @@ def test_speed_check_accepts_context_speeds_and_distances():
     assert ask_kohra.invented_speed("Keep to 30 kmph, then 60 km/h.", CTX)
 
 
-def test_no_key_uses_bedrock(fake):
-    fake(reply=[{"text": "from bedrock"}])
-    assert call("/ask", {"text": "fog?", "context": CTX})[1]["source"] == "bedrock"
+def test_no_key_and_bedrock_fails_uses_rules(fake):
+    fake(error=RuntimeError("AccessDeniedException"))
+    assert call("/ask", {"text": "fog?", "context": CTX})[1]["source"] == "rules"
 
 
-def test_llm_facts_use_whole_numbers():
-    ctx = ask_kohra.clean_context({**CTX, "fog_ahead": {**CTX["fog_ahead"], "start_km": 314.75, "safe_kmh": 75.0}})
-    prompt = ask_kohra._llm_prompt("hi", ctx)
-    assert '"start_km": 315' in prompt and '"safe_kmh": 75,' in prompt and '"best_risk": 0.12' in prompt
+def test_bedrock_wins_over_groq(llm, fake):
+    calls = llm("from groq")
+    f = fake(reply=[{"text": "Fog ahead, keep to 30 km/h."}])
+    out = call("/ask", {"text": "fog?", "context": CTX})[1]
+    assert out["source"] == "bedrock" and out["answer"] == "Fog ahead, keep to 30 km/h."
+    assert not calls and f.calls[0]["inferenceConfig"]["maxTokens"] == 200
+
+
+@pytest.mark.parametrize("reply", [[], [{"text": "Drive at 45 km/h."}]])
+def test_bad_bedrock_answer_moves_to_groq(llm, fake, reply):
+    llm("Keep to 30 km/h.")
+    fake(reply=reply)
+    out = call("/ask", {"text": "speed?", "context": CTX})[1]
+    assert out == {"answer": "Keep to 30 km/h.", "source": "llm", "lang": "en"}
