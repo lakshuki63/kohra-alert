@@ -449,24 +449,39 @@ async function setRoute(n) {
 async function forecastRecommended(body) {
   const key = tripKey(body);
   const picked = routeChoice.picked && routeChoice.key === key;
-  if (picked || !(window.KOHRA_FEATURES || []).includes("safest-route")) return api("/forecast", body);
+  if (picked || !(window.KOHRA_FEATURES || []).includes("safest-route")) return scored(api("/forecast", body));
   const cbody = { ...body };
   delete cbody.route;
   // One after the other: the comparison fetches (and caches) all roads in one paid route call,
   // so the forecast that follows reads them from the cache.
   const cmp = await api("/routes/compare", cbody).catch(() => null);
-  if (!cmp?.routes?.length) { delete body.route; return api("/forecast", body); }
+  if (!cmp?.routes?.length) { delete body.route; return scored(api("/forecast", body)); }
   Kohra.compared = { key, data: cmp };
   const rec = cmp.safest ?? cmp.fastest ?? 0;
   routeChoice = { n: rec, key, picked: false };
-  return api("/forecast", { ...body, route: rec });
+  const km = cmp.routes.find((r) => r.route === rec)?.distance_km;
+  return scored(api("/forecast", { ...body, route: rec }), km);
+}
+
+/* The wait, told in steps: road found, stretches checked, departures scored. */
+let stepTimer = null;
+function step(key, vals) {
+  $("go").textContent = t(key, vals);
+  $("go-status").textContent = t(key, vals);
+}
+function scored(p, km) {
+  // ~10 km between scored points, at most ~40 (geo.step_for)
+  step(km ? "step_stretches" : "step_stretches_any", km ? { n: Math.round(km / Math.max(10, km / 40)) + 1 } : {});
+  clearTimeout(stepTimer);
+  stepTimer = setTimeout(() => step("step_departures", { n: 18 }), 1200);
+  return p.finally(() => clearTimeout(stepTimer));
 }
 
 async function check() {
   const btn = $("go");
   showError("form-error", null);
   btn.disabled = true;
-  btn.textContent = t("going");
+  step("step_road");
   try {
     const body = routeBody();
     if ($("sleep").value !== "") body.sleep_hours = +$("sleep").value;
@@ -487,8 +502,10 @@ async function check() {
     showError("form-error", err, ["err_trip", "err_input", "err_input_hi", "err_same", "err_india", "err_late", "err_no_route"].includes(err.key) ? null : check);
     $("form-error").scrollIntoView({ behavior: "smooth", block: "nearest" });
   } finally {
+    clearTimeout(stepTimer);
     btn.disabled = false;
     btn.textContent = t("go");
+    $("go-status").textContent = "";
   }
 }
 // a Check from the form is always about today

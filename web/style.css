@@ -874,3 +874,6 @@ html[data-theme="dark"] .story-stage { box-shadow: 0 30px 80px -40px rgba(0, 0, 
   .rv { opacity: 1; transform: none; transition: none; }
   .btn.primary::after { display: none; }
 }
+
+/* the Check button shows each loading step; this line repeats it for screen readers only */
+.go-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
