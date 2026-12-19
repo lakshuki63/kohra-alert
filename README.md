@@ -32,6 +32,7 @@ The site has three parts: a landing page, **Plan a trip** (plain words, for anyo
 7. **Driver readiness:** with under 6 hours of sleep (from your watch), Kohra Alert warns at a lower fog probability, because a tired driver in fog is the worst combination.
 8. **Email alerts:** subscribe with your usual departure time. Every hour AWS re-checks your route and emails you if dense fog is coming.
 9. **English and Hindi** throughout, including voice warnings and alert emails.
+10. **Ask Kohra (Ride Mode, stopped only):** ask "how fast can I go?" or "आगे कोहरा है?" by voice or text and hear the answer in Amazon Polly's Kajal voice (English or Hindi). Answers come only from your trip's forecast and safe speeds, and always point to IMD. The mic and text box switch off at 5 km/h or more ("I'll answer when you stop"). It is built to answer with a model on Amazon Bedrock, falling back to rule-based answers from the same numbers. **Today every answer is rule-based (`"source": "rules"`):** this AWS account is not yet authorized for Anthropic models on Bedrock, so Bedrock calls are refused.
 
 **How it works** (in the app): the model card, all four fog levels with their scores, the calibration chart, the 16-winter backtest, the public track record (every evening the next day's forecast for 19 airports is saved and later scored against what they reported), the safe-speed formula and table, data sources, the AWS architecture and the limitations.
 
@@ -134,6 +135,8 @@ Even 75 % of the lower edge isn't a guarantee: if you can see less, slow down mo
 | **CloudWatch** | Alarms when a Lambda fails |
 | **SNS** | Email alerts, one topic with a per-subscriber filter policy |
 | **Amazon Location Service** | Road routes with travel times and speed limits (car, scooter, truck), place search |
+| **Amazon Polly** | Ask Kohra's spoken answers (Kajal neural voice, hi-IN / en-IN); browser speech if Polly fails |
+| **Amazon Bedrock** | Ask Kohra answers (Converse, model in `KOHRA_ASK_MODEL`). Not active yet: the account isn't authorized for the model, so answers fall back to rules |
 | **Amplify Hosting** | Static frontend, auto-deployed from GitHub |
 | **SAM / CloudFormation** | All infrastructure as code (`template.yaml`) |
 
@@ -162,6 +165,7 @@ We build on this work rather than claim to beat it. Those efforts forecast fog f
 ## Limitations (read before trusting it)
 
 - **Guidance, not an official warning.** Always follow IMD.
+- **Ask Kohra answers are rule-based for now.** Bedrock refuses calls from this account ("Operation not allowed": the Anthropic model isn't authorized yet), so `/ask` answers from the forecast numbers with a few fixed question types (speed, fog ahead, when to leave, overall advice).
 - Training features come from ERA5 reanalysis (~25 km), while live forecasts come from Open-Meteo's forecast models. The two have different biases, so probabilities are approximate.
 - Airports are flat and open. Fog over a river crossing or a low-lying highway stretch can be denser than any airport sees.
 - Forecast points are every ~10 km along the road (~40 points at most), so a fog patch between two points can be missed.
