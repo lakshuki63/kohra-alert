@@ -136,9 +136,13 @@ button:disabled { opacity: .55; cursor: wait; }
 
 /* ---------- plan a trip ---------- */
 main.view:not(.home-view) { max-width: var(--wrap); margin: 0 auto; padding: 28px; }
-.plan-view { display: grid; gap: 24px; grid-template-columns: minmax(340px, 440px) 1fr; align-items: start; grid-template-areas: "form map" "result map" "alerts map"; }
-.plan-view.has-result { grid-template-areas: "result map" "form map" "alerts map"; }
+.plan-view { display: grid; gap: 24px; grid-template-columns: minmax(340px, 440px) 1fr; align-items: start; grid-template-areas: "form map" "result map" "copilot map" "alerts map" "extras map"; }
+.plan-view.has-result { grid-template-areas: "result map" "copilot map" "form map" "alerts map" "extras map"; }
 #trip-form { grid-area: form; } #result { grid-area: result; } .fold[data-fold="alerts"] { grid-area: alerts; }
+/* features: the co-pilot under the answer, the rest in the left column too. Never in the map's column:
+   the sticky map stays on screen to the end of the page and would cover them. */
+.plan-view > .cp { grid-area: copilot; }
+#plan-extras { grid-area: extras; display: grid; gap: 24px; align-items: start; min-width: 0; }
 .panel { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 24px; min-width: 0; }
 .panel-title { font: 500 24px/1.2 var(--serif); letter-spacing: -.01em; margin-bottom: 20px; }
 .map-panel { grid-area: map; padding: 0; overflow: hidden; display: flex; flex-direction: column; position: sticky; top: 88px; }
@@ -367,8 +371,9 @@ body.riding { overflow: hidden; }
 @media (max-width: 960px) {
   .hero-inner { grid-template-columns: 1fr; gap: 40px; padding: 56px 24px 64px; }
   .sample { max-width: 520px; }
-  .plan-view { grid-template-columns: 1fr; grid-template-areas: "form" "result" "map" "alerts"; }
-  .plan-view.has-result { grid-template-areas: "result" "map" "form" "alerts"; }
+  .plan-view { grid-template-columns: 1fr; grid-template-areas: "form" "result" "map" "copilot" "alerts" "extras"; }
+  .plan-view.has-result { grid-template-areas: "result" "map" "copilot" "form" "alerts" "extras"; }
+  #plan-extras { gap: 16px; }
   .map-panel { position: static; }
   #map { min-height: 420px; }
 }
