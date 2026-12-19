@@ -51,32 +51,19 @@ const Ride = (() => {
     return 450;
   }
 
-  // ---------- speech ----------
-  function voiceFor(code) {
-    const voices = window.speechSynthesis?.getVoices() || [];
-    return voices.find((v) => v.lang === code) || voices.find((v) => v.lang.startsWith(code.slice(0, 2))) || null;
-  }
-  function say(text) {
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang === "hi" ? "hi-IN" : "en-IN";
-    const v = voiceFor(u.lang);
-    if (v) u.voice = v;
-    u.rate = 1;
-    window.speechSynthesis.speak(u);
-  }
+  // ---------- speech (one queue for the site: web/speech.js) ----------
   /* A warning: beep, then the spoken line. The simulation holds until both are done. */
   function speak(text, withBeep = true) {
     if (muted || !st) return;
     const ms = withBeep ? beep() : 0;
     st.holdUntil = Date.now() + ms;
     st.holdMax = Date.now() + ms + MAX_HOLD_MS;
-    if (!window.speechSynthesis) return;
-    if (ms) setTimeout(() => st && !muted && say(text), ms);
-    else say(text);
+    const go = () => st && !muted && Kohra.speak(text, { priority: "warning", lang, tag: "ride" });
+    if (ms) setTimeout(go, ms);
+    else go();
   }
   const holding = () =>
-    st && !muted && Date.now() < st.holdMax &&
-    (Date.now() < st.holdUntil || !!window.speechSynthesis?.speaking || !!window.speechSynthesis?.pending);
+    st && !muted && Date.now() < st.holdMax && (Date.now() < st.holdUntil || Kohra.speech.busy);
   const bandVoice = (b) => t(`vb_${st.result.band_defs[b].key}`);
   function line(item) {
     const z = item.zone;
@@ -173,6 +160,7 @@ const Ride = (() => {
     pointVehicle(0);
     render();
     Kohra.riding = true;
+    Kohra.speech.setMuted(muted); // the mute button silences every spoken line while riding
     Kohra.emit("ride:start", { sim: simulate, vehicle: result.vehicle, result });
     if (simulate) {
       st.simulator = new C.Simulator(st.route, result, () => st.zones);
@@ -306,7 +294,8 @@ const Ride = (() => {
     clearInterval(st.timer);
     clearInterval(st.gpsTimer);
     st.lock?.release().catch(() => {});
-    if (!quiet) window.speechSynthesis?.cancel();
+    if (!quiet) Kohra.speech.stop();
+    Kohra.speech.setMuted(false); // mute belongs to the ride
     const ended = { km: st.km, sim: st.sim, arrived: st.arrived };
     st = null;
     Kohra.riding = false;
@@ -390,10 +379,9 @@ const Ride = (() => {
   };
   $("ride-mute").onclick = () => {
     muted = !muted;
-    if (muted) window.speechSynthesis?.cancel();
+    Kohra.speech.setMuted(muted);
     render();
   };
-  window.speechSynthesis?.addEventListener?.("voiceschanged", () => {}); // loads voices early on Chrome
 
   return { start, end, render, get active() { return !!st; }, get state() { return st; } };
 })();

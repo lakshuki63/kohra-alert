@@ -182,10 +182,8 @@
   let ride = null; // { zones, said:Set, k }
 
   function speak(text) {
-    if (!window.speechSynthesis || document.getElementById("ride-mute")?.getAttribute("aria-pressed") === "true") return;
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = Kohra.state.lang === "hi" ? "hi-IN" : "en-IN";
-    window.speechSynthesis.speak(u);
+    if (document.getElementById("ride-mute")?.getAttribute("aria-pressed") === "true") return;
+    Kohra.speak(text, { priority: "warning", tag: "hill" });
   }
 
   function rideText(km) {

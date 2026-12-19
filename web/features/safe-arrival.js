@@ -242,13 +242,8 @@
 
   let ask = null; // { test, reason, timer, rec, overlay, checkin }
   function say(text) {
-    if (!window.speechSynthesis) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = Kohra.state.lang === "hi" ? "hi-IN" : "en-IN";
-    const v = window.speechSynthesis.getVoices().find((x) => x.lang === u.lang);
-    if (v) u.voice = v;
-    window.speechSynthesis.speak(u);
+    Kohra.speech.cancel("checkin"); // replaces its own earlier line, never another feature's warning
+    Kohra.speak(text, { priority: "warning", tag: "checkin" });
   }
   function listen() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -325,7 +320,7 @@
     ask.state = "done";
     clearInterval(ask.timer);
     stopListening();
-    window.speechSynthesis?.cancel();
+    Kohra.speech.cancel("checkin");
     const box = ask.overlay.querySelector(".sa-ask"), cur = ask;
     let msg;
     if (cur.test || cur.sim) msg = t("sa_sent_test"); // a demo ride never emails the family

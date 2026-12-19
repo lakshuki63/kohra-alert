@@ -201,12 +201,8 @@
   let lastKm = 0;
   const muted = () => document.getElementById("ride-mute")?.getAttribute("aria-pressed") === "true";
   function say(text) {
-    if (muted() || !window.speechSynthesis) return;
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = Kohra.state.lang === "hi" ? "hi-IN" : "en-IN";
-    const v = (speechSynthesis.getVoices() || []).find((x) => x.lang === u.lang) || null;
-    if (v) u.voice = v;
-    speechSynthesis.speak(u); // Ride Mode's simulation waits while speech is playing
+    if (muted()) return;
+    Kohra.speak(text, { priority: "warning", tag: "guard" }); // Ride Mode's simulation waits while speech is playing
   }
   const nextStop = (km) => data?.stops.find((s) => s.km > km + 0.1);
   function updateRide(km) {

@@ -14,7 +14,6 @@
 
   const ride = { km: null, speed: null, zone: null, inside: false };
   let busy = false;
-  let audio = null;
 
   const el = document.createElement("section");
   el.className = "ak";
@@ -78,26 +77,16 @@
     return ctx;
   }
 
-  function speakLocal(text) {
-    const s = window.speechSynthesis;
-    if (!s) return;
-    s.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = langCode();
-    const v = s.getVoices().find((x) => x.lang === u.lang) || s.getVoices().find((x) => x.lang.startsWith(u.lang.slice(0, 2)));
-    if (v) u.voice = v;
-    s.speak(u);
-  }
-
-  async function say(text) {
-    try {
-      audio?.pause();
-      const out = await Kohra.api("/speak", { text, lang: Kohra.state.lang });
-      audio = new Audio(`data:${out.content_type};base64,${out.audio}`);
-      await audio.play();
-    } catch (e) {
-      speakLocal(text); // no Polly, no network, or autoplay blocked: the browser's voice
-    }
+  /* Polly voice if the API has it, else the browser's; both go through the site's one speech queue. */
+  function say(text) {
+    const lang = Kohra.state.lang;
+    Kohra.speak(text, {
+      priority: "answer", lang, tag: "ask",
+      audio: async () => {
+        const out = await Kohra.api("/speak", { text, lang });
+        return `data:${out.content_type};base64,${out.audio}`;
+      },
+    });
   }
 
   async function ask(text) {
@@ -177,7 +166,7 @@
   });
   Kohra.on("ride:end", () => {
     rec?.abort();
-    audio?.pause();
+    Kohra.speech.cancel("ask");
   });
   Kohra.on("lang", render);
   render();

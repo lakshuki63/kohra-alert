@@ -11,3 +11,10 @@ def test_ride_core_js():
     here = os.path.dirname(__file__)
     r = subprocess.run(["node", "--test", os.path.join(here, "ride_core.test.js")], capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-2000:]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_speech_queue_js():
+    here = os.path.dirname(__file__)
+    r = subprocess.run(["node", "--test", os.path.join(here, "speech.test.js")], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-2000:]
