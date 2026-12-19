@@ -29,7 +29,7 @@
   <script>/* first visit: hide the page until the welcome screen (features/profile.js) is up */
     try { if (!localStorage.getItem("kohra-welcome") && !sessionStorage.getItem("kohra-welcome")) document.documentElement.classList.add("pf-first"); } catch (_) {}
     setTimeout(() => document.documentElement.classList.remove("pf-first"), 4000); // never hide the page for long</script>
-  <link rel="stylesheet" href="style.css?v=2026121925" />
+  <link rel="stylesheet" href="style.css?v=2026121926" />
 </head>
 <body>
   <!-- line icons, used by the vehicle picker and the landing page -->
@@ -104,13 +104,56 @@
       </div>
     </section>
 
-    <section class="band steps">
-      <h2 class="section-h" data-i18n="steps_h"></h2>
-      <ol class="three">
-        <li><span class="num mono">01</span><h3 data-i18n="s1_h"></h3><p data-i18n="s1_p"></p></li>
-        <li><span class="num mono">02</span><h3 data-i18n="s2_h"></h3><p data-i18n="s2_p"></p></li>
-        <li><span class="num mono">03</span><h3 data-i18n="s3_h"></h3><p data-i18n="s3_p"></p></li>
-      </ol>
+    <!-- one foggy drive in five scenes: the map on the left follows the step being read (story.js) -->
+    <section class="story" id="story">
+      <div class="story-head">
+        <p class="kicker" data-i18n="st_kicker"></p>
+        <h2 class="section-h" data-i18n="st_h"></h2>
+      </div>
+      <div class="story-grid">
+        <div class="story-stage" data-scene="1" aria-hidden="true">
+          <svg class="story-map" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <filter id="st-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9" /></filter>
+              <radialGradient id="st-sun"><stop offset="0" stop-color="#f6c66b" /><stop offset="1" stop-color="#f6c66b" stop-opacity="0" /></radialGradient>
+            </defs>
+            <rect class="st-sky" width="400" height="260" />
+            <g class="st-stars"><circle cx="40" cy="30" r="1.3" /><circle cx="92" cy="58" r="1" /><circle cx="150" cy="24" r="1.4" /><circle cx="238" cy="40" r="1" /><circle cx="300" cy="18" r="1.2" /><circle cx="368" cy="96" r="1" /><circle cx="22" cy="120" r="1" /><circle cx="270" cy="200" r="1.1" /></g>
+            <circle class="st-sunglow" cx="330" cy="62" r="70" fill="url(#st-sun)" />
+            <g class="st-grid"><path d="M0 70h400M0 140h400M0 210h400M100 0v260M200 0v260M300 0v260" /></g>
+            <path class="st-road" d="M48 214 C 110 206 128 150 186 140 S 290 116 352 52" />
+            <g class="st-segs">
+              <path class="st-seg ok" pathLength="100" d="M48 214 C 110 206 128 150 186 140 S 290 116 352 52" style="stroke-dasharray: 0 0 38 100" />
+              <path class="st-seg md" pathLength="100" d="M48 214 C 110 206 128 150 186 140 S 290 116 352 52" style="stroke-dasharray: 0 38 8 100" />
+              <path class="st-seg vd" pathLength="100" d="M48 214 C 110 206 128 150 186 140 S 290 116 352 52" style="stroke-dasharray: 0 46 22 100" />
+              <path class="st-seg md" pathLength="100" d="M48 214 C 110 206 128 150 186 140 S 290 116 352 52" style="stroke-dasharray: 0 68 7 100" />
+              <path class="st-seg ok" pathLength="100" d="M48 214 C 110 206 128 150 186 140 S 290 116 352 52" style="stroke-dasharray: 0 75 25 100" />
+            </g>
+            <g class="st-fog" filter="url(#st-blur)"><ellipse cx="210" cy="138" rx="58" ry="26" /><ellipse cx="256" cy="122" rx="48" ry="22" /><ellipse cx="180" cy="152" rx="40" ry="18" /></g>
+            <g class="st-ticks"><circle cx="117" cy="187" r="2.5" /><circle cx="186" cy="140" r="2.5" /><circle cx="262" cy="124" r="2.5" /><circle cx="326" cy="84" r="2.5" /></g>
+            <g class="st-city"><circle cx="48" cy="214" r="6" /><text x="40" y="240" data-i18n="st_from"></text></g>
+            <g class="st-city"><circle cx="352" cy="52" r="6" /><text x="352" y="34" text-anchor="middle" data-i18n="st_to"></text></g>
+            <circle class="st-scan" r="5" />
+            <g class="st-car"><circle class="st-ping" r="10" /><circle r="10" class="st-car-body" /><circle r="4" class="st-car-lamp" /></g>
+          </svg>
+          <div class="st-cards">
+            <div class="st-card" data-s="1"><small class="mono" data-i18n="sc1_k"></small><b data-i18n="sc1_b"></b></div>
+            <div class="st-card" data-s="2"><small class="mono" data-i18n="sc2_k"></small><b data-i18n="sc2_b"></b></div>
+            <div class="st-card" data-s="3"><small class="mono" data-i18n="sc3_k"></small>
+              <div class="st-bars"><i style="--h:.9" class="r"></i><i style="--h:.96" class="r"></i><i style="--h:.88" class="r"></i><i style="--h:.7" class="y"></i><i style="--h:.48" class="y"></i><i style="--h:.26" class="g best"></i><i style="--h:.3" class="g"></i><i style="--h:.42" class="y"></i></div>
+              <b data-i18n="sc3_b"></b></div>
+            <div class="st-card st-voice" data-s="4"><small class="mono" data-i18n="sc4_k"></small><b data-i18n="sc4_b"></b><span class="st-wave"><i></i><i></i><i></i><i></i><i></i></span></div>
+            <div class="st-card st-done" data-s="5"><small class="mono" data-i18n="sc5_k"></small><b data-i18n="sc5_b"></b></div>
+          </div>
+        </div>
+        <ol class="story-steps">
+          <li class="story-step" data-s="1"><span class="num mono">01 · 22:00</span><h3 data-i18n="st1_h"></h3><p data-i18n="st1_p"></p></li>
+          <li class="story-step" data-s="2"><span class="num mono">02 · 22:01</span><h3 data-i18n="st2_h"></h3><p data-i18n="st2_p"></p></li>
+          <li class="story-step" data-s="3"><span class="num mono">03 · 22:02</span><h3 data-i18n="st3_h"></h3><p data-i18n="st3_p"></p></li>
+          <li class="story-step" data-s="4"><span class="num mono">04 · 10:40</span><h3 data-i18n="st4_h"></h3><p data-i18n="st4_p"></p></li>
+          <li class="story-step" data-s="5"><span class="num mono">05 · 13:05</span><h3 data-i18n="st5_h"></h3><p data-i18n="st5_p"></p><a class="btn primary" href="#plan" data-i18n="cta_plan"></a></li>
+        </ol>
+      </div>
     </section>
 
     <section class="band scale">
@@ -349,13 +392,14 @@
   </div>
 
   <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
-  <script src="config.js?v=2026121925"></script>
-  <script src="i18n.js?v=2026121925"></script>
-  <script src="charts.js?v=2026121925"></script>
-  <script src="ride-core.js?v=2026121925"></script>
-  <script src="app.js?v=2026121925"></script>
-  <script src="speech.js?v=2026121925"></script>
-  <script src="ride.js?v=2026121925"></script>
+  <script src="config.js?v=2026121926"></script>
+  <script src="i18n.js?v=2026121926"></script>
+  <script src="charts.js?v=2026121926"></script>
+  <script src="ride-core.js?v=2026121926"></script>
+  <script src="app.js?v=2026121926"></script>
+  <script src="speech.js?v=2026121926"></script>
+  <script src="ride.js?v=2026121926"></script>
+  <script src="story.js?v=2026121926"></script>
   <script>
     /* Optional features: one name per line, alphabetical. Each loads
        features/<name>.i18n.js then features/<name>.js, in this order, after the app.
