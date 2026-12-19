@@ -95,7 +95,7 @@
     key = k;
     // Check already compared the roads for this trip and departure (app.js forecastRecommended)
     const pre = Kohra.compared;
-    if (pre && pre.key === JSON.stringify([body.origin, body.destination, body.vehicle]) && pre.data.depart === dep) {
+    if (pre && pre.key === JSON.stringify([body.origin, body.destination, body.vehicle, Kohra.state.replay || null]) && pre.data.depart === dep) {
       data = pre.data;
       render();
       return;

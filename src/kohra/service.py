@@ -33,8 +33,39 @@ def get_model() -> KohraModel:
     return _model
 
 
+# ---------- foggy-morning replay ----------
+# A request with replay: "<date>" runs the same pipeline on the forecast Open-Meteo issued the day
+# before that date (its day-ahead archive, as verify.backfill uses), with the clock at that morning.
+# 17 Dec 2026: the archived forecast has visibility under 50 m along Greater Noida -> Agra from
+# 03:00, and Agra airport reported dense fog that morning.
+REPLAYS = {"2026-12-17": datetime(2026, 12, 17, 3, 0)}
+REPLAY_TTL_S = 30 * 86400
+replay = None  # the replay date while such a request runs (one request at a time per Lambda)
+replay_store = None  # set by handlers: factory() -> cache with get/put; None = memory only
+_replay_memory: dict = {}
+
+
 def now_ist() -> datetime:
+    if replay:
+        return REPLAYS[replay]
     return datetime.now(IST).replace(tzinfo=None)
+
+
+def replay_hourly(points, fetcher=None):
+    """Archived day-ahead weather for the replay date, per point, cached 30 days."""
+    day = REPLAYS[replay].date()
+    key = f"{replay}|{_cache_key(points)}"
+    hit = _replay_memory.get(key)
+    if hit is None and replay_store:
+        hit = replay_store().get(key)
+    if hit is None:
+        hit = (fetcher or openmeteo.day_ahead_archive)(points, day - timedelta(days=2), day + timedelta(days=1))
+        if replay_store:
+            replay_store().put(key, hit)
+    if len(_replay_memory) > 50:
+        _replay_memory.clear()
+    _replay_memory[key] = hit
+    return hit
 
 
 def _cache_key(points) -> str:
@@ -44,6 +75,8 @@ def _cache_key(points) -> str:
 
 def fetch_hourly(points, cache=None):
     """Open-Meteo hourly data for each point, through an optional cache."""
+    if replay:
+        return replay_hourly(points)
     key = _cache_key(points)
     if cache is not None:
         hit = cache.get(key)
@@ -160,6 +193,8 @@ def route_forecast(waypoints=None, *, trip=None, vehicle=None, speed_kmh=None, s
         "advice": _advice(reference, best, ready, planned is not None),
         "advice_hi": _advice_hi(reference, best, ready, planned is not None),
     }
+    if replay:
+        out["replay"] = {"date": replay, "issued": (REPLAYS[replay] - timedelta(days=1)).date().isoformat()}
     if trip is not None:
         out["duration_min"] = trip["duration_min"]
         out["path"] = [[p[0], p[1]] for p in trip["path"]]

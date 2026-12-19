@@ -43,6 +43,7 @@ def _client(name):
 PLACE_TTL_S = {"suggest": 7 * 86400, "get_place": 30 * 86400, "search_nearby": 3600}
 _lock = threading.Lock()
 calls = {"live": 0, "cached": 0}
+long_cache = False  # True during a replay request: its place lookups are cached 30 days
 place_store = None  # set by handlers: factory(ttl_s) -> cache with get(key)/put(key, data); None = memory only
 _memory: dict = {}
 
@@ -74,6 +75,8 @@ def place_key(op, kw) -> str:
 def _call(fn, **kw):
     op = getattr(fn, "__name__", "")
     ttl = PLACE_TTL_S.get(op)
+    if ttl and long_cache:
+        ttl = 30 * 86400
     if ttl:
         key = place_key(op, kw)
         hit = _memory.get(key)

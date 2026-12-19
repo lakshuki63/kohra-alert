@@ -238,3 +238,29 @@ def test_api_logs_location_calls(offline, capsys):
     call("POST", "/forecast", {"origin": [28.5, 77.4], "destination": [27.5, 77.4], "vehicle": "car"})
     line = [ln for ln in capsys.readouterr().out.splitlines() if '"location_calls"' in ln][-1]
     assert json.loads(line)["path"] == "/forecast"
+
+
+# ---------- foggy-morning replay ----------
+_real_now = service.now_ist  # captured at import, before the offline fixture swaps it
+
+
+def test_replay_uses_archived_forecast_and_its_clock(offline, monkeypatch):
+    asked = []
+
+    def archive(pts, start, end):
+        asked.append((start.isoformat(), end.isoformat()))
+        return [synthetic.hourly_block("2026-12-15T00:00", 96, seed=i) for i in range(len(pts))]
+
+    monkeypatch.setattr(openmeteo, "day_ahead_archive", archive)
+    monkeypatch.setattr(service, "_replay_memory", {})
+    monkeypatch.setattr(service, "now_ist", _real_now)
+    body = {"origin": [28.5, 77.4], "destination": [27.5, 77.4], "vehicle": "car", "replay": "2026-12-17"}
+    code, out = call("POST", "/forecast", body)
+    assert code == 200, out
+    assert out["replay"] == {"date": "2026-12-17", "issued": "2026-12-16"}
+    assert out["generated_at"] == "2026-12-17T03:00" and out["times"][0] == "2026-12-17T03:00"
+    call("POST", "/forecast", body)
+    assert asked == [("2026-12-15", "2026-12-18")]  # built once, then from the cache
+    assert service.replay is None and not geo.long_cache  # never leaks into the next request
+    code, out = call("POST", "/forecast", {**body, "replay": "2025-01-01"})  # unknown dates are today's forecast
+    assert code == 200 and "replay" not in out

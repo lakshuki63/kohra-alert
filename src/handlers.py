@@ -78,9 +78,24 @@ def _cache():
 
 if TABLE_NAME:
     geo.place_store = lambda ttl: DynamoCache("LOC", ttl)
+    service.replay_store = lambda: DynamoCache("RP", service.REPLAY_TTL_S)
+
+
+def _replay(event):
+    """The replay date a request asks for (body replay, body context.replay or ?replay=), if known."""
+    try:
+        body = json.loads(event.get("body") or "{}")
+    except json.JSONDecodeError:
+        body = {}
+    body = body if isinstance(body, dict) else {}
+    ctx = body.get("context") if isinstance(body.get("context"), dict) else {}
+    d = body.get("replay") or ctx.get("replay") or (event.get("queryStringParameters") or {}).get("replay")
+    return d if d in service.REPLAYS else None
 
 
 def _route_cache():
+    if service.replay:  # the replay's roads stay cached as long as its weather: no paid call after the first build
+        return DynamoCache("RT", service.REPLAY_TTL_S) if TABLE_NAME else None
     return DynamoCache("RT", geo.ROUTE_TTL_S) if TABLE_NAME else None
 
 
@@ -206,9 +221,14 @@ def api_handler(event, context=None):
     """The HTTP API. Logs one line per request with its Amazon Location calls (live and cached)."""
     geo.reset_calls()
     started = time.time()
-    out = _api(event)
+    service.replay = _replay(event)
+    geo.long_cache = bool(service.replay)  # replay place lookups stay cached 30 days
+    try:
+        out = _api(event)
+    finally:
+        service.replay, geo.long_cache = None, False
     print(json.dumps({"metric": "location_calls", "path": event.get("rawPath", "/"), "status": out.get("statusCode"),
-                      "live": geo.calls["live"], "cached": geo.calls["cached"], "ms": round((time.time() - started) * 1000)}))
+                      "live": geo.calls["live"], "cached": geo.calls["cached"], "replay": bool(_replay(event)), "ms": round((time.time() - started) * 1000)}))
     return out
 
 

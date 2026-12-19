@@ -1,0 +1,7 @@
+.rp { margin-top: 12px; }
+.rp-hint { margin: 6px 0 0; }
+.rp-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; justify-content: space-between;
+  margin: 0 0 12px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--amber-lamp, #e8a33d);
+  background: rgba(232, 163, 61, .14); font-weight: 600; }
+.rp-banner .btn { min-height: 44px; }
+.ride-top .rp-ride { white-space: normal; }

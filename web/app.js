@@ -64,9 +64,11 @@ window.Kohra = (() => {
     get lang() { return lang; },
     get view() { return currentView(); },
     get riding() { return Kohra.riding; },
+    get replay() { return replayDate; },
   };
   return { on, off, emit, i18n, state, t, riding: false, api: (path, body) => api(path, body), fold: (...a) => fold(...a),
-    replan: (at) => replan(at), map: () => map, setRoute: (i) => setRoute(i), routeBody: () => routeBody() };
+    replan: (at) => replan(at), map: () => map, setRoute: (i) => setRoute(i), routeBody: () => routeBody(),
+    setReplay: (d) => setReplay(d), check: () => check(), select: (i) => selectDeparture(i) };
 })();
 
 // ---------- collapsible plan sections ----------
@@ -108,7 +110,20 @@ class AppError extends Error {
   get text() { return t(this.key, this.vals); }
 }
 
+/* Foggy-morning replay (feature replay): while on, every API call carries replay: <date>, and the
+   server answers from the archived forecast for that morning. */
+let replayDate = null;
+function setReplay(d) {
+  if ((d || null) === replayDate) return;
+  replayDate = d || null;
+  Kohra.emit("replay", replayDate);
+}
+
 async function api(path, body) {
+  if (replayDate) {
+    if (body) body = { ...body, replay: replayDate };
+    else path += `${path.includes("?") ? "&" : "?"}replay=${replayDate}`;
+  }
   let res;
   try {
     res = await fetch(API + path, {
@@ -367,7 +382,7 @@ function routeBody() {
   return body;
 }
 
-const tripKey = (b) => JSON.stringify([b.origin, b.destination, b.vehicle]);
+const tripKey = (b) => JSON.stringify([b.origin, b.destination, b.vehicle, replayDate]);
 /* routeChoice.picked: the rider chose this road on a card; otherwise Check shows the recommended road. */
 let routeChoice = { n: 0, key: null, picked: false };
 /* Kohra.setRoute(n): forecast road route n (0 = the usual one) of POST /routes/compare for this trip. */
@@ -432,7 +447,8 @@ async function check() {
     btn.textContent = t("go");
   }
 }
-$("go").onclick = check;
+// a Check from the form is always about today
+$("go").onclick = () => { setReplay(null); check(); };
 
 /* Kohra.replan: the forecast again, for leaving at `at` (IST, "YYYY-MM-DDTHH:MM"). */
 async function replan(at) {
