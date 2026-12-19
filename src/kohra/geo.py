@@ -80,19 +80,52 @@ def get_place(place_id: str):
 
 
 # ---------- routes ----------
-def calculate(origin, destination, vehicle: str):
+# Span features checked live (ap-southeast-2, Dec 2026, Greater Noida -> Agra): RoadAttributes gives
+# "Motorway"/"ControlledAccessHighway" on the Yamuna Expressway, RouteNumbers "NH-530B", Names in en/hi.
+SPAN_FEATURES = ["Distance", "Duration", "TypicalDuration", "SpeedLimit", "RoadAttributes", "RouteNumbers", "Names", "FunctionalClassification"]
+MAX_ALTERNATIVES = 2  # CalculateRoutes allows 0-5; 3 routes in all is enough to choose from
+
+
+def calculate(origin, destination, vehicle: str, alternatives: int = 0):
     """Raw CalculateRoutes response. origin/destination are [lat, lon]."""
+    kw = {"MaxAlternatives": alternatives} if alternatives else {}
     return _call(
         _client("geo-routes").calculate_routes,
         Origin=[origin[1], origin[0]],
         Destination=[destination[1], destination[0]],
         TravelMode=VEHICLES[vehicle],
         LegGeometryFormat="Simple",
-        SpanAdditionalFeatures=["Distance", "Duration", "TypicalDuration", "SpeedLimit"],
+        SpanAdditionalFeatures=SPAN_FEATURES,
+        **kw,
     )
 
 
-def build_path(response):
+def road_class(span) -> str:
+    """expressway | national_highway | state_highway | local, from one route span."""
+    attrs = set(span.get("RoadAttributes") or [])
+    if attrs & {"Motorway", "ControlledAccessHighway"}:
+        return "expressway"
+    refs = [str(r.get("Value") or "").upper().replace(" ", "") for r in span.get("RouteNumbers") or []]
+    if any(r.startswith("NH") for r in refs):
+        return "national_highway"
+    if any(r.startswith("SH") for r in refs):
+        return "state_highway"
+    return "local"
+
+
+def _span_name(span, lang="en"):
+    for n in span.get("Names") or []:
+        if n.get("Language") == lang and n.get("Value"):
+            return n["Value"]
+    return None
+
+
+def _span_ref(span):
+    refs = [r.get("Value") for r in span.get("RouteNumbers") or [] if r.get("Value")]
+    return refs[0] if refs else None
+
+
+def build_path(response, index: int = 0, roads: list | None = None):
     """Route response → [[lat, lon, km, seconds, limit_kmh], ...] at every road vertex.
 
     Each span (a stretch with one speed limit) has a travel time; it is spread over
@@ -100,10 +133,10 @@ def build_path(response):
     because departures can be up to 18 hours away.
     """
     routes = response.get("Routes") or []
-    if not routes:
+    if len(routes) <= index:
         raise NoRoute("no road route found between these places")
     path, km, secs = [], 0.0, 0.0
-    for leg in routes[0].get("Legs", []):
+    for leg in routes[index].get("Legs", []):
         line = (leg.get("Geometry") or {}).get("LineString") or []
         if not line:
             continue
@@ -127,6 +160,8 @@ def build_path(response):
                     times[v] = t0 + dur * f
                     if v < end or limits[v] == 0:
                         limits[v] = lim
+                if roads is not None and end > start:
+                    _add_road(roads, km + cum[start], km + cum[end], s, lim)
         else:  # no spans: fall back to the leg's own summary speed
             total = float((details.get("Summary") or {}).get("Overview", {}).get("Duration") or 0)
             times = [total * c / cum[-1] if cum[-1] else 0.0 for c in cum]
@@ -140,6 +175,24 @@ def build_path(response):
     if km > MAX_ROUTE_KM:
         raise ValueError(f"route is too long: {MAX_ROUTE_KM} km at most")
     return path
+
+
+def _add_road(roads, a_km, b_km, span, limit):
+    """Appends [from_km, to_km, class, name, name_hi, ref, limit_kmh], merging a span into the last
+    row when the road is the same."""
+    row = [round(a_km, 2), round(b_km, 2), road_class(span), _span_name(span), _span_name(span, "hi"), _span_ref(span), limit or None]
+    if roads and roads[-1][2:] == row[2:] and abs(roads[-1][1] - row[0]) < 0.05:
+        roads[-1][1] = row[1]
+    else:
+        roads.append(row)
+
+
+def road_at(roads, km):
+    """The roads row at this km, or None (old cached routes have no roads)."""
+    for r in roads or []:
+        if r[0] <= km <= r[1]:
+            return {"from_km": r[0], "to_km": r[1], "class": r[2], "name": r[3], "name_hi": r[4], "ref": r[5], "limit_kmh": r[6]}
+    return None
 
 
 def thin(path, max_points: int = MAX_PATH_POINTS):
@@ -188,15 +241,34 @@ def sample_path(path, step_km: float | None = None):
     return out
 
 
-def route_key(origin, destination, vehicle) -> str:
+ROUTE_VERSION = "v2"  # v2: routes carry `roads` (class, name, limit per stretch); v1 cache rows are ignored
+
+
+def route_key(origin, destination, vehicle, alt: int = 0) -> str:
     raw = json.dumps([[round(origin[0], 3), round(origin[1], 3)], [round(destination[0], 3), round(destination[1], 3)], vehicle])
+    raw = f"{ROUTE_VERSION}|{raw}" + (f"|alt{alt}" if alt else "")
     return hashlib.sha1(raw.encode()).hexdigest()
 
 
-def route(origin, destination, vehicle: str, cache=None, calculator=None):
-    """Road path for a trip, cached for ROUTE_TTL_S. Returns {"path", "distance_km", "duration_min", "vehicle"}."""
+def _pack(response, index, vehicle, key):
+    roads = []
+    path = thin(build_path(response, index, roads))
+    return {"path": path, "roads": roads, "distance_km": round(path[-1][2], 1),
+            "duration_min": int(math.ceil(path[-1][3] / 60)), "vehicle": vehicle, "route_id": key}
+
+
+def route(origin, destination, vehicle: str, cache=None, calculator=None, alt: int = 0):
+    """Road path for a trip, cached for ROUTE_TTL_S.
+
+    Returns {"path", "roads", "distance_km", "duration_min", "vehicle", "route_id"}. alt > 0 picks one
+    of the alternatives() (computed, and cached, on the way)."""
     if vehicle not in VEHICLES:
         raise ValueError(f"vehicle must be one of {', '.join(VEHICLES)}")
+    if alt:
+        opts = alternatives(origin, destination, vehicle, cache, calculator)
+        if alt >= len(opts):
+            raise ValueError("that route choice is no longer available: check the routes again")
+        return opts[alt]
     key = route_key(origin, destination, vehicle)
     if cache is not None:
         hit = cache.get(key)
@@ -204,13 +276,41 @@ def route(origin, destination, vehicle: str, cache=None, calculator=None):
             return hit
     if haversine_km(origin, destination) < 1:
         raise ValueError("origin and destination are the same place")
-    path = thin(build_path((calculator or calculate)(origin, destination, vehicle)))
-    out = {
-        "path": path,
-        "distance_km": round(path[-1][2], 1),
-        "duration_min": int(math.ceil(path[-1][3] / 60)),
-        "vehicle": vehicle,
-    }
+    out = _pack((calculator or calculate)(origin, destination, vehicle), 0, vehicle, key)
     if cache is not None:
         cache.put(key, out)
+    return out
+
+
+def alternatives(origin, destination, vehicle: str, cache=None, calculator=None) -> list:
+    """Up to 1 + MAX_ALTERNATIVES road routes (the first is the usual one), each cached like route()."""
+    if vehicle not in VEHICLES:
+        raise ValueError(f"vehicle must be one of {', '.join(VEHICLES)}")
+    keys = [route_key(origin, destination, vehicle, i) for i in range(1 + MAX_ALTERNATIVES)]
+    head = "ALT" + keys[0]
+    if cache is not None:
+        n = cache.get(head)
+        if n is not None:
+            hits = [cache.get(k) for k in keys[: n["n"]]]
+            if all(h is not None for h in hits):
+                return hits
+    if haversine_km(origin, destination) < 1:
+        raise ValueError("origin and destination are the same place")
+    calc = calculator or calculate
+    response = calc(origin, destination, vehicle, alternatives=MAX_ALTERNATIVES)
+    out = []
+    for i in range(min(len(response.get("Routes") or []), 1 + MAX_ALTERNATIVES)):
+        try:
+            out.append(_pack(response, i, vehicle, keys[i]))
+        except (NoRoute, ValueError):
+            continue
+    if not out:
+        raise NoRoute("no road route found between these places")
+    for i, r in enumerate(out):
+        r["route_id"] = keys[i]
+        r["alt"] = i
+    if cache is not None:
+        for k, r in zip(keys, out):
+            cache.put(k, r)
+        cache.put(head, {"n": len(out)})
     return out

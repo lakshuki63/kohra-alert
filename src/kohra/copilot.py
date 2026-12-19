@@ -26,7 +26,7 @@ import re
 import time
 from datetime import datetime, timedelta
 
-from kohra import geo, routes
+from kohra import geo, here, routes
 
 FEATURE = "copilot"
 MAX_ROUNDS = 2
@@ -59,12 +59,40 @@ SPECS = {
         "in the hours before it if dense fog is forecast. Use when the driver asks for a fog alert or reminder.",
         {"time": {"type": "string", "description": "The time the driver plans to LEAVE (not when to send the email), "
                   "24-hour HH:MM, India time (IST). If they name no time, use the selected departure's time."}}, ["time"])),
+    # Position-aware tools (kohra.here): they use the driver's current km and look ahead only.
+    "fog_ahead": (here.FEATURE, _spec(
+        "fog_ahead", "The next fog stretch from where the driver is now: where it starts and ends, how long it takes "
+        "to reach and to cross, and when it should clear. Use for 'till where is the fog', 'how long is the fog'.")),
+    "nearby": (here.FEATURE, _spec(
+        "nearby", "The nearest 3 places of one kind AHEAD on the route (next 40 km), with distance, and whether they "
+        "are before or inside the fog. Use for petrol pump, dhaba, food, tea, toilet, hospital, police, EV charger, "
+        "or a safe place to wait.",
+        {"kind": {"type": "string", "enum": list(here.KINDS), "description": "fuel, food (dhaba, restaurant, tea), "
+                  "rest (safe place to stop or wait), toilet, hospital, police, ev (EV charger)"}}, ["kind"])),
+    "weather_here": (here.FEATURE, _spec(
+        "weather_here", "Temperature, feels-like on a bike, dense-fog chance this hour and air quality where the "
+        "driver is now.")),
+    "road_here": (here.FEATURE, _spec(
+        "road_here", "The road the driver is on now: expressway, national or state highway or local road, its "
+        "name and speed limit.")),
+    "can_stop_here": (here.FEATURE, _spec(
+        "can_stop_here", "Whether the driver may stop at the side of the road here, and the next safe place if not. "
+        "Always use this for any question about stopping or parking here or on the roadside.")),
+    "eta": (here.FEATURE, _spec(
+        "eta", "Distance left and arrival time, including the fog slowdown. Use for 'how far', 'when will I reach'.")),
+    "emergency": (here.FEATURE, _spec(
+        "emergency", "Accident or emergency: nearest hospital and police within 20 km, shows the 112 call button and "
+        "shares the live location with family.")),
+    "compare_routes": ("safest-route", _spec(
+        "compare_routes", "Compare the 2-3 road routes for this trip by fog at the selected departure and say which "
+        "is safest. Use for 'which way is safer', 'is there a better route'.")),
 }
 
 PROMPT = (
     "\n\nYou can also act with tools: replan (another departure time), find_safe_stop (where to wait out fog), "
-    "share_trip (live link for family), set_alert (email fog alert). Call a tool only when the driver asks for "
-    "that action. After a tool, answer from its result: use its numbers, place names and times exactly as given, "
+    "share_trip (live link for family), set_alert (email fog alert), and, for where the driver is now: "
+    "fog_ahead, nearby(kind), weather_here, road_here, can_stop_here, eta, emergency, compare_routes. Call a tool "
+    "when the question needs it; any question about stopping here must use can_stop_here. After a tool, answer from its result: use its numbers, place names and times exactly as given, "
     "never compute or invent new ones. Never read out a link: say it is on the screen. "
     "Do not write your reasoning; reply with the answer only."
 )
@@ -93,6 +121,8 @@ def clean_trip(raw) -> dict | None:
         out["depart"] = datetime.fromisoformat(str(raw.get("depart") or "")[:16]).strftime("%Y-%m-%dT%H:%M")
     except ValueError:
         out["depart"] = None
+    if raw.get("route") in (1, 2):
+        out["route"] = raw["route"]
     if isinstance(raw.get("contact_id"), str) and ID_RE.match(raw["contact_id"]):
         out["contact_id"] = raw["contact_id"]
     email = str(raw.get("email") or "").strip()
@@ -122,11 +152,19 @@ def _hhmm(iso) -> str | None:
 class Toolbox:
     """Runs the tools for one /ask. Collects browser actions, numbers for the check, and rule summaries."""
 
-    def __init__(self, trip, lang, now=None, forecaster=None, planner=None, sharer=None, subscriber=None):
+    def __init__(self, trip, lang, now=None, forecaster=None, planner=None, sharer=None, subscriber=None,
+                 here_pos=None, finder=None, ride_builder=None, weather_fetcher=None, comparer=None):
         from kohra import service
 
         self.trip, self.lang = trip, lang
-        self.now = now or service.now_ist()
+        self.now = (now or service.now_ist()).replace(tzinfo=None)
+        self.here = here_pos
+        self.finder = finder or here.search
+        self.ride_builder = ride_builder or _ride_build
+        self.weather_fetcher = weather_fetcher or _weather
+        self.comparer = comparer or _compare
+        self._ride = None
+        self._done = {}
         self.forecaster = forecaster or _forecast
         self.planner = planner or _plan
         self.sharer = sharer or _share
@@ -142,9 +180,92 @@ class Toolbox:
 
     def body(self, **extra) -> dict:
         t = self.trip
-        return {"origin": t["origin"], "destination": t["destination"], "vehicle": t["vehicle"], "label": t["label"], **extra}
+        return {"origin": t["origin"], "destination": t["destination"], "vehicle": t["vehicle"], "label": t["label"],
+                "route": t.get("route", 0), **extra}
+
+    def ride(self) -> here.Ride:
+        """The trip forecast seen from the driver's position (built once per /ask)."""
+        if self._ride is None:
+            trip_route, result = self.ride_builder(self.body())
+            self._ride = here.Ride(trip_route, result, self.here, self.now)
+        return self._ride
+
+    @property
+    def moving(self) -> bool:
+        return bool(self.here) and (self.here.get("speed_kmh") or 0) >= here.MOVING_KMH
+
+    def _say(self, text):
+        self.summaries.append(text)
+
+    # ---- position-aware tools (kohra.here) ----
+    def _t_fog_ahead(self, args):
+        out = here.fog_ahead(self.ride())
+        self._say(here.say_fog(out, self.lang == "hi"))
+        return out
+
+    def _t_nearby(self, args):
+        kind = str(args.get("kind") or "rest")
+        out = here.nearby(self.ride(), kind, self.finder)
+        if out["places"]:
+            self.actions.append({"type": "places", "kind": kind, "places": out["places"]})
+        self._say(here.say_nearby(out, self.lang == "hi"))
+        return out
+
+    def _t_weather_here(self, args):
+        r = self.ride()
+        hourly, aq = self.weather_fetcher(r.result)
+        out = here.weather(r, hourly, aq, self.trip["vehicle"])
+        self._say(here.say_weather(out, self.lang == "hi", self.trip["vehicle"]))
+        return out
+
+    def _t_road_here(self, args):
+        out = here.road_here(self.ride())
+        self._say(here.say_road(out, self.lang == "hi"))
+        return out
+
+    def _t_can_stop_here(self, args):
+        r = self.ride()
+        road = here.road_here(r)
+        cls = road.get("class") if road.get("known") else None
+        places = here.nearby(r, "rest", self.finder) if cls != "local" else None
+        out = here.can_stop(r, road, places)
+        if out.get("next_safe_place"):
+            p = next(x for x in places["places"] if x["name"] == out["next_safe_place"]["name"])
+            self.actions.append({"type": "places", "kind": "rest", "places": [p]})
+        self._say(here.say_stop(out, self.lang == "hi"))
+        return out
+
+    def _t_eta(self, args):
+        out = here.eta(self.ride(), self.trip.get("label") or "")
+        self._say(here.say_eta(out, self.lang == "hi"))
+        return out
+
+    def _t_emergency(self, args):
+        out = here.emergency(self.ride(), self.finder)
+        self.actions.append({"type": "emergency", "call": "112", "hospital": out["hospital"], "police": out["police"],
+                             "position": out["position"]})
+        self._say(here.say_emergency(out, self.lang == "hi"))
+        if routes.enabled("safe-arrival"):
+            try:
+                shared = self.sharer(self.body(contact_id=self.trip.get("contact_id"), lang=self.lang))
+                self.actions.append({"type": "share", "trip": shared})
+                out["live_location_shared"] = True
+            except Exception as e:  # the 112 button matters more than the link
+                print(f"copilot: emergency share failed: {e!r}")
+        return out
+
+    def _t_compare_routes(self, args):
+        out = self.comparer(self.body(depart_at=self.trip.get("depart")))
+        self.actions.append({"type": "routes", "compare": out})
+        from kohra import safest
+
+        self._say(safest.say(out, self.lang == "hi"))
+        return safest.for_model(out)
 
     def run(self, name: str, args: dict) -> dict:
+        key = json.dumps([name, args], sort_keys=True, default=str)
+        if key in self._done:  # the model asked the same thing twice (live: eta, eta): say it once
+            return self._done[key]
         self.calls.append(name)
         fn = getattr(self, f"_t_{name}", None)
         if fn is None or name not in {s["toolSpec"]["name"] for s in self.specs()}:
@@ -158,9 +279,12 @@ class Toolbox:
                 print(f"copilot: tool {name} failed: {e!r}")
                 out = {"error": "that did not work right now"}
         self.results.append(out)
+        self._done[key] = out
         return out
 
     def summary(self) -> str:
+        if self.summaries and self.moving:  # heard while driving: at most 2 sentences
+            return _first(" ".join(self.summaries), 2)
         return " ".join(self.summaries) or (
             "माफ़ कीजिए, यह अभी नहीं हो पाया।" if self.lang == "hi" else "Sorry, I could not do that right now.")
 
@@ -257,6 +381,48 @@ def _first(text: str, n: int) -> str:
 
 
 # ---------- the real tool backends (swapped out in tests) ----------
+def _ride_build(body):
+    """(route, forecast from the current hour) for the trip: both come from the caches /forecast fills."""
+    import handlers
+    from kohra import service
+
+    trip = handlers._trip(body)
+    hour = service.now_ist().strftime("%Y-%m-%dT%H")
+    key = (trip.get("route_id"), hour)
+    hit = _RIDES.get(key)
+    if hit is None:
+        # scoring a route takes seconds: a warm Lambda keeps this hour's forecast per route
+        if len(_RIDES) > 20:
+            _RIDES.clear()
+        hit = _RIDES[key] = service.route_forecast(trip=trip, cache=handlers._cache())
+    return trip, hit
+
+
+_RIDES: dict = {}
+
+
+def _weather(result):
+    """(hourly weather, hourly air quality) for the forecast's points, from the shared caches."""
+    from kohra import rider_guard, service
+
+    coords = [(p["lat"], p["lon"]) for p in result["points"]]
+    import handlers
+
+    hourly = service.fetch_hourly(coords, handlers._cache())
+    try:
+        aq = rider_guard.air_quality(coords, rider_guard._cache("AQ"))
+    except Exception as e:  # air quality is a bonus
+        print(f"copilot: air quality failed: {e!r}")
+        aq = None
+    return hourly, aq
+
+
+def _compare(body):
+    from kohra import safest
+
+    return safest.compare_trip(body)
+
+
 def _forecast(body):
     import handlers
     from kohra import service
@@ -342,6 +508,11 @@ def converse(client, model_id: str, system: str, text: str, toolbox: Toolbox, ch
                 results.append({"toolResult": {"toolUseId": u["toolUseId"], "content": [{"json": out}],
                                                **({"status": "error"} if "error" in out else {})}})
             messages.append({"role": "user", "content": results})
+            # After a here-tool the reply is always the app's sentence (below), so a second model call
+            # would only add 1-2 s. A tool error goes back to the model, so it can retry or explain.
+            here_only = all(SPECS.get(u.get("name"), (None,))[0] in (here.FEATURE, "safest-route") for u in uses[:4])
+            if here_only and not any(r["toolResult"].get("status") == "error" for r in results):
+                return toolbox.summary()
             continue
         if toolbox.ran:
             # The model chose the action; the words come from the tool results by fixed rules.

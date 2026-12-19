@@ -163,6 +163,8 @@ def route_forecast(waypoints=None, *, trip=None, vehicle=None, speed_kmh=None, s
     if trip is not None:
         out["duration_min"] = trip["duration_min"]
         out["path"] = [[p[0], p[1]] for p in trip["path"]]
+        out["route_id"] = trip.get("route_id")
+        out["route"] = trip.get("alt", 0)
     return out
 
 

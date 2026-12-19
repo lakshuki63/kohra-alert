@@ -19,7 +19,7 @@ import os
 import re
 import urllib.request
 
-from kohra import copilot, routes
+from kohra import copilot, here, routes
 
 MODEL_ID = os.environ.get("KOHRA_ASK_MODEL", "apac.amazon.nova-lite-v1:0")
 LLM_URL = "https://api.groq.com/openai/v1"
@@ -150,7 +150,20 @@ def _checked(out: str, ctx: dict, extra: str = "") -> str:
         raise RuntimeError("model returned no text")
     if invented_speed(out, ctx, extra):
         raise RuntimeError("model stated a speed that is not in the trip context")
-    return out
+    if re.search(r"\bthe (driver|rider|user)\b|ड्राइवर (अभी|इस समय)", out, re.I):
+        raise RuntimeError("model spoke about the driver in the third person")
+    return dedupe(out)
+
+
+def dedupe(text: str) -> str:
+    """Drops a sentence the model already said (live, Nova repeated itself)."""
+    seen, out = set(), []
+    for s in re.split(r"(?<=[.!?।])\s+", text.strip()):
+        k = re.sub(r"\W+", " ", s.lower()).strip()
+        if k and k not in seen:
+            seen.add(k)
+            out.append(s)
+    return " ".join(out)
 
 
 def _whole(facts: dict) -> dict:
@@ -173,6 +186,8 @@ def _llm_prompt(lang: str, ctx: dict) -> str:
         facts["fog_starts_in_km"] = _ahead(ctx, fog)
     return (
         "You are Kohra Alert, a fog safety assistant for drivers on North Indian highways. "
+        "Talk to the driver directly as 'you' (Hindi: आप); never say 'the driver' or 'the rider'. "
+        "Never repeat a sentence or a fact. "
         "Answer only from the trip facts below, which the app sent. "
         "Use its safe speed (safe_kmh, safe_kmh_now) and fog numbers exactly, written with digits. "
         "Never invent, estimate or round a speed. fog_ahead.safe_kmh applies inside that fog; "
@@ -317,19 +332,40 @@ def ask(req):
     raw = body.get("context")
     ctx = clean_context(raw)
     trip = copilot.clean_trip(raw.get("trip")) if isinstance(raw, dict) and routes.enabled(copilot.FEATURE) else None
-    toolbox = copilot.Toolbox(trip, lang) if trip and bedrock.configured() else None
+    pos = here.clean_here(raw.get("here")) if isinstance(raw, dict) else None
+    toolbox = copilot.Toolbox(trip, lang, here_pos=pos) if trip else None
+    # A question the here-tools clearly answer gets its tool even without a model. Stopping and
+    # emergencies never wait for a model: the stop rule is fixed, and 112 must come first.
+    matched = here.intent(text) if toolbox is not None and routes.enabled(here.FEATURE) else None
+    if matched and matched[0] not in {sp["toolSpec"]["name"] for sp in toolbox.specs()}:
+        matched = None
     answer, source = None, "rules"
+    if matched and matched[0] in ("can_stop_here", "emergency"):
+        toolbox.run(*matched)
+        answer = toolbox.summary()
     for model in (bedrock, llm):
-        if not model.configured():
+        if answer is not None or not model.configured():
             continue
         try:
             if model is bedrock and toolbox is not None:
                 answer, source = model.answer(text, lang, ctx, toolbox=toolbox), model.name
+                if matched and not toolbox.ran:
+                    # the model answered in words where a tool had the facts (live: "nearest petrol pump" refused)
+                    toolbox.run(*matched)
+                    answer, source = toolbox.summary(), "rules"
             else:
+                if matched:
+                    break  # the tool below answers from real data, not a model without tools
                 answer, source = model.answer(text, lang, ctx), model.name
             break
         except Exception as e:  # any model problem: try the next one
             print(f"ask-kohra: {model.name} failed: {e!r}")
+            if toolbox is not None and toolbox.ran:
+                answer, source = toolbox.summary(), "rules"
+                break
+    if answer is None and matched:
+        toolbox.run(*matched)
+        answer = toolbox.summary()
     if answer is None:
         # the models add the IMD pointer themselves, when asked about official warnings
         answer = with_imd(rules.answer(text, lang, ctx), lang)
