@@ -702,7 +702,8 @@ function renderStatic() {
     ["arch_alerts", ["Amazon EventBridge · " + t("arch_hourly"), "AWS Lambda · sweep", "Amazon SNS", t("arch_email")]],
     ["arch_track", ["Amazon EventBridge · 18:00 IST", "AWS Lambda · verify", "METAR", "Amazon DynamoDB"]],
     ["arch_ops", ["Amazon CloudWatch " + t("arch_alarms"), "Amazon SNS", t("arch_operator")]],
-    ["arch_ask", [t("arch_phone"), "Amazon API Gateway", "AWS Lambda", "Groq · Qwen", "Amazon Polly"]],
+    ["arch_ask", [t("arch_phone"), "Amazon API Gateway", "AWS Lambda", "Amazon Bedrock · Nova Lite", "Amazon Polly"]],
+    ["arch_backup", ["AWS Lambda", "Groq · Qwen", t("arch_rules")]],
     ["arch_safe", [t("arch_phone"), "AWS Lambda", "Amazon DynamoDB", "Amazon SNS", t("arch_family")]],
     ["arch_train", ["METAR + ERA5", "ml/train.py · XGBoost", "AWS Lambda"]],
   ];

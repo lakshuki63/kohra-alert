@@ -26,8 +26,8 @@
 <text x="840.0" y="161" text-anchor="middle" font-size="12" fill="#52575e">cache, trips, subscriptions</text>
 <polyline points="480,178 600,178 600,145 720,145" fill="none" stroke="#52575e" stroke-width="1.5" marker-end="url(#a)"/>
 <rect x="720" y="189" width="240" height="56" rx="8" fill="#ffffff" stroke="#2a5d8f" stroke-width="1.5"/>
-<text x="840.0" y="214" text-anchor="middle" font-size="15" font-weight="600" fill="#15171a">Amazon Polly</text>
-<text x="840.0" y="233" text-anchor="middle" font-size="12" fill="#52575e">spoken answers</text>
+<text x="840.0" y="214" text-anchor="middle" font-size="15" font-weight="600" fill="#15171a">Bedrock + Polly</text>
+<text x="840.0" y="233" text-anchor="middle" font-size="12" fill="#52575e">Nova Lite answers, speech</text>
 <polyline points="480,178 600,178 600,217 720,217" fill="none" stroke="#52575e" stroke-width="1.5" marker-end="url(#a)"/>
 <rect x="720" y="261" width="240" height="56" rx="8" fill="#fdf0dc" stroke="#b56a12" stroke-width="1.5"/>
 <text x="840.0" y="286" text-anchor="middle" font-size="15" font-weight="600" fill="#15171a">Open-Meteo</text>
@@ -35,7 +35,7 @@
 <polyline points="480,178 600,178 600,289 720,289" fill="none" stroke="#52575e" stroke-width="1.5" marker-end="url(#a)"/>
 <rect x="720" y="333" width="240" height="56" rx="8" fill="#fdf0dc" stroke="#b56a12" stroke-width="1.5"/>
 <text x="840.0" y="358" text-anchor="middle" font-size="15" font-weight="600" fill="#15171a">Groq: Qwen</text>
-<text x="840.0" y="377" text-anchor="middle" font-size="12" fill="#52575e">Ask Kohra answers</text>
+<text x="840.0" y="377" text-anchor="middle" font-size="12" fill="#52575e">Ask Kohra backup</text>
 <polyline points="480,178 600,178 600,361 720,361" fill="none" stroke="#52575e" stroke-width="1.5" marker-end="url(#a)"/>
 <text x="30" y="430" font-size="13" font-weight="600" fill="#2a5d8f">Scheduled and alerts</text>
 <rect x="30" y="445" width="200" height="56" rx="8" fill="#ffffff" stroke="#2a5d8f" stroke-width="1.5"/>

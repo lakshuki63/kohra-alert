@@ -155,6 +155,7 @@ Even 75 % of the lower edge isn't a guarantee: if you can see less, slow down mo
 | **EventBridge Scheduler** | Hourly sweep, daily verification at 18:00 IST |
 | **CloudWatch** | Alarms when a Lambda fails |
 | **SNS** | Email alerts, one topic with a per-subscriber filter policy |
+| **Bedrock** | Amazon Nova Lite writes Ask Kohra's answers |
 | **Polly** | Speaks Ask Kohra's answers in English and Hindi |
 | **Amazon Location Service** | Road routes with travel times and speed limits (car, scooter, truck), place search |
 | **Amplify Hosting** | Static frontend, auto-deployed from GitHub |
@@ -208,19 +209,22 @@ Why it matters (press reports of black-ice restrictions and crashes on the Manal
 | Safe speed per stretch (stopping distance, wet-road braking) | **Live** |
 | Ride Mode with Hindi/English voice warnings, Demo ride | **Live** |
 | Hourly email alerts, daily public track record vs real airport reports | **Live** |
-| Ask Kohra: questions by voice or text, spoken back by Amazon Polly (Hindi voice Kajal) | **Live, Qwen via Groq with rules fallback** (`source: "llm"`, or `"rules"`) |
-| Ask Kohra on Amazon Bedrock | **Code written, not working.** Bedrock calls from this account return "Operation not allowed" (account-level hold, AWS Support case open), so the generative model runs on Groq, outside AWS. |
+| Ask Kohra: questions by voice or text, spoken back by Amazon Polly (Hindi voice Kajal) | **Live, Amazon Bedrock (Nova Lite)**, with Qwen on Groq and then fixed rules as fallbacks (`source: "bedrock"`, `"llm"` or `"rules"`) |
 | Safe Arrival: family share link, check-in alert by SNS email, 112 button | **Live.** Tested on 19 Dec with a real inbox: SNS confirmation, share email and check-in alert email all arrived (the impact was simulated in a browser; not yet tried on a real phone) |
 | Rider Guard: wind chill at riding speed, warm-up stops, smog (Open-Meteo Air Quality) | **Live**, checked in a browser |
 | Hill Mode: black-ice and snow warnings (**rules, not ML, not backtested**) | **Live**, checked in a browser |
 | Training on Amazon SageMaker | **Not used.** Script is ready (`ml/sagemaker_job.py`); the deployed model was trained locally with the same `ml/train.py`. |
 | Live airport nowcast, offline PWA, vehicle profiles | Not built |
 
-## Ask Kohra: voice questions (Qwen via Groq with rules fallback)
+## Ask Kohra: voice questions (Amazon Bedrock, Nova Lite)
 
-In Ride Mode, while stopped (under 5 km/h), you can ask about the fog ahead, your safe speed or when to leave, in English or Hindi, by mic or text box (`POST /ask`, `POST /speak`, `web/features/ask-kohra*`). A Qwen model (`qwen/qwen3.8-27b`) on [Groq](https://groq.com/) words the answer from the trip facts the browser sends; Amazon Polly (voice Kajal) speaks it. The question and those trip facts go to Groq.
+In Ride Mode, while stopped (under 5 km/h), you can ask about the fog ahead, your safe speed or when to leave, in English or Hindi, by mic or text box (`POST /ask`, `POST /speak`, `web/features/ask-kohra*`). The answer is worded from the trip facts the browser sends, and Amazon Polly (voice Kajal) speaks it. Three things can write it, in this order:
 
-The model is told to use the app's numbers exactly. If its answer states a speed that is not in those facts, or the call fails or takes over 8 seconds, fixed rules answer instead. The code can also use a model on Amazon Bedrock when no Groq key is set, but our account's Bedrock calls are refused (`ValidationException: Operation not allowed`).
+1. **Amazon Nova Lite on Amazon Bedrock** (`apac.amazon.nova-lite-v1:0`, Converse API; the Lambda role is the only credential)
+2. **Qwen** (`qwen/qwen3.8-27b`) on [Groq](https://groq.com/), outside AWS, if Bedrock fails
+3. **Fixed rules** over the same numbers, if both fail
+
+A model is told to use the app's numbers exactly and never to say whether an official warning exists. If its answer states a speed that is not in the trip facts, or it errors, times out or returns nothing, the next one answers. When Groq answers, the question and trip facts go to Groq.
 
 ## Limitations (read before trusting it)
 
@@ -232,7 +236,7 @@ The model is told to use the app's numbers exactly. If its answer states a speed
 
 ## Cost
 
-Everything is pay-per-use, with nothing running when nobody uses it: Lambda, API Gateway, DynamoDB (on-demand, TTL), EventBridge, SNS email, Amplify Basic and Amazon Location. Forecasts are cached in DynamoDB so one Open-Meteo call serves many requests. Polly speech is only generated for short answers (600 characters at most). Ask Kohra's model runs on Groq, outside AWS; a question is capped at 300 characters and the reply at 200 tokens. We have not measured a monthly bill at real traffic; at hackathon scale it sits inside the free tier and promotional credits.
+Everything is pay-per-use, with nothing running when nobody uses it: Lambda, API Gateway, DynamoDB (on-demand, TTL), EventBridge, SNS email, Amplify Basic and Amazon Location. Forecasts are cached in DynamoDB so one Open-Meteo call serves many requests. Polly speech is only generated for short answers (600 characters at most). Ask Kohra calls Nova Lite on Bedrock (Groq only if that fails); a question is capped at 300 characters and the reply at 200 tokens. We have not measured a monthly bill at real traffic; at hackathon scale it sits inside the free tier and promotional credits.
 
 ## Credits & licences
 
@@ -241,7 +245,7 @@ Everything is pay-per-use, with nothing running when nobody uses it: Lambda, API
 - Map: [Leaflet](https://leafletjs.com/) (BSD-2), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL)
 - Roads and places: Amazon Location Service
 - Hindi speech: Amazon Polly (Kajal)
-- Ask Kohra's answers: [Qwen](https://github.com/QwenLM) `qwen/qwen3.8-27b`, served by [Groq](https://groq.com/)
+- Ask Kohra's answers: Amazon Nova Lite on Amazon Bedrock; fallback [Qwen](https://github.com/QwenLM) `qwen/qwen3.8-27b`, served by [Groq](https://groq.com/)
 - Type: [IBM Plex](https://github.com/IBM/plex) (OFL), via Google Fonts
 - Fog categories: India Meteorological Department definitions
 
