@@ -56,7 +56,7 @@
   const input = $(".cp-text"), status = $(".cp-status"), answerEl = $(".cp-answer"), outEl = $(".cp-out"), mic = $(".cp-mic");
   const CHIPS = ["cp_q_later", "cp_q_stop", "cp_q_share", "cp_q_alert"];
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let busy = false, rec = null, share = null, alertAt = null, lastAnswer = null;
+  let busy = false, rec = null, share = null, alertAt = null, alertConfirmed = false, lastAnswer = null;
 
   function render() {
     panel.hidden = !Kohra.state.result;
@@ -82,7 +82,7 @@
     answerEl.replaceChildren();
     if (!lastAnswer) return;
     answerEl.append(el("p", "cp-a", lastAnswer.answer));
-    const src = lastAnswer.source === "rules" ? t("cp_source_rules") : t("cp_source_ai");
+    const src = lastAnswer.worded_by === "rules" ? t("cp_source_tools") : lastAnswer.source === "rules" ? t("cp_source_rules") : t("cp_source_ai");
     const did = (lastAnswer.tools || []).map((n) => t(`cp_tool_${n}`)).join(" · ");
     answerEl.append(el("p", "cp-src", did ? `${src} · ${did}` : src));
   }
@@ -110,7 +110,7 @@
       box.append(a, row, el("p", "hint", t(`cp_email_${share.email || "none"}`)));
       outEl.append(box);
     }
-    if (alertAt) outEl.append(el("p", "cp-alert", t("cp_alert_set", { time: alertAt })));
+    if (alertAt) outEl.append(el("p", "cp-alert", t(alertConfirmed ? "cp_alert_added" : "cp_alert_set", { time: alertAt })));
   }
 
   /* Do the UI side of what the co-pilot did. In Ride Mode only what is safe without looking. */
@@ -124,6 +124,7 @@
       if (a.type === "share") { share = a.trip; Kohra.emit("copilot:share", a.trip); }
       if (a.type === "alert") {
         alertAt = a.time;
+        alertConfirmed = !!a.confirmed;
         const dt = document.getElementById("depart-time");
         if (dt) dt.value = a.time;
       }

@@ -11,6 +11,7 @@ Kohra.i18n({
     cp_q_stop: "Where can I wait out the fog?",
     cp_q_share: "Share my trip with family",
     cp_q_alert: "Email me a fog alert for leaving at 06:00",
+    cp_source_tools: "AI picked the action · words from the app's numbers",
     cp_tool_replan: "re-planned",
     cp_tool_find_safe_stop: "found stops",
     cp_tool_share_trip: "shared trip",
@@ -32,6 +33,7 @@ Kohra.i18n({
     cp_error: "Couldn't get an answer. Check your connection.",
     cp_source_rules: "Answer from the forecast numbers",
     cp_source_ai: "AI answer from your forecast",
+    cp_alert_added: "Fog alert added for leaving at {time}. Your email is already confirmed, so it is on now.",
     cp_alert_set: "Fog alert set for leaving at {time}. Open the AWS email in your inbox and confirm it to start.",
   },
   hi: {
@@ -45,6 +47,7 @@ Kohra.i18n({
     cp_q_stop: "कोहरे में कहाँ रुकूँ?",
     cp_q_share: "मेरी यात्रा परिवार से साझा करें",
     cp_q_alert: "06:00 बजे निकलने के लिए कोहरे का ईमेल अलर्ट लगाएँ",
+    cp_source_tools: "AI ने काम चुना · शब्द ऐप के आँकड़ों से",
     cp_tool_replan: "दोबारा प्लान",
     cp_tool_find_safe_stop: "रुकने की जगह",
     cp_tool_share_trip: "यात्रा साझा",
@@ -66,6 +69,7 @@ Kohra.i18n({
     cp_error: "जवाब नहीं मिल सका। अपना इंटरनेट कनेक्शन देखें।",
     cp_source_rules: "पूर्वानुमान के आँकड़ों से जवाब",
     cp_source_ai: "आपके पूर्वानुमान से AI जवाब",
+    cp_alert_added: "{time} बजे निकलने के लिए कोहरे का अलर्ट जुड़ गया। आपका ईमेल पहले से पुष्टि किया हुआ है, इसलिए यह अभी से चालू है।",
     cp_alert_set: "{time} बजे निकलने के लिए कोहरे का अलर्ट लग गया। शुरू करने के लिए AWS का ईमेल खोलकर पुष्टि करें।",
   },
 });

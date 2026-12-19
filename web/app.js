@@ -549,8 +549,8 @@ $("alert-form").onsubmit = async (ev) => {
   try {
     const body = { ...routeBody(), email: $("email").value.trim(), depart_time: $("depart-time").value, lang };
     if ($("sleep").value !== "") body.sleep_hours = +$("sleep").value;
-    await api("/subscribe", body);
-    subState = "subscribed";
+    const out = await api("/subscribe", body);
+    subState = out.confirmed ? "subscribed_more" : "subscribed";
   } catch (e) {
     const err = asAppError(e);
     subState = err.key === "err_weather" ? new AppError("err_other") : err;
@@ -560,7 +560,7 @@ $("alert-form").onsubmit = async (ev) => {
   renderSubscribe();
 };
 
-const alertsFold = fold($("alerts"), "alerts", () => (subState === "subscribed" ? t("subscribed") : t("fold_alerts", { time: $("depart-time").value })));
+const alertsFold = fold($("alerts"), "alerts", () => (subState === "subscribed" || subState === "subscribed_more" ? t(subState) : t("fold_alerts", { time: $("depart-time").value })));
 $("depart-time").addEventListener("change", () => alertsFold.refresh());
 
 // ---------- cards ----------

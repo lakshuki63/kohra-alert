@@ -120,7 +120,7 @@
         say(firstSentences(out.answer, 2));
       } else {
         answerEl.textContent = out.answer;
-        sourceEl.textContent = t(out.source === "rules" ? "ak_source_rules" : "ak_source_ai");
+        sourceEl.textContent = t(out.source === "rules" || out.worded_by === "rules" ? "ak_source_rules" : "ak_source_ai");
         status.textContent = "";
         say(out.answer);
       }

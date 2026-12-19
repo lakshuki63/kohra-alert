@@ -324,8 +324,7 @@ def ask(req):
             continue
         try:
             if model is bedrock and toolbox is not None:
-                answer = model.answer(text, lang, ctx, toolbox=toolbox)
-                source = "rules" if toolbox.fell_back else model.name  # rules = sentences built from the tool results
+                answer, source = model.answer(text, lang, ctx, toolbox=toolbox), model.name
             else:
                 answer, source = model.answer(text, lang, ctx), model.name
             break
@@ -336,7 +335,7 @@ def ask(req):
         answer = with_imd(rules.answer(text, lang, ctx), lang)
     out = {"answer": answer, "source": source, "lang": lang}
     if toolbox is not None and toolbox.ran:
-        out["tools"], out["actions"] = toolbox.calls, toolbox.actions
+        out["tools"], out["actions"], out["worded_by"] = toolbox.calls, toolbox.actions, "rules"
     return out
 
 

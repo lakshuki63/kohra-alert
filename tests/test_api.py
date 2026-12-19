@@ -1,4 +1,5 @@
 import json
+import pytest
 
 import synthetic
 from kohra import openmeteo, service
@@ -135,3 +136,51 @@ def test_departure_beyond_the_forecast_is_refused(trained_model, monkeypatch):
     _sweep(monkeypatch, trained_model, [])
     code, body = call("POST", "/forecast", {"route_id": "yamuna-expressway", "depart_at": "2025-01-12T09:00"})
     assert code == 400 and body["code"] == "too_late"
+
+
+class RepeatSns:
+    """SNS with one address already on the topic (confirmed or pending)."""
+
+    def __init__(self, arn):
+        self.arn, self.policy, self.calls = arn, json.dumps({"sub_id": ["old"]}), []
+
+    def subscribe(self, **kw):
+        self.calls.append("subscribe")
+        if kw["Endpoint"].lower() == "me@example.com":
+            raise RuntimeError("InvalidParameter: Subscription already exists with different attributes")
+
+    def list_subscriptions_by_topic(self, TopicArn, NextToken=None):
+        if NextToken is None:
+            return {"Subscriptions": [{"Endpoint": "other@example.com", "SubscriptionArn": "arn:x:1"}], "NextToken": "p2"}
+        return {"Subscriptions": [{"Endpoint": "Me@Example.com", "SubscriptionArn": self.arn}]}
+
+    def get_subscription_attributes(self, SubscriptionArn):
+        return {"Attributes": {"FilterPolicy": self.policy}}
+
+    def set_subscription_attributes(self, SubscriptionArn, AttributeName, AttributeValue):
+        assert SubscriptionArn == self.arn and AttributeName == "FilterPolicy"
+        self.policy = AttributeValue
+
+
+def test_second_alert_for_a_confirmed_email_joins_its_filter(monkeypatch):
+    sns = RepeatSns("arn:aws:sns:ap-southeast-2:1:topic:abc")
+    monkeypatch.setattr(handlers, "_sns_client", lambda: sns)
+    assert handlers._sns_subscribe("me@example.com", "new1") is True
+    assert json.loads(sns.policy) == {"sub_id": ["old", "new1"]}
+    assert handlers._sns_subscribe("fresh@example.com", "x") is False  # a new address: SNS sends the confirm email
+
+
+def test_second_alert_while_first_is_pending_asks_to_confirm(monkeypatch):
+    monkeypatch.setattr(handlers, "_sns_client", lambda: RepeatSns("PendingConfirmation"))
+    with pytest.raises(ValueError, match="confirm it first"):
+        handlers._sns_subscribe("me@example.com", "new1")
+
+
+def test_other_sns_errors_are_not_swallowed(monkeypatch):
+    class Down(RepeatSns):
+        def subscribe(self, **kw):
+            raise RuntimeError("throttled")
+
+    monkeypatch.setattr(handlers, "_sns_client", lambda: Down("arn:x"))
+    with pytest.raises(RuntimeError, match="throttled"):
+        handlers._sns_subscribe("me@example.com", "new1")

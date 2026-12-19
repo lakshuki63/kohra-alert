@@ -34,6 +34,8 @@ STOP_RADIUS_M = 2500
 STOP_CATEGORIES = ["petrol-gasoline_station", "restaurant", "tollbooth"]
 KIND_RANK = {"fuel": 0, "dhaba": 1, "toll": 2}  # lit, staffed, toilets, 24 h: a pump first
 DHABA_WORDS = ("dhaba", "dhabha", "dhaaba", "ढाबा")
+# Listed as petrol stations but they sell cooking-gas cylinders (LPG dealers): no forecourt to wait on
+LPG_WORDS = ("indane", "bharatgas", "bharat gas", "hp gas", "gas agency", "gas service", "lpg")
 
 
 # ---------- pure helpers ----------
@@ -115,7 +117,7 @@ def kind(item: dict):
     cats = item.get("categories") or []
     name = (item.get("name") or "").lower()
     if "petrol-gasoline_station" in cats:
-        return "fuel"
+        return None if any(w in name for w in LPG_WORDS) else "fuel"
     if "tollbooth" in cats or "toll" in name:
         return "toll"
     if "restaurant" in cats or any(w in name for w in DHABA_WORDS):

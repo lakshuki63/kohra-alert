@@ -117,3 +117,9 @@ def test_plan_survives_a_failed_search():
 
     p = po.plan(result(bands), finder)
     assert p["fog"]["from_km"] == 100 and p["stops"] == [] and p["stops_error"]
+
+
+def test_lpg_dealers_are_not_fuel_stops():
+    assert po.kind(item("Indane Gas Agency", "petrol-gasoline_station", 1)) is None
+    assert po.kind(item("Indane", "petrol-gasoline_station", 1)) is None
+    assert po.kind(item("Bharat Petroleum", "petrol-gasoline_station", 1)) == "fuel"

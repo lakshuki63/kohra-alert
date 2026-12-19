@@ -14,6 +14,10 @@ side of each call (shows the new forecast, the stops, the link): /ask returns th
 the app's own numbers (trip facts or tool results); if not, or if the model fails after a
 tool already ran, the answer is built from the tool results by fixed rules instead.
 Groq and the rules never get tools and answer as before.
+
+Once a tool has run, the reply is always the rule sentence built from its result
+(`worded_by: "rules"` in /ask): the model picks the action and its time, the app says what
+happened. Checking numbers alone was not enough (see converse()).
 """
 from __future__ import annotations
 
@@ -128,7 +132,6 @@ class Toolbox:
         self.sharer = sharer or _share
         self.subscriber = subscriber or _subscribe
         self.actions, self.summaries, self.results, self.calls = [], [], [], []
-        self.fell_back = False  # True when the answer is the rule summary, not the model's text
 
     def specs(self) -> list:
         return [spec for feature, spec in SPECS.values() if feature is None or routes.enabled(feature)]
@@ -158,7 +161,6 @@ class Toolbox:
         return out
 
     def summary(self) -> str:
-        self.fell_back = True
         return " ".join(self.summaries) or (
             "माफ़ कीजिए, यह अभी नहीं हो पाया।" if self.lang == "hi" else "Sorry, I could not do that right now.")
 
@@ -239,9 +241,14 @@ class Toolbox:
                                   else "To set an alert, first type your email under 'Get a warning by email', below the map.")
             return {"error": "no email: ask the driver to type their email under 'Get a warning by email', then ask again"}
         out = self.subscriber(self.body(email=self.trip["email"], depart_time=at, lang=self.lang))
-        self.actions.append({"type": "alert", "time": at})
-        self.summaries.append(f"{at} बजे निकलने के लिए कोहरे का अलर्ट लग गया। शुरू करने के लिए AWS का ईमेल खोलकर पुष्टि करें।" if hi
-                              else f"Fog alert set for leaving at {at}. Confirm the AWS email in your inbox to start it.")
+        confirmed = bool(out.get("confirmed"))
+        self.actions.append({"type": "alert", "time": at, "confirmed": confirmed})
+        if confirmed:
+            self.summaries.append(f"{at} बजे निकलने के लिए कोहरे का अलर्ट जुड़ गया। आपका ईमेल पहले से पुष्टि किया हुआ है।" if hi
+                                  else f"Fog alert added for leaving at {at}. Your email is already confirmed.")
+        else:
+            self.summaries.append(f"{at} बजे निकलने के लिए कोहरे का अलर्ट लग गया। शुरू करने के लिए AWS का ईमेल खोलकर पुष्टि करें।" if hi
+                                  else f"Fog alert set for leaving at {at}. Confirm the AWS email in your inbox to start it.")
         return {"alert_set_for": at, "next_step": "the driver must open the AWS Notifications email in their inbox and click Confirm subscription", **({"local_test": True} if out.get("local") else {})}
 
 
@@ -336,17 +343,13 @@ def converse(client, model_id: str, system: str, text: str, toolbox: Toolbox, ch
                                                **({"status": "error"} if "error" in out else {})}})
             messages.append({"role": "user", "content": results})
             continue
+        if toolbox.ran:
+            # The model chose the action; the words come from the tool results by fixed rules.
+            # Live, Nova once told a driver with no fog ahead to "wait it out, it should clear by 23:00":
+            # every number was real, the meaning was not.
+            return toolbox.summary()
         answer = " ".join(b["text"].strip() for b in msg.get("content", []) if isinstance(b.get("text"), str) and b["text"].strip())
-        try:
-            answer = check(answer, toolbox.known())
-            bad = invented(answer, toolbox.known() + " " + system + " " + text) if toolbox.ran else None
-            if bad:
-                raise RuntimeError(f"model stated {bad}, not in the app's numbers")
-            return answer
-        except Exception:
-            if toolbox.ran:
-                return toolbox.summary()
-            raise
+        return check(answer, toolbox.known())
 
 
 @routes.route("GET", "/copilot", feature=FEATURE)

@@ -96,8 +96,9 @@ def test_replan_runs_forecast_and_returns_action(monkeypatch, backends):
     s = use(monkeypatch, tool_use("replan", {"depart_time": "09:00"}),
             text("<thinking>12% at 09:00.</thinking>If you leave at 09:00 the dense-fog risk is 12%. The lowest risk is at 13:00, 5%."))
     status, out = ask("What if I leave at 9?")
-    assert status == 200 and out["source"] == "bedrock"
-    assert out["answer"] == "If you leave at 09:00 the dense-fog risk is 12%. The lowest risk is at 13:00, 5%."
+    # the model chose the tool and its time; the words are the app's own sentence
+    assert status == 200 and out["source"] == "bedrock" and out["worded_by"] == "rules"
+    assert out["answer"] == "Low dense-fog risk if you leave at Sun 09:00: 12% at worst. Drive safe."
     assert out["tools"] == ["replan"] and out["actions"] == [{"type": "replan", "depart_at": "2026-12-20T09:00"}]
     assert backends["forecast"]["depart_at"] == "2026-12-20T09:00" and backends["forecast"]["origin"] == TRIP["origin"]
     # tools offered on every call, tool result sent back with the same id
@@ -106,23 +107,33 @@ def test_replan_runs_forecast_and_returns_action(monkeypatch, backends):
     assert result["toolUseId"] == "t1" and result["content"][0]["json"]["dense_fog_risk"] == "12%"
 
 
-def test_invented_number_falls_back_to_tool_rules(monkeypatch, backends):
+def test_model_text_after_a_tool_is_never_used(monkeypatch, backends):
     use(monkeypatch, tool_use("replan", {"depart_time": "09:00"}), text("Leaving at 09:00 is perfectly safe, 0% risk."))
     _, out = ask("What if I leave at 9?")
-    assert out["source"] == "rules" and out["actions"][0]["type"] == "replan"
+    assert out["actions"][0]["type"] == "replan" and "0%" not in out["answer"]
     assert out["answer"].startswith("Low dense-fog risk if you leave at Sun 09:00: 12% at worst.")
+
+
+def test_no_fog_stop_answer_cannot_invent_a_wait():
+    # seen live: every number real, the meaning wrong
+    no_fog = {**PLAN, "fog": None, "clear": None, "stops": []}
+    box = copilot.Toolbox(copilot.clean_trip(TRIP), "en", now=NOW, planner=lambda body: no_fog)
+    s = Script(tool_use("find_safe_stop", {}), text("You can wait out the fog at a safe place. The fog should clear by 23:00."))
+    answer = copilot.converse(s, "m", "sys", "Where can I wait out the fog?", box, check=lambda a, k: a)
+    assert answer == "No dense fog on this trip at the selected time, so no need to stop."
 
 
 def test_invented_speed_after_tool_falls_back(monkeypatch, backends):
     use(monkeypatch, tool_use("find_safe_stop", {}), text("Stop at Indian Oil near km 17 and then drive at 60 km/h."))
     _, out = ask("Where can I wait out the fog?")
-    assert out["source"] == "rules" and out["answer"] == "Stop at Indian Oil near km 17, fog should clear by 08:00."
+    assert out["answer"] == "Stop at Indian Oil near km 17, fog should clear by 08:00."
 
 
 def test_find_safe_stop_action_and_answer(monkeypatch, backends):
     use(monkeypatch, tool_use("find_safe_stop", {}), text("Stop at Indian Oil near km 17. The fog should clear by 08:00."))
     _, out = ask("Where should I stop?")
     assert out["source"] == "bedrock" and out["actions"] == [{"type": "stops", "plan": PLAN}]
+    assert out["answer"] == "Stop at Indian Oil near km 17, fog should clear by 08:00."
     assert backends["plan"]["depart_at"] == "2026-12-20T04:00"
 
 
@@ -139,7 +150,8 @@ def test_set_alert_subscribes_with_trip_email(monkeypatch, backends):
     use(monkeypatch, tool_use("set_alert", {"time": "05:30"}), text("Alert set for 05:30. Confirm the AWS email to start it."))
     _, out = ask("Alert me at 5:30")
     assert backends["subscribe"]["email"] == "me@example.com" and backends["subscribe"]["depart_time"] == "05:30"
-    assert out["actions"] == [{"type": "alert", "time": "05:30"}]
+    assert out["actions"] == [{"type": "alert", "time": "05:30", "confirmed": False}]
+    assert out["answer"] == "Fog alert set for leaving at 05:30. Confirm the AWS email in your inbox to start it."
 
 
 def test_set_alert_without_email_asks_for_it(monkeypatch, backends):
@@ -153,7 +165,7 @@ def test_at_most_two_tool_rounds(monkeypatch, backends):
     s = use(monkeypatch, tool_use("replan", {"depart_time": "09:00"}, "a"), tool_use("replan", {"depart_time": "10:00"}, "b"),
             tool_use("replan", {"depart_time": "11:00"}, "c"))
     _, out = ask("Try 9, 10 and 11")
-    assert len(s.calls) == 3 and out["tools"] == ["replan", "replan"] and out["source"] == "rules"
+    assert len(s.calls) == 3 and out["tools"] == ["replan", "replan"] and out["worded_by"] == "rules"
 
 
 def test_budget_exhausted_after_tool_returns_summary(monkeypatch, backends):
@@ -161,7 +173,7 @@ def test_budget_exhausted_after_tool_returns_summary(monkeypatch, backends):
     clock = iter([0.0, 0.5, 7.5])
     monkeypatch.setattr(copilot.time, "monotonic", lambda: next(clock))
     _, out = ask("What if I leave at 9?")
-    assert out["source"] == "rules" and out["actions"][0]["type"] == "replan"
+    assert out["worded_by"] == "rules" and out["actions"][0]["type"] == "replan"
 
 
 def test_bedrock_error_before_tools_falls_to_rules_without_actions(monkeypatch, backends):
@@ -173,7 +185,7 @@ def test_bedrock_error_before_tools_falls_to_rules_without_actions(monkeypatch, 
 def test_error_after_tool_keeps_side_effect_answer(monkeypatch, backends):
     use(monkeypatch, tool_use("share_trip", {}), RuntimeError("timeout"))
     _, out = ask("Share my trip")
-    assert out["source"] == "rules" and "emailed" in out["answer"] and out["actions"][0]["type"] == "share"
+    assert "emailed" in out["answer"] and out["actions"][0]["type"] == "share"
 
 
 def test_hindi_summary(monkeypatch, backends):

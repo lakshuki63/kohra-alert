@@ -87,8 +87,12 @@ Resources:
         - DynamoDBCrudPolicy: { TableName: !Ref Table }
         - Statement:
             - Effect: Allow
-              Action: sns:Subscribe
+              Action: [sns:Subscribe, sns:ListSubscriptionsByTopic]
               Resource: !Ref AlertTopic
+            # a second alert for an address already confirmed: add it to that subscription's filter
+            - Effect: Allow
+              Action: [sns:GetSubscriptionAttributes, sns:SetSubscriptionAttributes]
+              Resource: "*"
             # Amazon Location (Places + Routes v2): IAM-signed, no API key
             - Effect: Allow
               Action: [geo-places:Suggest, geo-places:GetPlace]

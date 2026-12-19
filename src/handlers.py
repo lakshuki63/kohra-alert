@@ -263,12 +263,7 @@ def subscribe(body):
         where = {"waypoints": json.dumps(_waypoints(body))}
         name = ROUTES.get(body.get("route_id"), {}).get("name", "Custom route")
     sub_id = uuid.uuid4().hex[:12]
-    _sns_client().subscribe(
-        TopicArn=TOPIC_ARN,
-        Protocol="email",
-        Endpoint=email,
-        Attributes={"FilterPolicy": json.dumps({"sub_id": [sub_id]})},
-    )
+    added = _sns_subscribe(email, sub_id)
     _table().put_item(
         Item={
             "pk": f"SUB#{sub_id}",
@@ -281,7 +276,44 @@ def subscribe(body):
             "lang": "hi" if body.get("lang") == "hi" else "en",
         }
     )
+    if added:  # already confirmed: no new email to click
+        return {"sub_id": sub_id, "status": "Alert added. Your email is already confirmed.", "confirmed": True}
     return {"sub_id": sub_id, "status": "Check your inbox and confirm the AWS SNS email to start alerts."}
+
+
+MAX_ALERTS_PER_EMAIL = 50
+
+
+def _sns_subscribe(email, sub_id) -> bool:
+    """Subscribe the email to this alert. False: new subscription (the person must confirm it).
+
+    SNS keeps one subscription per address per topic, and refuses a second one with another
+    filter policy. For an address already confirmed, this alert's id is added to its filter
+    (True). An address still waiting for confirmation cannot be changed: ValueError.
+    """
+    try:
+        _sns_client().subscribe(
+            TopicArn=TOPIC_ARN, Protocol="email", Endpoint=email,
+            Attributes={"FilterPolicy": json.dumps({"sub_id": [sub_id]})},
+        )
+        return False
+    except Exception as e:
+        if "already exists" not in str(e):
+            raise
+    arn, kwargs = None, {}
+    while arn is None:
+        page = _sns_client().list_subscriptions_by_topic(TopicArn=TOPIC_ARN, **kwargs)
+        arn = next((s["SubscriptionArn"] for s in page["Subscriptions"] if s["Endpoint"].lower() == email.lower()), None)
+        if arn is not None or not page.get("NextToken"):
+            break
+        kwargs = {"NextToken": page["NextToken"]}
+    if not arn or not arn.startswith("arn:"):
+        raise ValueError("This email already has an alert waiting for confirmation: open the AWS email and confirm it first.")
+    attrs = _sns_client().get_subscription_attributes(SubscriptionArn=arn)["Attributes"]
+    ids = json.loads(attrs.get("FilterPolicy") or "{}").get("sub_id", [])
+    ids = (ids + [sub_id])[-MAX_ALERTS_PER_EMAIL:]
+    _sns_client().set_subscription_attributes(SubscriptionArn=arn, AttributeName="FilterPolicy", AttributeValue=json.dumps({"sub_id": ids}))
+    return True
 
 
 def _next_departure(depart_time: str, now: datetime) -> datetime:
