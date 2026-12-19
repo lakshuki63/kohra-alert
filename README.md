@@ -143,14 +143,15 @@ SageMaker training in the pipeline (script ready), live airport nowcast, offline
 |---|---|
 | Fog forecast for every departure hour on a real road (4 IMD levels, 16-winter backtest) | **Live** |
 | Safe speed per stretch (stopping distance, wet-road braking) | **Live** |
-| Ride Mode with Hindi/English voice warnings, Demo ride | **Live** |
+| Ride Mode with Hindi/English voice warnings, Demo ride | **Live.** One speech queue for every feature: warnings play before Ask Kohra answers and never over each other (Node tests + Playwright) |
 | Hourly email alerts, daily public track record vs real airport reports | **Live.** A real dense-fog alert arrived by email on 19 Dec (sweep run by hand) |
 | Ask Kohra: questions by voice or text, spoken back by Amazon Polly (Hindi voice Kajal) | **Live, Amazon Bedrock (Nova Lite)**, with Qwen on Groq and then fixed rules as fallbacks (`source: "bedrock"`, `"llm"` or `"rules"`) |
-| Safe Arrival: family share link, check-in alert by SNS email, 112 button | **Live.** Tested on 19 Dec with a real inbox: SNS confirmation, share email and check-in alert email all arrived (the impact was simulated in a browser; not yet tried on a real phone) |
+| Safe Arrival: family share link, check-in alert by SNS email, 112 button | **Live.** "Share my trip" shows the link at once, with Share on WhatsApp, and says why no email went out (contact not confirmed, none added); checked on the dev server with Playwright at phone size, English and Hindi. Tested on 19 Dec with a real inbox: SNS confirmation, share email and check-in alert email all arrived (the impact was simulated in a browser; not yet tried on a real phone) |
 | Rider Guard: wind chill at riding speed, warm-up stops, smog (Open-Meteo Air Quality) | **Live**, checked in a browser |
 | Hill Mode: black-ice and snow warnings (**rules, not ML, not backtested**) | **Live**, checked in a browser |
+| Welcome screen and profile: name, vehicle, family email, language (no login, no password, kept only on the phone) | Built, checked on the dev server with Playwright at phone size, English and Hindi |
 | Training on Amazon SageMaker | **Not used.** Script is ready (`ml/sagemaker_job.py`); the deployed model was trained locally with the same `ml/train.py`. |
-| Live airport nowcast, offline PWA, vehicle profiles | Not built |
+| Live airport nowcast, offline PWA | Not built |
 
 
 ## Feature tour
@@ -332,7 +333,7 @@ Why it matters (press reports of black-ice restrictions and crashes on the Manal
 
 ## Ask Kohra: voice questions (Amazon Bedrock, Nova Lite)
 
-In Ride Mode, while stopped (under 5 km/h), you can ask about the fog ahead, your safe speed or when to leave, in English or Hindi, by mic or text box (`POST /ask`, `POST /speak`, `web/features/ask-kohra*`). The answer is worded from the trip facts the browser sends, and Amazon Polly (voice Kajal) speaks it. Three things can write it, in this order:
+In Ride Mode you can ask about the fog ahead, your safe speed or when to leave, in English or Hindi. While stopped (under 5 km/h) by mic or text box; while moving only by one tap on the mic, and the answer is spoken, never shown, and cut to 2 sentences (`POST /ask`, `POST /speak`, `web/features/ask-kohra*`). The answer is worded from the trip facts the browser sends, and Amazon Polly (voice Kajal) speaks it. Three things can write it, in this order:
 
 1. **Amazon Nova Lite on Amazon Bedrock** (`apac.amazon.nova-lite-v1:0`, Converse API; the Lambda role is the only credential)
 2. **Qwen** (`qwen/qwen3.8-27b`) on [Groq](https://groq.com/), outside AWS, if Bedrock fails
@@ -356,7 +357,7 @@ Everything is pay-per-use, with nothing running when nobody uses it: Lambda, API
 
 - Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), ERA5 reanalysis (Copernicus)
 - Visibility labels: [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) METAR archive
-- Map: [Leaflet](https://leafletjs.com/) (BSD-2), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL)
+- Map: [Leaflet](https://leafletjs.com/) 1.9.4 (BSD-2, served from `web/vendor/leaflet`), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL)
 - Roads and places: Amazon Location Service
 - Hindi speech: Amazon Polly (Kajal)
 - Ask Kohra's answers: Amazon Nova Lite on Amazon Bedrock; fallback [Qwen](https://github.com/QwenLM) `qwen/qwen3.8-27b`, served by [Groq](https://groq.com/)

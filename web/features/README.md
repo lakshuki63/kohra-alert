@@ -45,9 +45,12 @@ Use `data-i18n="key"` on static nodes and they re-translate on language switch.
 | `ride:fogzone` | `{ zone, inside, km, aheadKm }` when the next fog zone changes or you enter/leave it; `zone` null = clear |
 | `ride:arrive` | `{ km, sim }` |
 | `ride:end` | `{ km, sim, arrived }` |
+| `profile` | the saved profile `{ name, vehicle, family, lang }` (features/profile.js) |
 
 **State** (read-only, always current): `Kohra.state.result`, `.trip`, `.selected`, `.lang`, `.view`, `.riding`.
 **API:** `await Kohra.api("/path")` (GET) or `Kohra.api("/path", body)` (POST); throws `AppError` with `.text`.
+
+**Speech:** never call `speechSynthesis` yourself. `Kohra.speak(text, { priority: "warning" | "answer", lang, tag })` queues it (web/speech.js): one voice at a time, warnings first. `Kohra.speech.cancel(tag)` drops only your own lines.
 
 Ride Mode is hands-free while moving: anything in `#ride-extras` must not need a tap while the vehicle moves.
 
