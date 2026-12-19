@@ -1,0 +1,10 @@
+/* Proactive co-pilot: the yes/no card and the next-stop line, in the dark Ride Mode. */
+.cr { margin: 10px 0; padding: 12px; border-radius: 12px; background: #12321f; border: 2px solid #2e9e5b; color: #fff; }
+.cr[hidden], .cr-wp[hidden] { display: none; }
+.cr.listening { border-color: #7cc4ff; box-shadow: 0 0 0 4px rgba(124,196,255,.25); }
+.cr-q { margin: 0 0 6px; font-size: 18px; font-weight: 600; }
+.cr-status { margin: 0 0 8px; min-height: 1.2em; color: #cfe8d8; }
+.cr-row { display: flex; gap: 8px; }
+.cr-row .ride-btn { flex: 1; min-height: 56px; font-size: 17px; }
+.cr-yes { background: #2e9e5b; color: #fff; }
+.cr-wp { margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: #12321f; color: #fff; font-size: 17px; font-weight: 600; }

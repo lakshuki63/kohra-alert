@@ -23,6 +23,9 @@ const Ride = (() => {
   let muted = false;
   let simSpeed = 60;
   let rideMap = null, rideLayer = null, meMarker = null;
+  Kohra.rideMap = () => rideMap; // features draw their own layers on the ride map
+  // The ride clock as IST "YYYY-MM-DDTHH:MM" (a demo ride replays a later departure, so it is not now)
+  const localIso = (ms) => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
   // ---------- beep: two short tones before each warning ----------
   let actx = null;
@@ -63,7 +66,8 @@ const Ride = (() => {
     else go();
   }
   const holding = () =>
-    st && !muted && Date.now() < st.holdMax && (Date.now() < st.holdUntil || Kohra.speech.busy);
+    (st && Kohra.rideHold) || // a feature is listening for an answer (copilot-ride: "stop there? yes/no")
+    (st && !muted && Date.now() < st.holdMax && (Date.now() < st.holdUntil || Kohra.speech.busy));
   const bandVoice = (b) => t(`vb_${st.result.band_defs[b].key}`);
   function line(item) {
     const z = item.zone;
@@ -223,6 +227,7 @@ const Ride = (() => {
     }
     Kohra.emit("ride:position", {
       lat, lon, speed: st.speed == null ? null : Math.round(st.speed), km: st.km, sim: st.sim, offRoute: st.ann.offRoute, accuracy,
+      at: localIso(st.clock), heading: Math.round(C.headingAt(st.route, st.km)),
     });
     emitZone();
     if (!st.arrived && st.km >= st.route.total - 0.3) {
@@ -376,7 +381,8 @@ const Ride = (() => {
     // A paused demo is a stopped vehicle: features that wait for a stop (Ask Kohra, Share) open up.
     if (st.paused && st.pos) {
       st.speed = 0;
-      Kohra.emit("ride:position", { lat: st.pos[0], lon: st.pos[1], speed: 0, km: st.km, sim: true, offRoute: st.ann.offRoute, accuracy: 0 });
+      Kohra.emit("ride:position", { lat: st.pos[0], lon: st.pos[1], speed: 0, km: st.km, sim: true, offRoute: st.ann.offRoute, accuracy: 0,
+        at: st.clock ? localIso(st.clock) : undefined, heading: Math.round(C.headingAt(st.route, st.km)) });
     }
     render();
   };

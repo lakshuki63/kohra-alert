@@ -24,27 +24,32 @@ FEATURE = "safest-route"
 DRAW_POINTS = 400
 
 
-def _via(route) -> str | None:
-    """Name of the longest non-local road on the route, e.g. 'Yamuna Expressway' or 'NH-19'."""
+def road_km(route, hi=False) -> dict:
+    """km per named non-local road on the route."""
     km = {}
     for r in route.get("roads") or []:
         if r[2] == "local":
             continue
-        name = r[3] or r[5]
+        name = ((r[4] or r[3]) if hi else r[3]) or r[5]
         if name:
             km[name] = km.get(name, 0) + (r[1] - r[0])
-    return max(km, key=km.get) if km else None
+    return km
 
 
-def _via_hi(route) -> str | None:
-    km = {}
-    for r in route.get("roads") or []:
-        if r[2] == "local":
+def vias(alts, hi=False) -> list:
+    """A name for each route that tells it apart: the road it uses most that the others use least
+    (all three Greater Noida -> Agra routes start on the Yamuna Expressway)."""
+    kms = [road_km(r, hi) for r in alts]
+    out = []
+    for i, km in enumerate(kms):
+        if not km:
+            out.append(None)
             continue
-        name = r[4] or r[3] or r[5]
-        if name:
-            km[name] = km.get(name, 0) + (r[1] - r[0])
-    return max(km, key=km.get) if km else None
+        others = [k for j, k in enumerate(kms) if j != i]
+        gain = {n: v - max((o.get(n, 0) for o in others), default=0) for n, v in km.items()}
+        best = max(gain, key=gain.get)
+        out.append(best if gain[best] >= 5 else max(km, key=km.get))
+    return out
 
 
 def score(result) -> dict:
@@ -85,9 +90,10 @@ def compare(alts, forecaster) -> dict:
     with ThreadPoolExecutor(max_workers=len(alts)) as pool:
         results = list(pool.map(forecaster, alts))
     out = []
+    names, names_hi = vias(alts), vias(alts, hi=True)
     for i, (r, res) in enumerate(zip(alts, results)):
         s = score(res)
-        out.append({"route": r.get("alt", i), "route_id": r.get("route_id"), "via": _via(r), "via_hi": _via_hi(r),
+        out.append({"route": r.get("alt", i), "route_id": r.get("route_id"), "via": names[i], "via_hi": names_hi[i],
                     "distance_km": r["distance_km"], "duration_min": r["duration_min"], **s, "path": _thin(r["path"])})
     best = min(range(len(out)), key=lambda i: rank_key(out[i]))
     for i, r in enumerate(out):

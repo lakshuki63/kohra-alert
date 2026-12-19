@@ -1,0 +1,31 @@
+"use strict";
+Kohra.i18n({
+  en: {
+    cr_stop_q: "Stop there?",
+    cr_yes: "Yes, stop there",
+    cr_no: "No, continue",
+    cr_listening: "Listening… say yes or no",
+    cr_ok_continue: "Okay, continuing. Slow down before the fog.",
+    cr_set: "{name} is your next stop, {d} kilometres ahead.",
+    cr_countdown: "Your stop, {name}, in {d} kilometres.",
+    cr_countdown_1: "Your stop, {name}, in 1 kilometre.",
+    cr_near: "Your stop, {name}, is just ahead. Pull in there.",
+    cr_arrived: "You have reached {name}. Wait here until the fog clears.",
+    cr_fog_ends: "Fog ends in {d} kilometres.",
+    cr_next_stop: "Next stop: {name} · {d} km",
+  },
+  hi: {
+    cr_stop_q: "वहाँ रुकें?",
+    cr_yes: "हाँ, वहाँ रुकें",
+    cr_no: "नहीं, चलते रहें",
+    cr_listening: "सुन रहा हूँ… हाँ या नहीं बोलें",
+    cr_ok_continue: "ठीक है, चलते रहें। कोहरे से पहले धीमे हो जाएँ।",
+    cr_set: "{name} आपका अगला पड़ाव है, {d} किलोमीटर आगे।",
+    cr_countdown: "आपका पड़ाव, {name}, {d} किलोमीटर में।",
+    cr_countdown_1: "आपका पड़ाव, {name}, 1 किलोमीटर में।",
+    cr_near: "आपका पड़ाव, {name}, बस आगे है। वहाँ रुकें।",
+    cr_arrived: "आप {name} पहुँच गए। कोहरा छँटने तक यहीं रुकें।",
+    cr_fog_ends: "कोहरा {d} किलोमीटर में खत्म होगा।",
+    cr_next_stop: "अगला पड़ाव: {name} · {d} किमी",
+  },
+});

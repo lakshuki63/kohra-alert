@@ -128,7 +128,7 @@ def test_weather_bike_wind_chill():
     assert o["temp_c"] == 8 and o["feels_like_c"] < 8 and o["air"] == "very_poor" and o["dense_fog_chance"] == "60%"
     car = here.weather(r, hourly, aq, "car")
     assert car["feels_like_c"] is None
-    assert here.say_weather(car, False, "car").startswith("It is 8°C here now.")
+    assert here.say_weather(car, False, "car").startswith("It is 8°C here now. This hour: visibility forecast 50 to 200 m, dense-fog chance 60%.")
 
 
 @pytest.mark.parametrize("q,tool", [
@@ -262,3 +262,25 @@ def test_safest_scores_and_ranks():
     out = safest.compare([r0, r1], lambda r: foggy if r["alt"] == 0 else clear)
     assert out["safest"] == 1 and out["routes"][0]["dense_km"] == 70 and out["routes"][1]["dense_km"] == 0
     assert safest.say(out, False).startswith("Safest is the route via Yamuna Expressway: 0 km of dense fog against 70 km")
+
+
+def test_ride_hides_pre_trip_tools():
+    riding = copilot.Toolbox(TRIP, "en", now=T0, here_pos={"km": 35, "at": T0})
+    names = {s["toolSpec"]["name"] for s in riding.specs()}
+    assert "find_safe_stop" not in names and "replan" not in names and "nearby" in names
+    planning = copilot.Toolbox(TRIP, "en", now=T0)
+    assert "find_safe_stop" in {s["toolSpec"]["name"] for s in planning.specs()}
+
+
+def test_very_dense_inside_says_consider_stopping():
+    o = here.fog_ahead(ride(km=120, band=0))
+    s = here.say_fog(o, False)
+    assert "Consider stopping" in s and "minutes" not in s
+
+
+def test_ahead_uses_the_screen_zone():
+    tb = copilot.Toolbox(TRIP, "en", now=T0, here_pos={"km": 75, "at": T0}, finder=finder,
+                         ride_builder=lambda body: (make_route(), make_result(fog_from=0, fog_to=230)))
+    out = here.ahead({"what": "fog", "zone": {"start_km": 87, "end_km": 120, "band": 1, "safe_kmh": 30}}, toolbox=(tb, "en"))
+    assert out["fog"]["km_to_start"] == 12 and out["fog"]["length_km"] == 33
+    assert out["stop"]["name"] == "HP Petrol Pump"

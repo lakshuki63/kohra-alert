@@ -1,0 +1,8 @@
+/* Co-pilot here: the emergency card sits above everything, Ride Mode included. */
+.ch-sos { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 3000; padding: 16px; border-radius: 14px; background: #2b0d0d; color: #fff; box-shadow: 0 8px 30px rgba(0,0,0,.45); max-width: 520px; margin: 0 auto; }
+.ch-sos[hidden] { display: none; }
+.ch-sos-title { margin: 0 0 10px; font-size: 20px; }
+.ch-call { display: block; text-align: center; padding: 18px; border-radius: 12px; background: #d93025; color: #fff; font-size: 24px; font-weight: 700; text-decoration: none; }
+.ch-list { list-style: none; padding: 0; margin: 12px 0 0; font-size: 16px; line-height: 1.5; }
+.ch-note { margin: 8px 0 0; font-size: 14px; opacity: .85; }
+.ch-close { margin-top: 10px; width: 100%; padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.4); background: transparent; color: #fff; font-size: 16px; }

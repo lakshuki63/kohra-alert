@@ -66,7 +66,7 @@ window.Kohra = (() => {
     get riding() { return Kohra.riding; },
   };
   return { on, off, emit, i18n, state, t, riding: false, api: (path, body) => api(path, body), fold: (...a) => fold(...a),
-    replan: (at) => replan(at) };
+    replan: (at) => replan(at), map: () => map, setRoute: (i) => setRoute(i), routeBody: () => routeBody() };
 })();
 
 // ---------- collapsible plan sections ----------
@@ -352,12 +352,24 @@ $("leave-mode").onchange = () => {
 
 function routeBody() {
   if (!trip.from || !trip.to) throw new AppError("err_trip");
-  return {
+  const body = {
     origin: [trip.from.lat, trip.from.lon],
     destination: [trip.to.lat, trip.to.lon],
     vehicle: vehicle(),
     label: `${shortName(trip.from.label)} → ${shortName(trip.to.label)}`,
   };
+  // An alternative road picked in the route cards (feature safest-route), only for the same trip
+  if (routeChoice.n && routeChoice.key === tripKey(body)) body.route = routeChoice.n;
+  return body;
+}
+
+const tripKey = (b) => JSON.stringify([b.origin, b.destination, b.vehicle]);
+let routeChoice = { n: 0, key: null };
+/* Kohra.setRoute(n): forecast road route n (0 = the usual one) of POST /routes/compare for this trip. */
+async function setRoute(n) {
+  const b = routeBody();
+  routeChoice = { n: +n || 0, key: tripKey(b) };
+  await check();
 }
 
 async function check() {

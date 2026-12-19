@@ -28,6 +28,7 @@
       label: `${short(tr.from.label)} → ${short(tr.to.label)}`,
       depart: r.departures?.[Kohra.state.selected]?.time,
     };
+    if (r.route_alt) out.route = r.route_alt; // an alternative road picked in the route cards
     try { out.contact_id = JSON.parse(localStorage.getItem("kohra-safe-arrival"))?.contact?.id || undefined; } catch (_) { /* none */ }
     const email = document.getElementById("email");
     if (email && email.value.trim() && email.checkValidity()) out.email = email.value.trim();
@@ -116,6 +117,7 @@
   /* Do the UI side of what the co-pilot did. In Ride Mode only what is safe without looking. */
   function act(actions = []) {
     for (const a of actions) {
+      Kohra.emit("copilot:action", a); // places, emergency, routes: drawn by copilot-here / safest-route
       if (a.type === "replan" && !Kohra.state.riding) Kohra.replan(a.depart_at);
       if (a.type === "stops") {
         Kohra.emit("pullover:plan", a.plan);

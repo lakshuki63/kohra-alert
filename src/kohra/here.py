@@ -258,8 +258,25 @@ class Ride:
 
 
 # ---------- pure tool bodies (given a Ride) ----------
-def fog_ahead(ride: Ride) -> dict:
-    z = ride.zone()
+def screen_zone(ride: Ride, raw):
+    """The fog zone the ride screen shows (ride-core zones() with your real pace), as a here-zone,
+    so what is spoken matches the screen. None if raw is not usable."""
+    if not isinstance(raw, dict):
+        return None
+    a, b = _num(raw.get("start_km"), 0, 5000), _num(raw.get("end_km"), 0, 5000)
+    band = raw.get("band") if raw.get("band") in (0, 1, 2) else None
+    if a is None or b is None or b <= a or band is None:
+        return None
+    pts = ride.result["points"]
+    idx = [i for i, p in enumerate(pts) if a <= p["km"] <= b] or [ride.point_index((a + b) / 2)]
+    safe = _num(raw.get("safe_kmh"), 5, 200)
+    return {"from_i": idx[0], "to_i": idx[-1], "start_km": a, "end_km": b, "band": band, "stop": band == 0,
+            "safe": None if band == 0 else (safe or min(ride.result["safe_kmh"][i][ride.hours[i]] for i in idx)),
+            "hour": ride.hours[idx[0]]}
+
+
+def fog_ahead(ride: Ride, zone=None) -> dict:
+    z = zone or ride.zone()
     if z is None:
         return {"fog_ahead": False, "km_now": round(ride.km), "checked_to_km": round(ride.total_km)}
     pts = ride.result["points"]
@@ -317,8 +334,8 @@ def place_kind(cats, name) -> str | None:
     return None
 
 
-def fog_side(ride: Ride, km) -> str | None:
-    z = ride.zone()
+def fog_side(ride: Ride, km, zone=None) -> str | None:
+    z = zone or ride.zone()
     if z is None:
         return None
     if km < z["start_km"]:
@@ -354,7 +371,7 @@ def gather(ride: Ride, kms, categories, finder, radius_m=SEARCH_RADIUS_M):
     return found, all(r is None for r in results)
 
 
-def nearby(ride: Ride, kind: str, finder, ahead_km=LOOK_AHEAD_KM, limit=3) -> dict:
+def nearby(ride: Ride, kind: str, finder, ahead_km=LOOK_AHEAD_KM, limit=3, zone=None) -> dict:
     if kind not in KINDS:
         raise ValueError(f"kind must be one of {', '.join(KINDS)}")
     kms = search_kms(ride, ahead_km)
@@ -374,7 +391,7 @@ def nearby(ride: Ride, kind: str, finder, ahead_km=LOOK_AHEAD_KM, limit=3) -> di
             continue
         seen.add(key)
         out.append({"name": it["name"], "type": k, "km": round(km, 1), "km_ahead": round(km - ride.km, 1),
-                    "off_road_m": round(off), "fog": fog_side(ride, km), "lat": it["lat"], "lon": it["lon"]})
+                    "off_road_m": round(off), "fog": fog_side(ride, km, zone), "lat": it["lat"], "lon": it["lon"]})
     out.sort(key=lambda p: p["km"])
     return {"kind": kind, "km_now": round(ride.km), "looked_ahead_km": round(min(ahead_km, ride.total_km - ride.km)),
             "places": out[:limit], "search_failed": failed and not out}
@@ -422,6 +439,7 @@ def weather(ride: Ride, hourly, aq, vehicle: str) -> dict:
         "temp_c": None if temp is None else round(temp), "feels_like_c": None if feels is None else round(feels),
         "riding_kmh": round(ride_kmh) if bike and ride_kmh else None,
         "dense_fog_chance": f"{round(ride.result['dense'][j][h] * 100)}%",
+        "visibility": BAND_KEYS[ride.result["bands"][j][h]],
         "pm25": None if pm is None else round(pm), "air": None if b is None else rider_guard.PM25_BANDS[b][1],
     }
 
@@ -450,6 +468,10 @@ def say_fog(o, hi) -> str:
     if not o["fog_ahead"]:
         return ("आपके आगे रास्ते में कोहरे का अनुमान नहीं है।" if hi else "No fog is forecast ahead of you on this route.")
     vis = (BAND_HI if hi else BAND_EN)[o["visibility"]]
+    if o["inside"] and o["consider_stopping"]:  # a 15 km/h crawl time would only invite driving on
+        clear = (f" यह लगभग {o['clears_by']} बजे तक छँटना चाहिए।" if hi else f" It should clear by about {o['clears_by']}.") if o["clears_by"] else ""
+        return ((f"आप बहुत घने कोहरे में हैं (दृश्यता {vis}), यह किमी {o['end_km']} तक, {o['km_to_end']} किमी और है। किसी सुरक्षित जगह रुकने पर विचार करें।" if hi
+                 else f"You are in very dense fog (visibility {vis}) until km {o['end_km']}, {o['km_to_end']} km more. Consider stopping somewhere safe.") + clear)
     if hi:
         first = (f"आप कोहरे में हैं, यह किमी {o['end_km']} तक, यानी {o['km_to_end']} किमी और रहेगा, पार करने में लगभग {o['minutes_to_cross']} मिनट।"
                  if o["inside"] else
@@ -494,10 +516,12 @@ def say_weather(o, hi, vehicle) -> str:
     if hi:
         feel = f", बाइक पर {o['riding_kmh']} किमी/घंटा पर हवा के साथ {o['feels_like_c']}°C जैसा लगेगा" if o["feels_like_c"] is not None and o["feels_like_c"] != o["temp_c"] else ""
         air_s = f" हवा की गुणवत्ता {a[0]} (PM2.5 {o['pm25']})।" if a else ""
-        return f"यहाँ अभी {o['temp_c']}°C है{feel}। इस घंटे घने कोहरे की संभावना {o['dense_fog_chance']}।{air_s}"
+        vis = f"दृश्यता {BAND_HI[o['visibility']]} का अनुमान, " if o.get("visibility") in BAND_HI else ""
+        return f"यहाँ अभी {o['temp_c']}°C है{feel}। इस घंटे {vis}घने कोहरे की संभावना {o['dense_fog_chance']}।{air_s}"
     feel = f", feels like {o['feels_like_c']}°C on the bike at {o['riding_kmh']} km/h" if o["feels_like_c"] is not None and o["feels_like_c"] != o["temp_c"] else ""
     air_s = f" Air quality is {a[1]} (PM2.5 {o['pm25']})." if a else ""
-    return f"It is {o['temp_c']}°C here now{feel}. Dense fog chance this hour: {o['dense_fog_chance']}.{air_s}"
+    vis = f"visibility forecast {BAND_EN[o['visibility']]}, " if o.get("visibility") in BAND_EN else ""
+    return f"It is {o['temp_c']}°C here now{feel}. This hour: {vis}dense-fog chance {o['dense_fog_chance']}.{air_s}"
 
 
 CLASS_EN = {"expressway": "an expressway", "national_highway": "a national highway", "state_highway": "a state highway", "local": "a local road"}
@@ -619,10 +643,10 @@ def ahead(body, toolbox=None) -> dict:
         food = nearby(r, "food", tb.finder, limit=1)["places"]
         food = food[0] if food else None
         return {"what": "cold", "cold": True, "feels_like_c": feels, "stop": food, "say": say_cold(feels, food, hi)}
-    fog = fog_ahead(r)
+    fog = fog_ahead(r, screen_zone(r, body.get("zone")))
     if not fog["fog_ahead"] or fog["inside"]:
         return {"what": "fog", "fog": fog, "stop": None}
-    places = nearby(r, "rest", tb.finder, ahead_km=max(5, fog["km_to_start"] + 1), limit=12)
+    places = nearby(r, "rest", tb.finder, ahead_km=max(5, fog["km_to_start"] + 1), limit=12, zone=screen_zone(r, body.get("zone")))
     stop = best_stop_before(fog, places)
     return {"what": "fog", "fog": fog, "stop": stop, "say": say_ahead(fog, stop, hi)}
 

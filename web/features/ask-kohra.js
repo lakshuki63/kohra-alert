@@ -78,6 +78,8 @@
     }
     const trip = Kohra.copilot?.trip(); // Kohra Co-pilot (features/copilot.js): lets the API act on this trip
     if (trip) ctx.trip = trip;
+    const here = Kohra.copilotHere?.here(); // feature copilot-here: where you are, for the position-aware tools
+    if (here) ctx.here = here;
     return ctx;
   }
 
@@ -118,8 +120,10 @@
         answerEl.textContent = sourceEl.textContent = "";
         status.textContent = t("ak_eyes");
         say(firstSentences(out.answer, 2));
+        Kohra.emit("ask:answer", { text: out.answer, moving: true });
       } else {
         answerEl.textContent = out.answer;
+        Kohra.emit("ask:answer", { text: out.answer, moving: false });
         sourceEl.textContent = t(out.source === "rules" || out.worded_by === "rules" ? "ak_source_rules" : "ak_source_ai");
         status.textContent = "";
         say(out.answer);
@@ -132,7 +136,7 @@
     }
   }
 
-  mic.addEventListener("click", () => {
+  function listen() {
     if (rec) { rec.stop(); return; }
     if (!Recognition) { status.textContent = t("ak_no_mic"); return; }
     rec = new Recognition();
@@ -147,12 +151,15 @@
     rec.onend = () => {
       rec = null;
       render();
+      Kohra.emit("ask:listening", false);
       if (heard) { if (!moving()) input.value = heard; ask(heard, true); }
     };
     status.textContent = "";
     rec.start();
+    Kohra.emit("ask:listening", true);
     render();
-  });
+  }
+  mic.addEventListener("click", listen);
 
   form.addEventListener("submit", (ev) => {
     ev.preventDefault();
@@ -181,6 +188,8 @@
     Kohra.speech.cancel("ask");
   });
   Kohra.on("lang", render);
+  // for features/ask-hands-free.js: tap-to-talk and question chips
+  Kohra.askKohra = { listen, ask: (text) => ask(text, false), moving, get listening() { return !!rec; }, get busy() { return busy; }, el };
 
   // The pinned Mute/End bar covers the bottom of the ride screen: when the hint or the
   // answer changes, scroll it just into view (.ride has scroll-padding-bottom for the bar).

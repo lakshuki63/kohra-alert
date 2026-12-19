@@ -88,6 +88,8 @@ SPECS = {
         "is safest. Use for 'which way is safer', 'is there a better route'.")),
 }
 
+RIDE_HIDDEN = {"replan", "find_safe_stop", "set_alert"}
+
 PROMPT = (
     "\n\nYou can also act with tools: replan (another departure time), find_safe_stop (where to wait out fog), "
     "share_trip (live link for family), set_alert (email fog alert), and, for where the driver is now: "
@@ -172,7 +174,12 @@ class Toolbox:
         self.actions, self.summaries, self.results, self.calls = [], [], [], []
 
     def specs(self) -> list:
-        return [spec for feature, spec in SPECS.values() if feature is None or routes.enabled(feature)]
+        # While riding, the pre-trip tools (another departure, the pull-over plan for the selected
+        # departure, an email alert) answer the wrong question: live, "safest place to wait" at km 35
+        # got the plan's "the fog starts right at the beginning".
+        riding = bool(self.here) and self.here.get("km") is not None
+        return [spec for name, (feature, spec) in SPECS.items()
+                if (feature is None or routes.enabled(feature)) and not (riding and name in RIDE_HIDDEN)]
 
     @property
     def ran(self) -> bool:
