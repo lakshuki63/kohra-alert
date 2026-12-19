@@ -153,6 +153,7 @@ Even 75 % of the lower edge isn't a guarantee: if you can see less, slow down mo
 | **EventBridge Scheduler** | Hourly sweep, daily verification at 18:00 IST |
 | **CloudWatch** | Alarms when a Lambda fails |
 | **SNS** | Email alerts, one topic with a per-subscriber filter policy |
+| **Polly** | Speaks Ask Kohra's answers in English and Hindi |
 | **Amazon Location Service** | Road routes with travel times and speed limits (car, scooter, truck), place search |
 | **Amplify Hosting** | Static frontend, auto-deployed from GitHub |
 | **SAM / CloudFormation** | All infrastructure as code (`template.yaml`) |
@@ -212,6 +213,12 @@ Why it matters (press reports of black-ice restrictions and crashes on the Manal
 | Hill Mode: black-ice and snow warnings (**rules, not ML, not backtested**) | In the code and API |
 | Training on Amazon SageMaker | **Not used.** Script is ready (`ml/sagemaker_job.py`); the deployed model was trained locally with the same `ml/train.py`. |
 | Live airport nowcast, offline PWA, vehicle profiles | Not built |
+
+## Ask Kohra: voice questions (rule-based answers)
+
+In Ride Mode you can ask about the fog ahead, your safe speed or when to leave, in English or Hindi, by mic or text box (`POST /ask`, `POST /speak`, `web/features/ask-kohra*`). **The answers come from fixed rules applied to your forecast, not from generative AI**, and each one points you to IMD. Amazon Polly (voice Kajal) speaks them.
+
+The code can also send the question to a model on Amazon Bedrock and falls back to the rules if that call fails. In our AWS account Bedrock calls are refused (`ValidationException: Operation not allowed`), so the live app always uses the rules.
 
 ## Limitations (read before trusting it)
 

@@ -16,6 +16,7 @@ A bilingual (English / Hindi) web app with three parts:
 
 - **Plan a trip**, in plain words. Enter From, To and your vehicle, and get one answer for leaving now: *Safe to go now*, *Some fog risk: go slower* (with where and how fast), or *Dense fog likely: better leave at 12:00*. A timeline shows every departure hour in the next 18 hours, and the map colours the road by the visibility you would meet when you get there. It adjusts for a tired driver (sleep hours from the user's watch) and can email alerts before a regular trip.
 - **Ride Mode**, for the drive itself. The phone is mounted and hands-free: it follows GPS along the route and speaks fog warnings in English or Hindi 10, 5 and 2 km ahead, on entering and on leaving each fog stretch, with a safe speed for your vehicle. While moving, the screen has only Mute and End ride. A **demo ride** replays any departure with simulated GPS (1× to 120×, with pause): you watch the vehicle drive into the coloured fog stretches and hear each warning where it belongs.
+- **Ask Kohra**, inside Ride Mode: ask by voice or text about fog, safe speed or when to leave, in English or Hindi. Answers are rule-based, taken from your forecast (not generative AI; our account's Amazon Bedrock calls are refused), and spoken by Amazon Polly.
 - **How it works**, for the technical reader: the model card, all four fog levels, calibration, the 16-winter backtest, the live track record, the safe-speed formula, data sources, the AWS architecture and the limitations.
 
 ## How it works
@@ -43,6 +44,7 @@ We build on this work rather than claim to beat it. Those efforts forecast fog f
 - **EventBridge Scheduler** runs an hourly alert sweep and a daily check of yesterday's forecasts against airport reports
 - **CloudWatch** alarms email the operator when a Lambda fails
 - **SNS** sends the email alerts
+- **Polly** speaks Ask Kohra's answers
 - **Amplify** hosts the frontend
 - Everything is defined in **SAM**
 
