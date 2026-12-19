@@ -49,6 +49,8 @@
   el.className = "panel hm-panel";
   el.hidden = true;
   box.appendChild(el);
+  // Collapsed by default (app.js Kohra.fold); the summary line is the advice, or the status line.
+  Kohra.fold?.(el, "hill", () => el.querySelector(".hm-advice, .hint")?.textContent || "");
 
   const depIndex = () => {
     const r = Kohra.state.result, d = r?.departures?.[Kohra.state.selected];
@@ -58,7 +60,7 @@
   const lvlText = (lv, sn) => [t(`hm_lvl_${lv}`), sn ? `, ${t(`hm_snow_${sn}`)}` : ""];
 
   function render() {
-    if (state === "idle" || (state === "ready" && !hill?.active)) {
+    if (state === "idle") {
       el.hidden = true;
       return;
     }
@@ -66,8 +68,9 @@
     const h = document.createElement("h2");
     h.className = "panel-title";
     h.append(t("hm_title"), Object.assign(document.createElement("span"), { className: "hm-badge", textContent: t("hm_badge") }));
-    if (state !== "ready") {
-      el.replaceChildren(h, Object.assign(document.createElement("p"), { className: "hint", textContent: t(state === "loading" ? "hm_loading" : "hm_failed") }));
+    if (state !== "ready" || !hill?.active) {
+      const key = state === "loading" ? "hm_loading" : state === "failed" ? "hm_failed" : "hm_none";
+      el.replaceChildren(h, Object.assign(document.createElement("p"), { className: "hint", textContent: t(key) }));
       return;
     }
     const i = depIndex(), ref = hill.departures[i];

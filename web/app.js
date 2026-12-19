@@ -62,8 +62,37 @@ window.Kohra = (() => {
     get view() { return currentView(); },
     get riding() { return Kohra.riding; },
   };
-  return { on, off, emit, i18n, state, t, riding: false, api: (path, body) => api(path, body) };
+  return { on, off, emit, i18n, state, t, riding: false, api: (path, body) => api(path, body), fold: (...a) => fold(...a) };
 })();
+
+// ---------- collapsible plan sections ----------
+// Wraps a panel in <details>: closed by default, the title and a one-line summary in the
+// summary bar, open state remembered on this phone. Follows the panel's hidden flag and
+// re-reads title and summary whenever the panel re-renders.
+function fold(panel, key, summary) {
+  const box = document.createElement("details");
+  box.className = "fold";
+  box.dataset.fold = key;
+  const bar = document.createElement("summary");
+  const title = document.createElement("b"), line = document.createElement("span");
+  title.className = "fold-title";
+  line.className = "fold-line";
+  bar.append(title, line);
+  panel.before(box);
+  box.append(bar, panel);
+  try { box.open = localStorage.getItem(`kohra-fold-${key}`) === "1"; } catch (_) { /* storage blocked */ }
+  box.addEventListener("toggle", () => {
+    try { localStorage.setItem(`kohra-fold-${key}`, box.open ? "1" : "0"); } catch (_) { /* storage blocked */ }
+  });
+  const refresh = () => {
+    box.hidden = panel.hidden;
+    title.textContent = panel.querySelector(".panel-title")?.firstChild?.textContent || "";
+    line.textContent = (summary && summary()) || "";
+  };
+  new MutationObserver(refresh).observe(panel, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
+  refresh();
+  return { refresh, box };
+}
 
 // ---------- API and errors ----------
 class AppError extends Error {
@@ -517,6 +546,9 @@ $("alert-form").onsubmit = async (ev) => {
   renderSubscribe();
 };
 
+const alertsFold = fold($("alerts"), "alerts", () => (subState === "subscribed" ? t("subscribed") : t("fold_alerts", { time: $("depart-time").value })));
+$("depart-time").addEventListener("change", () => alertsFold.refresh());
+
 // ---------- cards ----------
 function cards(box, list) {
   box.replaceChildren(...list.map(([label, value, sub]) => {
@@ -595,14 +627,20 @@ async function loadModel() {
 const LEVELS = ["very_dense", "dense", "moderate", "fog"];
 
 function table(el, head, rows) {
+  // data-label lets a phone show each row as a small stacked card (style.css)
   const tr = (cells, tag) => {
     const r = document.createElement("tr");
-    cells.forEach((c) => r.appendChild(Object.assign(document.createElement(tag), { textContent: c })));
+    cells.forEach((c, i) => {
+      const cell = Object.assign(document.createElement(tag), { textContent: c });
+      if (tag === "td") cell.dataset.label = head[i];
+      r.appendChild(cell);
+    });
     return r;
   };
   const thead = document.createElement("thead"), tbody = document.createElement("tbody");
   thead.appendChild(tr(head, "th"));
   rows.forEach((row) => tbody.appendChild(tr(row, "td")));
+  el.classList.add("stack");
   el.replaceChildren(thead, tbody);
 }
 

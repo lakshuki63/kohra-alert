@@ -92,6 +92,12 @@
   const plan = el("section", { class: "panel sa-panel", id: "sa-plan" });
   $("plan-extras").appendChild(plan);
   let planMsg = "";
+  // Collapsed by default (app.js Kohra.fold); the summary line says who gets the link.
+  Kohra.fold?.(plan, "safe", () => {
+    const c = contact();
+    if (c) return t("sa_fold_contact", { hint: c.hint, state: t(c.confirmed ? "sa_confirmed" : "sa_unconfirmed") });
+    return profile().family ? t("sa_fold_profile", { email: profile().family }) : t("sa_fold_none");
+  });
 
   async function addContact(email) {
     try {
@@ -116,10 +122,20 @@
 
   function renderPlan() {
     const c = contact();
-    const nameIn = el("input", { type: "text", maxlength: "40", value: myName(), "aria-label": t("sa_name"), placeholder: t("sa_name"),
-      onchange: (e) => { prefs.name = e.target.value.trim(); save(); } });
+    const p = profile();
+    // From the welcome profile: show it, with Edit, instead of asking again.
+    const fromProfile = (label, value) => el("p", { class: "sa-from" },
+      el("span", { class: "sa-from-label" }, label), " ", el("b", {}, value), " ",
+      el("span", { class: "sa-muted" }, t("sa_from_profile")), " ",
+      el("button", { type: "button", class: "link sa-edit", onclick: () => Kohra.profile?.open?.() }, t("sa_edit")));
+    const nameIn = p.name && !prefs.name ? fromProfile(t("sa_name"), p.name)
+      : el("input", { type: "text", maxlength: "40", value: myName(), "aria-label": t("sa_name"), placeholder: t("sa_name"),
+        onchange: (e) => { prefs.name = e.target.value.trim(); save(); } });
     let contactRow;
-    if (!c) {
+    if (!c && p.family) {
+      contactRow = el("div", { class: "sa-row sa-row-col" }, fromProfile(t("sa_email"), p.family),
+        el("button", { type: "button", class: "sa-btn", onclick: () => addContact(p.family) }, t("sa_email_send")));
+    } else if (!c) {
       const mail = el("input", { type: "email", maxlength: "254", placeholder: t("sa_email"), "aria-label": t("sa_email"), autocomplete: "email", value: profile().family || "" });
       contactRow = el("form", { class: "sa-row", onsubmit: (e) => { e.preventDefault(); if (mail.value.trim()) addContact(mail.value.trim()); } },
         mail, el("button", { type: "submit", class: "sa-btn" }, t("sa_email_add")));

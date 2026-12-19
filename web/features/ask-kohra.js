@@ -178,5 +178,10 @@
     Kohra.speech.cancel("ask");
   });
   Kohra.on("lang", render);
+
+  // The pinned Mute/End bar covers the bottom of the ride screen: when the hint or the
+  // answer changes, scroll it just into view (.ride has scroll-padding-bottom for the bar).
+  const reveal = () => { if (!Kohra.riding) return; const n = answerEl.textContent ? answerEl : status; if (n.textContent) n.scrollIntoView({ block: "nearest" }); };
+  new MutationObserver(reveal).observe(el, { childList: true, subtree: true, characterData: true });
   render();
 })();

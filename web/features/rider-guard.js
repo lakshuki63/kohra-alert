@@ -31,6 +31,8 @@
   panel.className = "panel rg-panel";
   panel.hidden = true;
   planBox.appendChild(panel);
+  // Collapsed by default (app.js Kohra.fold); the summary line is the first finding, or the status.
+  Kohra.fold?.(panel, "guard", () => panel.querySelector(".rg-line, .hint")?.textContent || "");
   const ride = document.createElement("p");
   ride.className = "rg-ride ride-status";
   ride.hidden = true;

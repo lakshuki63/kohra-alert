@@ -150,6 +150,7 @@ SageMaker training in the pipeline (script ready), live airport nowcast, offline
 | Rider Guard: wind chill at riding speed, warm-up stops, smog (Open-Meteo Air Quality) | **Live**, checked in a browser |
 | Hill Mode: black-ice and snow warnings (**rules, not ML, not backtested**) | **Live**, checked in a browser |
 | Welcome screen and profile: name, vehicle, family email, language (no login, no password, kept only on the phone) | Built, checked on the dev server with Playwright at phone size, English and Hindi |
+| Plan page tidy-up: Email alerts, Hill Mode, Rider Guard and Safe Arrival fold into one-line sections (open state kept), tables stack on phones, Safe Arrival reuses the profile, link preview image | Built, checked on the dev server with Playwright at 390x844 and 1440x900, English and Hindi |
 | Training on Amazon SageMaker | **Not used.** Script is ready (`ml/sagemaker_job.py`); the deployed model was trained locally with the same `ml/train.py`. |
 | Live airport nowcast, offline PWA | Not built |
 
@@ -227,7 +228,7 @@ All four IMD levels on the test winter:
   The re-tuned model also lost on the validation winter (dense 0.357 vs 0.372). An earlier run of the mixed model scored 0.439 / 0.256, but with different dense-fog settings, so the gain depends on the settings and isn't solid. The live period has only 165 dense-fog hours, so its scores are noisy. We kept the deployed model.
 - **The trade-off:** the alert threshold favours catching fog over avoiding false alarms. The model catches far more fog hours than the rule of thumb, but at this threshold slightly fewer of its warnings are right.
 
-**Live skill is lower.** The test above uses recorded weather. On real day-ahead forecasts for Nov 18 to Dec 17 2026, early in the season, the current model caught 41 % of dense-fog hours (67 of 165), and 26 % of its warnings were right (with the old labels and model it was 35 % and 24 %). Early-season fog was also harder to predict in past winters. The app's track record shows this live number and updates it daily.
+**Live skill is lower.** The test above uses recorded weather. On real day-ahead forecasts for Nov 18 to Dec 17 2026, early in the season, the current model caught 41 % of dense-fog hours (67 of 165), and 26 % of its warnings were right (with the old labels and model it was 35 % and 24 %). Early-season fog was also harder to predict in past winters. These are backfilled days, not live ones. Live days start with Dec 19: its forecast was saved on Dec 18 at 18:00 IST and the daily job scores it on Dec 20 after 18:00 IST. Dec 18 has no live forecast, because the job first ran that evening.
 
 Full numbers: [`src/model/metrics.json`](src/model/metrics.json) and [`src/model/backtest.json`](src/model/backtest.json). They are also shown in the app's "How it works" card.
 

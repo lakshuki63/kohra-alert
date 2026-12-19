@@ -53,3 +53,4 @@ html.pf-open { overflow: hidden; }
 .pf-skip { background: none; border: 0; }
 /* the header is static on phones: give it a stacking level so the chip menu sits above the page */
 @media (max-width: 640px) { header.site { position: relative; z-index: 1200; } }
+.pf-person { width: 18px; height: 18px; display: block; }

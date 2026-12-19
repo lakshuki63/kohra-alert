@@ -121,13 +121,26 @@
   }
 
   // ---------- header chip ----------
+  function personIcon() {
+    const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("class", "pf-person");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4 0-7 2-7 4.5V20h14v-1.5C19 16 16 14 12 14Z");
+    path.setAttribute("fill", "currentColor");
+    svg.appendChild(path);
+    return svg;
+  }
   const chip = el("div", { class: "pf-chip-wrap" });
   let menuOpen = false, sure = false;
   function renderChip() {
     const label = profile?.name ? profile.name.split(/\s+/)[0] : t("pf_chip");
-    const btn = el("button", { type: "button", class: "pf-chip", "aria-haspopup": "true", "aria-expanded": String(menuOpen),
+    // The name's initial, or a person icon when there is no name.
+    const initial = (profile?.name || "").trim().charAt(0).toUpperCase();
+    const avatar = el("i", { class: "pf-avatar", "aria-hidden": "true" }, initial || personIcon());
+    const btn = el("button", { type: "button", class: "pf-chip", "aria-haspopup": "true", "aria-expanded": String(menuOpen), "aria-label": label,
       onclick: (e) => { e.stopPropagation(); menuOpen = !menuOpen; sure = false; renderChip(); } },
-      el("i", { class: "pf-avatar", "aria-hidden": "true" }, (profile?.name || "·").trim().charAt(0).toUpperCase() || "·"), el("span", { class: "pf-chip-name" }, label));
+      avatar, el("span", { class: "pf-chip-name" }, label));
     const menu = menuOpen ? el("div", { class: "pf-menu", role: "menu" },
       el("button", { type: "button", role: "menuitem", onclick: () => { menuOpen = false; renderChip(); open(true); } }, t("pf_edit")),
       el("button", { type: "button", role: "menuitem", class: sure ? "pf-danger sure" : "pf-danger", onclick: (e) => {
