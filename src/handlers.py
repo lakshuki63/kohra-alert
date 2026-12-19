@@ -21,6 +21,7 @@ from kohra.presets import ROUTES
 from kohra import ask_kohra  # noqa: F401
 from kohra import copilot  # noqa: F401
 from kohra import hill  # noqa: F401
+from kohra import proof  # noqa: F401
 from kohra import pullover  # noqa: F401
 from kohra import rider_guard  # noqa: F401
 from kohra import safe_arrival  # noqa: F401

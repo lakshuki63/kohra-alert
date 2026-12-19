@@ -1,0 +1,29 @@
+/* Proof card: landing page band and How-it-works section. */
+.pf-head .kicker { margin-bottom: 6px; }
+.pf-card { max-width: 760px; margin-top: 18px; padding: 18px 20px; background: var(--card); border: 1px solid var(--rule-2); border-left: 5px solid var(--ok); border-radius: var(--r); }
+.pf-card.miss { border-left-color: var(--bad); }
+.pf-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 0 0 8px; font-size: 13px; color: var(--ink-2); }
+.pf-src { padding: 1px 8px; border-radius: 999px; font-size: 12px; border: 1px solid var(--rule-2); }
+.pf-src.live { background: var(--ok-bg); color: var(--ok-ink); border-color: transparent; }
+.pf-src.backfill { background: var(--warn-bg); color: var(--warn-ink); border-color: transparent; }
+.pf-verdict { margin: 0 0 14px; font-family: var(--serif); font-size: 22px; line-height: 1.3; }
+.pf-card.hit .pf-verdict { color: var(--ok-ink); }
+.pf-card.miss .pf-verdict { color: var(--bad-ink); }
+.pf-strip { margin: 4px 0 12px; }
+.pf-row { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+.pf-lab { flex: 0 0 92px; font-size: 12px; color: var(--ink-2); }
+.pf-cells { flex: 1; display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; }
+.pf-c { display: block; height: 22px; border-radius: 2px; background: var(--paper-2); }
+.pf-c.said { background: var(--amber-lamp); }
+.pf-c.seen { background: var(--dn); }
+.pf-c.nodata { background: repeating-linear-gradient(45deg, var(--paper-2) 0 3px, var(--card) 3px 6px); }
+.pf-ticks .pf-cells span { font-size: 10px; color: var(--ink-3); white-space: nowrap; overflow: visible; }
+.pf-facts { margin: 0 0 8px; line-height: 1.55; }
+.pf-muted { margin: 6px 0 0; font-size: 13px; color: var(--ink-3); line-height: 1.5; }
+.pf-more { display: inline-block; margin-top: 10px; color: var(--route); }
+@media (max-width: 480px) {
+  .pf-card { padding: 14px; }
+  .pf-lab { flex-basis: 64px; font-size: 11px; }
+  .pf-verdict { font-size: 19px; }
+  .pf-c { height: 18px; }
+}
