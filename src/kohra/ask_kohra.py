@@ -1,12 +1,13 @@
 """Ask Kohra: short spoken answers about the current trip.
 
-POST /ask    {text, lang: "en"|"hi", context?: {...}}  ->  {answer, source: "bedrock"|"rules", lang}
+POST /ask    {text, lang: "en"|"hi", context?: {...}}  ->  {answer, source: "llm"|"bedrock"|"rules", lang}
 POST /speak  {text, lang}                               ->  {audio: base64 mp3, content_type}
 
 The browser sends a small context (its forecast advice, where the rider is, the fog
-ahead). Answers come only from that context. BedrockClient asks a model on Amazon
-Bedrock; if Bedrock fails for any reason, RuleClient answers from the same numbers, so
-the rider always gets an answer. Every answer points to IMD for official warnings.
+ahead). Answers come only from that context. If LLM_API_KEY is set, OpenAICompatClient asks
+an OpenAI-compatible API (Qwen on Groq by default); otherwise BedrockClient asks Amazon
+Bedrock. If the model fails for any reason, RuleClient answers from the same numbers, so
+the rider always gets an answer.
 """
 from __future__ import annotations
 
@@ -14,10 +15,13 @@ import base64
 import json
 import os
 import re
+import urllib.request
 
 from kohra import routes
 
 MODEL_ID = os.environ.get("KOHRA_ASK_MODEL", "openai.gpt-oss-120b-1:0")
+LLM_URL = "https://api.groq.com/openai/v1"
+LLM_MODEL = "qwen/qwen3.8-27b"
 MAX_TEXT = 300
 MAX_SPEAK = 600
 IMD = {
@@ -95,6 +99,9 @@ class BedrockClient(ModelClient):
 
     name = "bedrock"
 
+    def configured(self) -> bool:
+        return bool(self.model_id)
+
     def __init__(self, model_id: str | None = None, client=None):
         self.model_id = model_id or MODEL_ID
         self._client = client
@@ -120,6 +127,78 @@ class BedrockClient(ModelClient):
         out = re.sub(r"<reasoning>.*?</reasoning>", "", out, flags=re.S).strip()
         if not out:
             raise RuntimeError("model returned no text")
+        return out
+
+
+# Numbers written next to a speed unit, in English or Hindi.
+_SPEED = re.compile(r"(\d+(?:\.\d+)?)\s*(?:km\s*/\s*h|kmph|kph|kilomet(?:er|re)s? (?:per|an) hour|"
+                    r"(?:किमी|कि\.मी\.|किलोमीटर)\s*(?:/|प्रति)\s*(?:घंट[ाे]|घण्ट[ाे]))", re.I)
+
+
+def _speeds(text: str) -> set:
+    # float() and \d both accept Devanagari digits
+    return {float(n) for n in _SPEED.findall(text)}
+
+
+def invented_speed(answer: str, ctx: dict) -> bool:
+    """True if the answer states a speed that is not in the trip context."""
+    fog = ctx.get("fog_ahead") or {}
+    known = {float(v) for v in (fog.get("safe_kmh"), ctx.get("safe_kmh_now"), ctx.get("speed_kmh")) if v is not None}
+    known |= _speeds(ctx.get("advice") or "")
+    return any(all(abs(n - k) >= 1 for k in known) for n in _speeds(answer))
+
+
+def _llm_prompt(lang: str, ctx: dict) -> str:
+    language = "Hindi (Devanagari script)" if lang == "hi" else "English"
+    facts = dict(ctx)
+    fog = ctx.get("fog_ahead")
+    if fog and not fog.get("inside"):
+        facts["fog_starts_in_km"] = _ahead(ctx, fog)
+    return (
+        "You are Kohra Alert, a fog safety assistant for drivers on North Indian highways. "
+        "Answer only from the trip facts below, which the app sent. "
+        "Use its safe speed (safe_kmh, safe_kmh_now) and fog numbers exactly, written with digits. "
+        "Never invent, estimate or round a speed. fog_ahead.safe_kmh applies inside that fog; "
+        "if fog_ahead.stop is true, tell the driver to stop somewhere safe and give no speed. "
+        "If the facts don't answer the question, say so and suggest planning the trip in the app. "
+        "Politely refuse anything unrelated to this trip, fog or road safety. "
+        "Only if asked about official warnings, end by pointing to IMD (mausam.imd.gov.in). "
+        f"Reply in {language}, the language of the user's question if it is Hindi or English, "
+        "in 1-2 short sentences for reading aloud, no lists, no markdown.\n\n"
+        f"Trip facts (JSON): {json.dumps(facts, ensure_ascii=False)}"
+    )
+
+
+class OpenAICompatClient(ModelClient):
+    """Any OpenAI-compatible /chat/completions API (Qwen on Groq by default)."""
+
+    name = "llm"
+    timeout = 8
+
+    def configured(self) -> bool:
+        return bool(os.environ.get("LLM_API_KEY"))
+
+    def answer(self, text, lang, ctx):
+        url = (os.environ.get("KOHRA_LLM_URL") or LLM_URL).rstrip("/") + "/chat/completions"
+        body = {
+            "model": os.environ.get("KOHRA_LLM_MODEL") or LLM_MODEL,
+            "messages": [{"role": "system", "content": _llm_prompt(lang, ctx)}, {"role": "user", "content": text}],
+            "max_tokens": 200,
+            "temperature": 0.2,
+        }
+        req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={
+            "Authorization": f"Bearer {os.environ['LLM_API_KEY']}",
+            "Content-Type": "application/json",
+            "User-Agent": "kohra-alert/1.0",  # the default urllib agent is often blocked
+        })
+        with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            out = json.load(r)["choices"][0]["message"]["content"] or ""
+        # also drops an unfinished <think> block (cut off by max_tokens)
+        out = re.sub(r"<think>.*?(?:</think>|\Z)", "", out, flags=re.S).strip()
+        if not out:
+            raise RuntimeError("model returned no text")
+        if invented_speed(out, ctx):
+            raise RuntimeError("model stated a speed that is not in the trip context")
         return out
 
 
@@ -206,6 +285,7 @@ def with_imd(answer: str, lang: str) -> str:
 
 
 # Swappable in tests.
+llm: ModelClient = OpenAICompatClient()
 bedrock: ModelClient = BedrockClient()
 rules: ModelClient = RuleClient()
 
@@ -222,12 +302,19 @@ def ask(req):
         raise ValueError(f"text must be 1-{MAX_TEXT} characters")
     lang = _lang(body)
     ctx = clean_context(body.get("context"))
-    try:
-        answer, source = bedrock.answer(text, lang, ctx), "bedrock"
-    except Exception as e:  # any Bedrock problem: answer from the numbers instead
-        print(f"ask-kohra: bedrock failed, using rules: {e!r}")
-        answer, source = rules.answer(text, lang, ctx), "rules"
-    return {"answer": with_imd(answer, lang), "source": source, "lang": lang}
+    model = next((m for m in (llm, bedrock) if m.configured()), None)
+    answer, source = None, "rules"
+    if model:
+        try:
+            answer, source = model.answer(text, lang, ctx), model.name
+        except Exception as e:  # any model problem: answer from the numbers instead
+            print(f"ask-kohra: {model.name} failed, using rules: {e!r}")
+    if answer is None:
+        answer = rules.answer(text, lang, ctx)
+    # the LLM adds the IMD pointer itself, only when asked about official warnings
+    if source != "llm":
+        answer = with_imd(answer, lang)
+    return {"answer": answer, "source": source, "lang": lang}
 
 
 # ---------- speech ----------

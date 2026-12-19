@@ -33,6 +33,11 @@ class FakeBedrock:
         return {"output": {"message": {"role": "assistant", "content": self.reply}}}
 
 
+@pytest.fixture(autouse=True)
+def no_llm_key(monkeypatch):
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+
+
 @pytest.fixture
 def fake(monkeypatch):
     def install(**kw):
@@ -157,3 +162,61 @@ def test_feature_is_listed_and_switchable(monkeypatch):
     assert "ask-kohra" in json.loads(handlers.api_handler(ev)["body"])["features"]
     monkeypatch.setenv("FEATURES", "hill-mode")
     assert call("/ask", {"text": "fog?"})[0] == 404
+
+
+# ---------- OpenAI-compatible LLM (Qwen on Groq) ----------
+@pytest.fixture
+def llm(monkeypatch, fake):
+    fake(reply=[{"text": "from bedrock"}])
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    for name in ("KOHRA_LLM_URL", "KOHRA_LLM_MODEL"):
+        monkeypatch.delenv(name, raising=False)
+    calls = []
+
+    def install(content=None, error=None):
+        def urlopen(req, timeout):
+            calls.append((req, timeout))
+            if error:
+                raise error
+            return io.BytesIO(json.dumps({"choices": [{"message": {"content": content}}]}).encode())
+        monkeypatch.setattr(ask_kohra.urllib.request, "urlopen", urlopen)
+        return calls
+    return install
+
+
+def test_llm_answer_and_request(llm):
+    calls = llm("<think>hmm</think>\nSlow to 30 km/h in the fog 35 km ahead.")
+    _, out = call("/ask", {"text": "what speed?", "lang": "en", "context": CTX})
+    assert out == {"answer": "Slow to 30 km/h in the fog 35 km ahead.", "source": "llm", "lang": "en"}
+    req, timeout = calls[0]
+    body = json.loads(req.data)
+    assert req.full_url == "https://api.groq.com/openai/v1/chat/completions" and timeout == 8
+    assert req.get_header("Authorization") == "Bearer test-key"
+    assert body["model"] == "qwen/qwen3.8-27b" and body["max_tokens"] == 200
+    assert '"safe_kmh": 30' in body["messages"][0]["content"] and '"fog_starts_in_km": 35' in body["messages"][0]["content"]
+    assert body["messages"][1] == {"role": "user", "content": "what speed?"}
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"error": TimeoutError("slow")},
+    {"content": ""},
+    {"content": None},
+    {"content": "<think>cut off before the answer"},
+    {"content": "Drive at 45 km/h."},
+    {"content": "४५ किमी/घंटा पर चलें।"},
+])
+def test_llm_problem_falls_back_to_rules_not_bedrock(llm, kwargs):
+    llm(**kwargs)
+    _, out = call("/ask", {"text": "what speed?", "lang": "en", "context": CTX})
+    assert out["source"] == "rules" and "30 km/h" in out["answer"] and "IMD" in out["answer"]
+
+
+def test_speed_check_accepts_context_speeds_and_distances():
+    assert not ask_kohra.invented_speed("आगे ३० किमी/घंटा रखें, कोहरा 35 किमी आगे है।", CTX)
+    assert not ask_kohra.invented_speed("Fog starts in 35 km.", CTX)
+    assert ask_kohra.invented_speed("Keep to 30 kmph, then 60 km/h.", CTX)
+
+
+def test_no_key_uses_bedrock(fake):
+    fake(reply=[{"text": "from bedrock"}])
+    assert call("/ask", {"text": "fog?", "context": CTX})[1]["source"] == "bedrock"

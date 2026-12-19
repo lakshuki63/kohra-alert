@@ -117,7 +117,7 @@
       if (ctx) body.context = ctx;
       const out = await Kohra.api("/ask", body);
       answerEl.textContent = out.answer;
-      sourceEl.textContent = t(out.source === "bedrock" ? "ak_source_bedrock" : "ak_source_rules");
+      sourceEl.textContent = t(out.source === "rules" ? "ak_source_rules" : "ak_source_ai");
       status.textContent = "";
       input.value = "";
       say(out.answer);

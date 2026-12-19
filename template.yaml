@@ -18,6 +18,21 @@ Parameters:
     Default: "*"
     Description: Optional features switched on in the API, "*" for all or e.g. "ask-kohra,hill-mode"
 
+  LlmApiKey:
+    Type: String
+    Default: ""
+    NoEcho: true
+    Description: API key for the Ask Kohra LLM (Groq). Empty means Bedrock, then the rule answers
+
+  LlmUrl:
+    Type: String
+    Default: https://api.groq.com/openai/v1
+    Description: OpenAI-compatible base URL
+
+  LlmModel:
+    Type: String
+    Default: qwen/qwen3.8-27b
+
 Conditions:
   HasAlarmEmail: !Not [!Equals [!Ref AlarmEmail, ""]]
 
@@ -82,10 +97,10 @@ Resources:
               Action: geo-routes:CalculateRoutes
               Resource: !Sub "arn:${AWS::Partition}:geo-routes:${AWS::Region}::provider/default"
         # ---- Feature IAM for the API function: add Statements under your feature only ----
-        # ask-kohra: Bedrock answers (model in KOHRA_ASK_MODEL) and Polly speech
+        # ask-kohra: Bedrock answers (model in KOHRA_ASK_MODEL, used when no LLM key) and Polly speech
         - Statement:
             - Effect: Allow
-              Action: [bedrock:InvokeModel, bedrock:Converse]
+              Action: bedrock:InvokeModel
               Resource: !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/openai.gpt-oss-120b-1:0"
             - Effect: Allow
               Action: polly:SynthesizeSpeech
@@ -112,6 +127,9 @@ Resources:
           # ---- Feature env vars: add under your feature only ----
           # ask-kohra:
           KOHRA_ASK_MODEL: openai.gpt-oss-120b-1:0
+          LLM_API_KEY: !Ref LlmApiKey
+          KOHRA_LLM_URL: !Ref LlmUrl
+          KOHRA_LLM_MODEL: !Ref LlmModel
           # safe-arrival:
           SAFE_TABLE: !Ref SafeTable
           SAFE_TOPIC_ARN: !Ref SafeTopic

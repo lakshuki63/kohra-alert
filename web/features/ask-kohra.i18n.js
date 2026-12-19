@@ -12,7 +12,7 @@ Kohra.i18n({
     ak_heard_nothing: "I didn't catch that. Try again.",
     ak_error: "Couldn't get an answer. Check your connection.",
     ak_source_rules: "Answer from the forecast numbers",
-    ak_source_bedrock: "AI answer from your forecast",
+    ak_source_ai: "AI answer from your forecast",
   },
   hi: {
     ak_title: "कोहरा से पूछें",
@@ -27,6 +27,6 @@ Kohra.i18n({
     ak_heard_nothing: "मैं सुन नहीं पाया। फिर से कोशिश करें।",
     ak_error: "जवाब नहीं मिल सका। अपना इंटरनेट कनेक्शन देखें।",
     ak_source_rules: "पूर्वानुमान के आँकड़ों से जवाब",
-    ak_source_bedrock: "आपके पूर्वानुमान से AI जवाब",
+    ak_source_ai: "आपके पूर्वानुमान से AI जवाब",
   },
 });
