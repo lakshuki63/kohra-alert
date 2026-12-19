@@ -113,7 +113,7 @@ class BedrockClient(ModelClient):
             modelId=self.model_id,
             system=[{"text": _system_prompt(lang, ctx)}],
             messages=[{"role": "user", "content": [{"text": text}]}],
-            inferenceConfig={"maxTokens": 600, "temperature": 0.2},
+            inferenceConfig={"maxTokens": 600},  # output cap; no temperature: newer Claude models reject non-default sampling
         )
         blocks = r["output"]["message"]["content"]
         out = " ".join(b["text"].strip() for b in blocks if isinstance(b.get("text"), str) and b["text"].strip())
