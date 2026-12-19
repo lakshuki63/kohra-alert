@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="description" content="Hour-by-hour dense-fog forecast for North Indian highways: when to leave, how fast to drive, and spoken warnings on the road. English and Hindi." />
-  <meta name="theme-color" content="#f3f1ec" />
+  <meta name="theme-color" content="#0f0f16" />
   <!-- link previews (WhatsApp, X, LinkedIn); og-image.png is rendered from the landing hero -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Kohra Alert" />
@@ -22,14 +22,20 @@
   <meta name="twitter:image" content="https://kohra-alert.amplify.app/og-image.png" />
   <title>Kohra Alert: know when to leave</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2315171a'/><path d='M7 12h18M5 17h22M9 22h14' stroke='%23f3f1ec' stroke-width='2.4' stroke-linecap='round'/></svg>" />
+  <script>/* theme before first paint: saved choice, else dark (theme.js has the toggle) */
+    (() => { let t = "dark"; try { t = localStorage.getItem("kohra-theme") || "dark"; } catch (_) {}
+      document.documentElement.dataset.theme = t === "light" ? "light" : "dark";
+      if (t === "light") document.querySelector('meta[name="theme-color"]').content = "#f3f1ec"; })();</script>
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Devanagari:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Devanagari:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4" />
   <script>/* first visit: hide the page until the welcome screen (features/profile.js) is up */
     try { if (!localStorage.getItem("kohra-welcome") && !sessionStorage.getItem("kohra-welcome")) document.documentElement.classList.add("pf-first"); } catch (_) {}
     setTimeout(() => document.documentElement.classList.remove("pf-first"), 4000); // never hide the page for long</script>
-  <link rel="stylesheet" href="style.css?v=2026121950" />
+  <link rel="stylesheet" href="style.css?v=2026121952" />
 </head>
 <body>
   <!-- line icons, used by the vehicle picker and the landing page -->
@@ -50,6 +56,10 @@
         <a class="tab" href="#plan" data-view="plan" data-i18n="tab_plan"></a>
         <a class="tab" href="#how" data-view="how" data-i18n="tab_how"></a>
       </nav>
+      <button type="button" class="theme" id="theme" data-i18n-label="theme_dark" aria-pressed="true">
+        <svg class="t-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+        <svg class="t-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+      </button>
       <button type="button" class="lang" id="lang" data-i18n="other_lang"></button>
     </div>
   </header>
@@ -437,15 +447,17 @@
   </div>
 
   <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
-  <script src="config.js?v=2026121950"></script>
-  <script src="i18n.js?v=2026121950"></script>
-  <script src="charts.js?v=2026121950"></script>
-  <script src="ride-core.js?v=2026121950"></script>
-  <script src="app.js?v=2026121950"></script>
-  <script src="speech.js?v=2026121950"></script>
-  <script src="ride.js?v=2026121950"></script>
-  <script src="story.js?v=2026121950"></script>
-  <script src="hero-scene.js?v=2026121950"></script>
+  <script src="config.js?v=2026121952"></script>
+  <script src="i18n.js?v=2026121952"></script>
+  <script src="charts.js?v=2026121952"></script>
+  <script src="ride-core.js?v=2026121952"></script>
+  <script src="app.js?v=2026121952"></script>
+  <script src="speech.js?v=2026121952"></script>
+  <script src="ride.js?v=2026121952"></script>
+  <script src="story.js?v=2026121952"></script>
+  <script src="hero-scene.js?v=2026121952"></script>
+  <script src="theme.js?v=2026121952"></script>
+  <script src="backdrop.js?v=2026121952"></script>
   <script>
     /* Optional features: one name per line, alphabetical. Each loads
        features/<name>.i18n.js then features/<name>.js, in this order, after the app.

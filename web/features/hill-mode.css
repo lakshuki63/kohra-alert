@@ -18,3 +18,13 @@
 .hm-rules { font-size: 13px; color: var(--ink-3, #686e76); line-height: 1.5; }
 .hm-ride { font-size: 18px; font-weight: 600; padding: 8px 12px; border-radius: 6px; background: #e3edf8; color: #12447a; margin: 6px 0; }
 .hm-ride.hm-ok { background: transparent; color: inherit; font-weight: 500; font-size: 15px; }
+/* dark theme */
+html[data-theme="dark"] .hm-advice { background: #13202e; border-color: #4f8fd0; }
+html[data-theme="dark"] .hm-advice.hm-l0 { background: var(--ok-bg); border-color: var(--ok); }
+html[data-theme="dark"] .hm-advice.hm-l3 { background: #122238; border-color: #6aa5e0; }
+html[data-theme="dark"] .hm-cell { background: #27272e; }
+html[data-theme="dark"] .hm-cell.hm-l1 { background: #1f3b5c; }
+html[data-theme="dark"] .hm-cell.hm-l2 { background: #2f6aa8; }
+html[data-theme="dark"] .hm-cell.hm-l3 { background: #6aa5e0; }
+html[data-theme="dark"] .hm-cell.hm-best::after { color: #3fbf7f; }
+html[data-theme="dark"] .hm-ride { background: #122238; color: #a9cdee; }

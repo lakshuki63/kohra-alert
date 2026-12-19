@@ -5,29 +5,41 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta name="theme-color" content="#f3f1ec" />
+  <meta name="theme-color" content="#0f0f16" />
+  <script>/* same theme as the main site (localStorage "kohra-theme"), dark by default */
+    (() => { let t = "dark"; try { t = localStorage.getItem("kohra-theme") || "dark"; } catch (_) {}
+      document.documentElement.dataset.theme = t === "light" ? "light" : "dark";
+      if (t === "light") document.querySelector('meta[name="theme-color"]').content = "#f3f1ec"; })();</script>
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700&display=swap" />
   <title>Kohra Alert: live trip</title>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4" />
   <style>
-    :root { --paper:#f3f1ec; --card:#fbfaf7; --ink:#15171a; --ink-3:#6b6f76; --rule:#d8d4cb; --ok:#1f7a4d; --warn:#a87800; --bad:#b3261e; --route:#2a5d8f; }
+    :root { --paper:#f3f1ec; --card:#fbfaf7; --ink:#15171a; --ink-3:#6b6f76; --rule:#d8d4cb; --ok:#1f7a4d; --warn:#a87800; --bad:#b3261e; --route:#2a5d8f;
+      --map-bg:#e7e4dc; --ok-bg:#dcece2; --ok-bd:#b6d6c3; --ok-ink:#0e3b24; --warn-bg:#f5e8bf; --warn-bd:#e6d28e; --warn-ink:#3f2e00; --bad-bg:#f4d9d5; --bad-bd:#e5b3ab; --bad-ink:#561109;
+      --call-bg:#15171a; --call-ink:#fff; color-scheme: light; }
+    html[data-theme="dark"] { --paper:#0f0f16; --card:#18181f; --ink:#f5f5f9; --ink-3:#8b8b98; --rule:#2c2c34; --ok:#3fbf7f; --warn:#e3b23c; --bad:#ff6b5e; --route:#6aa5e0;
+      --map-bg:#111118; --ok-bg:#0f2a1d; --ok-bd:#1f5a3c; --ok-ink:#c4f0d8; --warn-bg:#2c2410; --warn-bd:#5c4a18; --warn-ink:#f6e3a9; --bad-bg:#2f1515; --bad-bd:#6a2a26; --bad-ink:#ffcdc6;
+      --call-bg:linear-gradient(135deg, #ff571d, #f48434 55%, #ffa05f); --call-ink:#0f0f16; color-scheme: dark; }
+    html[data-theme="dark"] #map .leaflet-tile-pane { filter: invert(1) grayscale(1) brightness(.78) contrast(1.08); }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 "IBM Plex Sans", "IBM Plex Sans Devanagari", system-ui, sans-serif; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 500 16px/1.5 "Satoshi", "IBM Plex Sans Devanagari", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
     main { max-width: 760px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
     header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-    h1 { font-size: 22px; margin: 0; }
-    .lang { min-height: 40px; padding: 4px 14px; border: 1px solid var(--rule); border-radius: 6px; background: var(--card); font: inherit; cursor: pointer; }
-    #map { height: 320px; border: 1px solid var(--rule); border-radius: 10px; background: #e7e4dc; }
+    h1 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
+    .lang { min-height: 40px; padding: 4px 14px; border: 1px solid var(--rule); border-radius: 6px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
+    #map { height: 320px; border: 1px solid var(--rule); border-radius: 10px; background: var(--map-bg); }
     .banner { padding: 12px 14px; border-radius: 8px; border: 1px solid var(--rule); background: var(--card); margin: 0; }
-    .banner.ok { background: #dcece2; border-color: #b6d6c3; color: #0e3b24; }
-    .banner.warn { background: #f5e8bf; border-color: #e6d28e; color: #3f2e00; }
-    .banner.bad { background: #f4d9d5; border-color: #e5b3ab; color: #561109; }
+    .banner.ok { background: var(--ok-bg); border-color: var(--ok-bd); color: var(--ok-ink); }
+    .banner.warn { background: var(--warn-bg); border-color: var(--warn-bd); color: var(--warn-ink); }
+    .banner.bad { background: var(--bad-bg); border-color: var(--bad-bd); color: var(--bad-ink); }
     dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0; }
     dl div { background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; }
     dt { font-size: 13px; color: var(--ink-3); }
     dd { margin: 2px 0 0; font-size: 20px; font-weight: 600; }
     dd.inside { color: var(--bad); } dd.ahead { color: var(--warn); } dd.clear { color: var(--ok); }
     .note { color: var(--ink-3); font-size: 14px; margin: 0; }
-    .call { display: block; text-align: center; padding: 14px; border-radius: 8px; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; }
+    .call { display: block; text-align: center; padding: 14px; border-radius: 8px; background: var(--call-bg); color: var(--call-ink); font-weight: 700; text-decoration: none; }
   </style>
 </head>
 <body>
@@ -41,12 +53,12 @@
     <a class="call" href="tel:112" id="call"></a>
   </main>
   <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
-  <script src="config.js?v=2026121934"></script>
+  <script src="config.js?v=2026121951"></script>
   <script>
     // Stand-in for the app's Kohra.i18n so the feature's strings file works on this page too.
     window.Kohra = { dict: { en: {}, hi: {} }, i18n(d) { for (const k of ["en", "hi"]) Object.assign(this.dict[k], d[k] || {}); } };
   </script>
-  <script src="features/safe-arrival.i18n.js?v=2026121934"></script>
-  <script src="features/safe-arrival.track.js?v=2026121934"></script>
+  <script src="features/safe-arrival.i18n.js?v=2026121951"></script>
+  <script src="features/safe-arrival.track.js?v=2026121951"></script>
 </body>
 </html>

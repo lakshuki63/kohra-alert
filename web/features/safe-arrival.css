@@ -4,7 +4,7 @@
 .sa-h { font: 600 16px var(--sans); margin: 20px 0 8px; }
 .sa-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 16px 0 8px; }
 .sa-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.sa-row input, .sa-grid > input { flex: 1 1 200px; min-height: 44px; padding: 8px 12px; font: 16px var(--sans); border: 1px solid var(--rule); border-radius: 6px; background: #fff; }
+.sa-row input, .sa-grid > input { flex: 1 1 200px; min-height: 44px; padding: 8px 12px; font: 16px var(--sans); border: 1px solid var(--rule-2); border-radius: 6px; background: var(--field, #fff); color: var(--ink, #15171a); }
 .sa-btn { min-height: 44px; padding: 8px 16px; font: 600 15px var(--sans); background: var(--ink); color: var(--paper); border: 0; border-radius: 6px; cursor: pointer; }
 .sa-btn.ghost { background: none; color: var(--ink); border: 1px solid var(--rule); margin-top: 8px; }
 .sa-row .sa-btn.ghost { margin-top: 0; }

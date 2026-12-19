@@ -1,6 +1,6 @@
-/* Profile: welcome screen + header chip. Light "fog paper" theme, IBM Plex, mobile first. */
+/* Profile: welcome screen + header chip. Follows the site theme tokens (style.css), mobile first. */
 .pf-screen { position: fixed; inset: 0; z-index: 3000; overflow-y: auto; background: var(--paper);
-  background-image: radial-gradient(120% 60% at 50% 0%, #fbfaf7 0%, rgba(251, 250, 247, 0) 70%); }
+  background-image: radial-gradient(120% 60% at 50% 0%, var(--card) 0%, transparent 70%); }
 html.pf-open { overflow: hidden; }
 .pf-card { max-width: 460px; margin: 0 auto; padding: 36px 20px 40px; display: grid; gap: 18px; }
 .pf-kicker { margin: 0; }
@@ -22,7 +22,7 @@ html.pf-open { overflow: hidden; }
   background: var(--card); color: var(--ink-2); cursor: pointer; min-height: 72px; align-content: center; }
 .pf-veh .ico { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .pf-veh b { font-weight: 500; font-size: 14px; }
-.pf-veh input:checked + span { border-color: var(--ink); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: #fff; }
+.pf-veh input:checked + span { border-color: var(--ink); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: var(--field); }
 .pf-veh input:focus-visible + span { outline: 3px solid rgba(21, 23, 26, .2); }
 .pf-keep { display: flex; gap: 10px; align-items: center; margin: 0; color: var(--ink); font-size: 15px; cursor: pointer; }
 .pf-keep input { width: 20px; height: 20px; accent-color: var(--ink); margin: 0; flex: none; }
@@ -54,3 +54,11 @@ html.pf-open { overflow: hidden; }
 /* the header is static on phones: give it a stacking level so the chip menu sits above the page */
 @media (max-width: 640px) { header.site { position: relative; z-index: 1200; } }
 .pf-person { width: 18px; height: 18px; display: block; }
+html[data-theme="dark"] .pf-screen { background-image: radial-gradient(90% 50% at 50% 0%, rgba(244, 132, 52, .14) 0%, transparent 70%); }
+html[data-theme="dark"] .pf-h { color: var(--ink); }
+html[data-theme="dark"] .pf-veh input:checked + span { border-color: var(--picked); box-shadow: inset 0 0 0 1px var(--picked); }
+html[data-theme="dark"] .pf-seg-btn[aria-pressed="true"] { background: var(--amber); color: #0f0f16; }
+html[data-theme="dark"] .pf-keep input { accent-color: var(--amber); }
+html[data-theme="dark"] .pf-chip:hover, html[data-theme="dark"] .pf-chip[aria-expanded="true"] { border-color: var(--amber); }
+html[data-theme="dark"] .pf-avatar { background: linear-gradient(135deg, #ff571d, #ffa05f); color: #0f0f16; }
+html[data-theme="dark"] .pf-menu { box-shadow: 0 16px 40px rgba(0, 0, 0, .55); }
