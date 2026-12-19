@@ -208,7 +208,7 @@ Why it matters (press reports of black-ice restrictions and crashes on the Manal
 | Fog forecast for every departure hour on a real road (4 IMD levels, 16-winter backtest) | **Live** |
 | Safe speed per stretch (stopping distance, wet-road braking) | **Live** |
 | Ride Mode with Hindi/English voice warnings, Demo ride | **Live** |
-| Hourly email alerts, daily public track record vs real airport reports | **Live** |
+| Hourly email alerts, daily public track record vs real airport reports | **Live.** A real dense-fog alert arrived by email on 19 Dec (sweep run by hand) |
 | Ask Kohra: questions by voice or text, spoken back by Amazon Polly (Hindi voice Kajal) | **Live, Amazon Bedrock (Nova Lite)**, with Qwen on Groq and then fixed rules as fallbacks (`source: "bedrock"`, `"llm"` or `"rules"`) |
 | Safe Arrival: family share link, check-in alert by SNS email, 112 button | **Live.** Tested on 19 Dec with a real inbox: SNS confirmation, share email and check-in alert email all arrived (the impact was simulated in a browser; not yet tried on a real phone) |
 | Rider Guard: wind chill at riding speed, warm-up stops, smog (Open-Meteo Air Quality) | **Live**, checked in a browser |
