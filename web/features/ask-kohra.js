@@ -1,6 +1,7 @@
 /* Ask Kohra: ask about fog and speed on this ride, by voice or text, and hear the answer.
-   Lives in #ride-extras. Safety: it only takes a question while the vehicle is stopped
-   (speed under 5 km/h); while moving it says "I'll answer when you stop." */
+   Lives in #ride-extras. Safety: typing works only while stopped (speed under 5 km/h). While moving,
+   one tap on the mic asks by voice: the answer is spoken only, at most 2 short sentences, and the
+   screen just says "Keep your eyes on the road". */
 (() => {
   const MAX_ASK_KMH = 5;
   const t = Kohra.t;
@@ -47,10 +48,11 @@
     mic.hidden = !Recognition;
     input.placeholder = t("ak_placeholder");
     sendBtn.textContent = t("ak_send");
-    const off = moving() || busy;
-    mic.disabled = input.disabled = sendBtn.disabled = off;
-    if (moving()) status.textContent = t("ak_moving");
-    else if (status.textContent === t("ak_moving")) status.textContent = "";
+    input.disabled = sendBtn.disabled = moving() || busy;
+    mic.disabled = busy;
+    const note = Recognition ? t("ak_moving_voice") : t("ak_moving");
+    if (moving() && !busy && !rec && !status.textContent) status.textContent = note;
+    else if (!moving() && [t("ak_moving"), t("ak_moving_voice"), t("ak_eyes")].includes(status.textContent)) status.textContent = "";
   }
 
   function context() {
@@ -89,10 +91,13 @@
     });
   }
 
-  async function ask(text) {
+  // At most n sentences (". ! ? ।"), for answers heard while moving.
+  const firstSentences = (text, n) => text.trim().split(/(?<=[.!?।])\s+/).slice(0, n).join(" ");
+
+  async function ask(text, byVoice = false) {
     text = (text || "").trim().slice(0, 300);
     if (!text) return;
-    if (moving()) {
+    if (moving() && !byVoice) {
       status.textContent = t("ak_moving");
       say(t("ak_moving"));
       return;
@@ -105,11 +110,17 @@
       const ctx = context();
       if (ctx) body.context = ctx;
       const out = await Kohra.api("/ask", body);
-      answerEl.textContent = out.answer;
-      sourceEl.textContent = t(out.source === "rules" ? "ak_source_rules" : "ak_source_ai");
-      status.textContent = "";
       input.value = "";
-      say(out.answer);
+      if (moving()) { // speech out only: nothing to read on screen
+        answerEl.textContent = sourceEl.textContent = "";
+        status.textContent = t("ak_eyes");
+        say(firstSentences(out.answer, 2));
+      } else {
+        answerEl.textContent = out.answer;
+        sourceEl.textContent = t(out.source === "rules" ? "ak_source_rules" : "ak_source_ai");
+        status.textContent = "";
+        say(out.answer);
+      }
     } catch (e) {
       status.textContent = e?.text || t("ak_error");
     } finally {
@@ -120,7 +131,6 @@
 
   mic.addEventListener("click", () => {
     if (rec) { rec.stop(); return; }
-    if (moving()) { status.textContent = t("ak_moving"); say(t("ak_moving")); return; }
     if (!Recognition) { status.textContent = t("ak_no_mic"); return; }
     rec = new Recognition();
     rec.lang = langCode();
@@ -134,7 +144,7 @@
     rec.onend = () => {
       rec = null;
       render();
-      if (heard) { input.value = heard; ask(heard); }
+      if (heard) { if (!moving()) input.value = heard; ask(heard, true); }
     };
     status.textContent = "";
     rec.start();
@@ -156,7 +166,6 @@
     ride.km = p.km;
     ride.speed = p.speed;
     if (moving() !== was) {
-      if (moving() && rec) rec.abort();
       render();
     }
   });

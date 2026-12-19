@@ -19,6 +19,7 @@
     const now = env.now || (() => Date.now());
     const setT = env.setTimeout || setTimeout;
     const clearT = env.clearTimeout || clearTimeout;
+    const clipWait = env.clipWaitMs ?? 5000;
 
     const queue = [];
     let current = null; // { item, token, stop }
@@ -56,7 +57,8 @@
     async function play(item, t) {
       if (item.audio && makeAudio) {
         try {
-          const url = await item.audio();
+          // A slow clip must not hold the answer up: after CLIP_WAIT_MS the browser voice says it.
+          const url = await Promise.race([item.audio(), new Promise((_, no) => setT(() => no(new Error("slow")), clipWait))]);
           if (!current || current.token !== t) return; // interrupted while fetching
           const a = makeAudio(url);
           current.stop = () => { try { a.pause(); } catch (_) { /* gone */ } };
