@@ -84,6 +84,8 @@
   };
   const errText = (e) => e?.text || e?.message || String(e);
   const contact = () => prefs.contact || null;
+  const profile = () => Kohra.profile?.get?.() || {}; // optional welcome-screen profile (features/profile.js)
+  const myName = () => prefs.name || profile().name || "";
   const canCheckin = () => !!(contact()?.confirmed);
 
   // ---------- plan panel: contact, consent, off switch ----------
@@ -93,7 +95,7 @@
 
   async function addContact(email) {
     try {
-      const out = await Kohra.api("/safe/contact", { email, name: prefs.name || "", lang: Kohra.state.lang });
+      const out = await Kohra.api("/safe/contact", { email, name: myName(), lang: Kohra.state.lang });
       prefs.contact = { id: out.contact_id, hint: out.email_hint, confirmed: out.confirmed };
       planMsg = "";
     } catch (e) { planMsg = errText(e); }
@@ -114,11 +116,11 @@
 
   function renderPlan() {
     const c = contact();
-    const nameIn = el("input", { type: "text", maxlength: "40", value: prefs.name || "", "aria-label": t("sa_name"), placeholder: t("sa_name"),
+    const nameIn = el("input", { type: "text", maxlength: "40", value: myName(), "aria-label": t("sa_name"), placeholder: t("sa_name"),
       onchange: (e) => { prefs.name = e.target.value.trim(); save(); } });
     let contactRow;
     if (!c) {
-      const mail = el("input", { type: "email", maxlength: "254", placeholder: t("sa_email"), "aria-label": t("sa_email"), autocomplete: "email" });
+      const mail = el("input", { type: "email", maxlength: "254", placeholder: t("sa_email"), "aria-label": t("sa_email"), autocomplete: "email", value: profile().family || "" });
       contactRow = el("form", { class: "sa-row", onsubmit: (e) => { e.preventDefault(); if (mail.value.trim()) addContact(mail.value.trim()); } },
         mail, el("button", { type: "submit", class: "sa-btn" }, t("sa_email_add")));
     } else {
@@ -174,7 +176,7 @@
     try {
       // Send the contact even if not confirmed here: the server checks, and says why no email went out.
       const out = await Kohra.api("/trip", { contact_id: contact()?.id, label: label(),
-        name: prefs.name || "", path: r?.path || [], lang: Kohra.state.lang });
+        name: myName(), path: r?.path || [], lang: Kohra.state.lang });
       if (!ride) return;
       ride.trip = out;
       ride.email = out.email || (out.emailed ? "sent" : contact() ? "unconfirmed" : "none");
@@ -342,7 +344,7 @@
       try {
         if (!p) throw new Error("no GPS position yet");
         await Kohra.api("/safe/alert", { contact_id: contact().id, reason: cur.reason, lat: p.lat, lon: p.lon,
-          trip_id: ride?.trip?.trip_id, key: ride?.trip?.key, name: prefs.name || "", lang: Kohra.state.lang });
+          trip_id: ride?.trip?.trip_id, key: ride?.trip?.key, name: myName(), lang: Kohra.state.lang });
         msg = t("sa_sent");
       } catch (e) { msg = t("sa_sent_fail", { msg: errText(e) }); }
     }
@@ -388,6 +390,7 @@
   }
   Kohra.on("ride:end", end);
   Kohra.on("lang", () => { renderPlan(); renderRide(); });
+  Kohra.on("profile", () => renderPlan());
   Kohra.on("view", (v) => { if (v === "plan" && contact() && !contact().confirmed) checkContact(); });
   renderPlan();
   if (contact() && !contact().confirmed) checkContact();

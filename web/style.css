@@ -397,3 +397,6 @@ body.riding { overflow: hidden; }
   .ride-zone-safe { font-size: 34px; }
   .ride-speeds b { font-size: 22px; }
 }
+
+/* first visit: the welcome screen (features/profile.js) shows before the landing page */
+html.pf-first body > header, html.pf-first body > main { visibility: hidden; }
