@@ -194,20 +194,26 @@
       const out = await Kohra.api("/trip", { contact_id: contact()?.id, label: label(),
         name: myName(), path: r?.path || [], lang: Kohra.state.lang });
       if (!ride) return;
-      ride.trip = out;
-      ride.email = out.email || (out.emailed ? "sent" : contact() ? "unconfirmed" : "none");
-      ride.hint = contact()?.hint || "";
-      if (ride.email === "sent" && contact()) prefs.contact.confirmed = true;
-      if (ride.email === "unconfirmed" && contact()) { prefs.contact.confirmed = false; prefs.checkin = false; }
-      if (ride.email === "unknown") { prefs.contact = null; prefs.checkin = false; }
-      save(); renderPlan();
-      postPos();
-      ride.timer = setInterval(() => postPos(), 30e3);
+      adopt(out);
     } catch (e) {
       if (ride) ride.error = t("sa_share_fail", { msg: errText(e) });
     }
     if (ride) { ride.sharing = false; renderRide(); }
   }
+
+  /* A trip link made here or by the co-pilot's share_trip: keep its map moving while riding. */
+  function adopt(out) {
+    ride.trip = out;
+    ride.email = out.email || (out.emailed ? "sent" : contact() ? "unconfirmed" : "none");
+    ride.hint = contact()?.hint || "";
+    if (ride.email === "sent" && contact()) prefs.contact.confirmed = true;
+    if (ride.email === "unconfirmed" && contact()) { prefs.contact.confirmed = false; prefs.checkin = false; }
+    if (ride.email === "unknown") { prefs.contact = null; prefs.checkin = false; }
+    save(); renderPlan();
+    postPos();
+    ride.timer = setInterval(() => postPos(), 30e3);
+  }
+  Kohra.on("copilot:share", (out) => { if (ride && !ride.trip && out?.trip_id) { adopt(out); renderRide(); } });
 
   async function postPos(r0 = ride) {
     const p = r0?.last, tr = r0?.trip;

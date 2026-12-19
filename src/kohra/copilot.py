@@ -1,0 +1,358 @@
+"""Kohra Co-pilot: Ask Kohra can act, through Amazon Bedrock tool use (feature "copilot").
+
+/ask takes the trip in context.trip ({origin, destination, vehicle, label, depart,
+contact_id?, email?}). With it, and only on Bedrock, the model may call:
+
+  replan(depart_time)   the /forecast logic again for the same road, leaving at that time
+  find_safe_stop()      the pull-over plan (kohra.pullover) for the selected departure
+  share_trip()          a Safe Arrival live link; emails the family contact only if confirmed
+  set_alert(time)       the existing fog alert (SNS email subscription) for that departure time
+
+At most MAX_ROUNDS rounds of tool calls inside BUDGET_S seconds. The browser does the UI
+side of each call (shows the new forecast, the stops, the link): /ask returns them as
+`actions`. Every speed, percentage and clock time in the final answer must appear in
+the app's own numbers (trip facts or tool results); if not, or if the model fails after a
+tool already ran, the answer is built from the tool results by fixed rules instead.
+Groq and the rules never get tools and answer as before.
+"""
+from __future__ import annotations
+
+import json
+import re
+import time
+from datetime import datetime, timedelta
+
+from kohra import geo, routes
+
+FEATURE = "copilot"
+MAX_ROUNDS = 2
+BUDGET_S = 8.0
+MIN_LEFT_S = 1.0     # don't start a model call with less than this left
+DEPART_WINDOW_H = 18  # service.DEPARTURE_HOURS
+EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+ID_RE = re.compile(r"[A-Za-z0-9_-]{16,40}\Z")
+HHMM_RE = re.compile(r"(\d{1,2}):(\d{2})")
+
+
+def _spec(name, description, props=None, required=()):
+    return {"toolSpec": {"name": name, "description": description, "inputSchema": {"json": {
+        "type": "object", "properties": props or {}, "required": list(required)}}}}
+
+
+SPECS = {
+    "replan": (None, _spec(
+        "replan", "Forecast the same trip again for leaving at another time today or tomorrow, and show it in the app. "
+        "Use when the driver asks what happens if they leave at another time.",
+        {"depart_time": {"type": "string", "description": "Departure time, 24-hour HH:MM, India time (IST)"}}, ["depart_time"])),
+    "find_safe_stop": ("pull-over", _spec(
+        "find_safe_stop", "Find safe places (fuel station, dhaba, toll plaza) to wait before the dense fog on this trip, "
+        "and when the fog should clear. Use when the driver asks where to stop or wait.")),
+    "share_trip": ("safe-arrival", _spec(
+        "share_trip", "Make a live link of this trip for family. It is emailed only to a family contact who has "
+        "confirmed. Use when the driver asks to share the trip or tell family.")),
+    "set_alert": (None, _spec(
+        "set_alert", "Watch this trip every day for a departure at the given time, and email the driver a warning "
+        "in the hours before it if dense fog is forecast. Use when the driver asks for a fog alert or reminder.",
+        {"time": {"type": "string", "description": "The time the driver plans to LEAVE (not when to send the email), "
+                  "24-hour HH:MM, India time (IST). If they name no time, use the selected departure's time."}}, ["time"])),
+}
+
+PROMPT = (
+    "\n\nYou can also act with tools: replan (another departure time), find_safe_stop (where to wait out fog), "
+    "share_trip (live link for family), set_alert (email fog alert). Call a tool only when the driver asks for "
+    "that action. After a tool, answer from its result: use its numbers, place names and times exactly as given, "
+    "never compute or invent new ones. Never read out a link: say it is on the screen. "
+    "Do not write your reasoning; reply with the answer only."
+)
+
+
+# ---------- input ----------
+def _point(v):
+    try:
+        lat, lon = float(v[0]), float(v[1])
+    except (TypeError, ValueError, IndexError, KeyError):
+        return None
+    return [lat, lon] if geo.in_india(lat, lon) else None
+
+
+def clean_trip(raw) -> dict | None:
+    """The trip the browser is showing, or None if it is not a usable real-road trip."""
+    if not isinstance(raw, dict):
+        return None
+    origin, destination = _point(raw.get("origin")), _point(raw.get("destination"))
+    vehicle = raw.get("vehicle") if raw.get("vehicle") in geo.VEHICLES else "car"
+    if not origin or not destination:
+        return None
+    out = {"origin": origin, "destination": destination, "vehicle": vehicle,
+           "label": re.sub(r"[\x00-\x1f<>]", "", str(raw.get("label") or ""))[:80]}
+    try:
+        out["depart"] = datetime.fromisoformat(str(raw.get("depart") or "")[:16]).strftime("%Y-%m-%dT%H:%M")
+    except ValueError:
+        out["depart"] = None
+    if isinstance(raw.get("contact_id"), str) and ID_RE.match(raw["contact_id"]):
+        out["contact_id"] = raw["contact_id"]
+    email = str(raw.get("email") or "").strip()
+    if len(email) <= 254 and EMAIL_RE.fullmatch(email):
+        out["email"] = email
+    return out
+
+
+def next_time(hhmm: str, now: datetime) -> datetime:
+    """The next HH:MM (IST) from now; raises ValueError for a bad time."""
+    m = HHMM_RE.fullmatch(str(hhmm).strip()) or HHMM_RE.search(str(hhmm))
+    if not m or int(m[1]) > 23 or int(m[2]) > 59:
+        raise ValueError("time must be HH:MM")
+    t = now.replace(hour=int(m[1]), minute=int(m[2]), second=0, microsecond=0)
+    return t if t >= now - timedelta(minutes=59) else t + timedelta(days=1)
+
+
+def _pct(p) -> str:
+    return f"{round(p * 100)}%"
+
+
+def _hhmm(iso) -> str | None:
+    return iso[11:16] if iso else None
+
+
+# ---------- tools ----------
+class Toolbox:
+    """Runs the tools for one /ask. Collects browser actions, numbers for the check, and rule summaries."""
+
+    def __init__(self, trip, lang, now=None, forecaster=None, planner=None, sharer=None, subscriber=None):
+        from kohra import service
+
+        self.trip, self.lang = trip, lang
+        self.now = now or service.now_ist()
+        self.forecaster = forecaster or _forecast
+        self.planner = planner or _plan
+        self.sharer = sharer or _share
+        self.subscriber = subscriber or _subscribe
+        self.actions, self.summaries, self.results, self.calls = [], [], [], []
+        self.fell_back = False  # True when the answer is the rule summary, not the model's text
+
+    def specs(self) -> list:
+        return [spec for feature, spec in SPECS.values() if feature is None or routes.enabled(feature)]
+
+    @property
+    def ran(self) -> bool:
+        return bool(self.calls)
+
+    def body(self, **extra) -> dict:
+        t = self.trip
+        return {"origin": t["origin"], "destination": t["destination"], "vehicle": t["vehicle"], "label": t["label"], **extra}
+
+    def run(self, name: str, args: dict) -> dict:
+        self.calls.append(name)
+        fn = getattr(self, f"_t_{name}", None)
+        if fn is None or name not in {s["toolSpec"]["name"] for s in self.specs()}:
+            out = {"error": f"unknown tool {name}"}
+        else:
+            try:
+                out = fn(args if isinstance(args, dict) else {})
+            except ValueError as e:
+                out = {"error": str(e)}
+            except Exception as e:  # a failed tool is reported to the model, never raised
+                print(f"copilot: tool {name} failed: {e!r}")
+                out = {"error": "that did not work right now"}
+        self.results.append(out)
+        return out
+
+    def summary(self) -> str:
+        self.fell_back = True
+        return " ".join(self.summaries) or (
+            "माफ़ कीजिए, यह अभी नहीं हो पाया।" if self.lang == "hi" else "Sorry, I could not do that right now.")
+
+    def known(self) -> str:
+        """All numbers the answer may use: tool results (incl. their HH:MM and percentages)."""
+        return json.dumps(self.results, ensure_ascii=False)
+
+    # replan(depart_time)
+    def _t_replan(self, args):
+        at = next_time(args.get("depart_time", ""), self.now)
+        if at - self.now > timedelta(hours=DEPART_WINDOW_H):
+            raise ValueError(f"pick a time within the next {DEPART_WINDOW_H} hours")
+        r = self.forecaster(self.body(depart_at=at.strftime("%Y-%m-%dT%H:%M")))
+        p, best = r["planned"], r["best"]
+        hi = self.lang == "hi"
+        out = {
+            "depart": _hhmm(p["time"]), "depart_date": p["time"][:10],
+            "dense_fog_risk": _pct(p["risk"]), "fog_warning": bool(p["alert"]),
+            "dense_fog_near_km": round(p["worst_km"]) if p["alert"] else None,
+            "visibility_under_50m_near_km": None if p.get("stop_km") is None else round(p["stop_km"]),
+            "safe_kmh": p.get("safe_kmh"), "safe_kmh_near_km": None if p.get("safe_km") is None else round(p["safe_km"]),
+            "lowest_risk_departure": _hhmm(best["time"]), "lowest_risk": _pct(best["risk"]),
+            "advice": r["advice_hi"] if hi else r["advice"],
+        }
+        self.actions.append({"type": "replan", "depart_at": p["time"]})
+        self.summaries.append(_first(out["advice"], 2))
+        return out
+
+    # find_safe_stop()
+    def _t_find_safe_stop(self, args):
+        plan = self.planner(self.body(depart_at=self.trip.get("depart")))
+        hi = self.lang == "hi"
+        self.actions.append({"type": "stops", "plan": plan})
+        if not plan["fog"]:
+            self.summaries.append("इस समय निकलने पर रास्ते में घना कोहरा नहीं दिख रहा।" if hi
+                                  else "No dense fog on this trip at the selected time, so no need to stop.")
+            return {"dense_fog": False, "depart": _hhmm(plan["depart"])}
+        s0 = plan["stops"][0] if plan["stops"] else None
+        clear = _hhmm(plan["clear"])
+        out = {
+            "dense_fog": True, "depart": _hhmm(plan["depart"]),
+            "fog_from_km": plan["fog"]["from_km"], "fog_to_km": plan["fog"]["to_km"], "reach_fog_at": _hhmm(plan["fog"]["arrive"]),
+            "fog_should_clear_by": clear, "clears_within_forecast": plan["clears_in_forecast"],
+            "wait_where_you_are": plan["wait_at_start"],
+            "stops": [{"name": s["name"], "type": s["kind"], "km": round(s["km"]), "reach_at": _hhmm(s["arrive"])} for s in plan["stops"]],
+        }
+        if plan["wait_at_start"]:
+            self.summaries.append((f"कोहरा शुरू में ही है: जहाँ हैं वहीं रुकें, यह {clear} बजे तक छँटना चाहिए।" if hi
+                                   else f"The fog starts right at the beginning: wait where you are, it should clear by {clear}.")
+                                  if clear else ("कोहरा शुरू में ही है और देर तक रह सकता है।" if hi else "The fog starts at the beginning and may last a long time."))
+        elif s0:
+            when = (f", कोहरा {clear} बजे तक छँटना चाहिए" if hi else f", fog should clear by {clear}") if clear else ""
+            self.summaries.append(f"किमी {round(s0['km'])} के पास {s0['name']} पर रुकें{when}।" if hi
+                                  else f"Stop at {s0['name']} near km {round(s0['km'])}{when}.")
+        else:
+            self.summaries.append(f"किमी {plan['fog']['from_km']} से पहले रुकने की कोई जगह नहीं मिली।" if hi
+                                  else f"I found no fuel station, dhaba or toll plaza before km {plan['fog']['from_km']}.")
+        return out
+
+    # share_trip()
+    def _t_share_trip(self, args):
+        out = self.sharer(self.body(contact_id=self.trip.get("contact_id"), lang=self.lang))
+        hi = self.lang == "hi"
+        self.actions.append({"type": "share", "trip": out})
+        said = {
+            "sent": ("लिंक स्क्रीन पर है और आपके परिवार को ईमेल कर दिया गया है।", "The trip link is on your screen and was emailed to your family contact."),
+            "unconfirmed": ("लिंक स्क्रीन पर है। ईमेल नहीं गया: आपके परिवार ने अभी पुष्टि नहीं की है।", "The trip link is on your screen. No email went out: your family contact has not confirmed yet."),
+        }.get(out.get("email"), ("लिंक स्क्रीन पर है, इसे परिवार को भेजें।", "The trip link is on your screen: send it to your family."))
+        self.summaries.append(said[0] if hi else said[1])
+        return {"link_on_screen": True, "family_emailed": out.get("email") == "sent", "email_status": out.get("email")}
+
+    # set_alert(time)
+    def _t_set_alert(self, args):
+        at = next_time(args.get("time", ""), self.now).strftime("%H:%M")
+        hi = self.lang == "hi"
+        if not self.trip.get("email"):
+            self.summaries.append("अलर्ट के लिए पहले नीचे अलर्ट बॉक्स में अपना ईमेल लिखें।" if hi
+                                  else "To set an alert, first type your email under 'Get a warning by email', below the map.")
+            return {"error": "no email: ask the driver to type their email under 'Get a warning by email', then ask again"}
+        out = self.subscriber(self.body(email=self.trip["email"], depart_time=at, lang=self.lang))
+        self.actions.append({"type": "alert", "time": at})
+        self.summaries.append(f"{at} बजे निकलने के लिए कोहरे का अलर्ट लग गया। शुरू करने के लिए AWS का ईमेल खोलकर पुष्टि करें।" if hi
+                              else f"Fog alert set for leaving at {at}. Confirm the AWS email in your inbox to start it.")
+        return {"alert_set_for": at, "next_step": "the driver must open the AWS Notifications email in their inbox and click Confirm subscription", **({"local_test": True} if out.get("local") else {})}
+
+
+def _first(text: str, n: int) -> str:
+    return " ".join(re.split(r"(?<=[.!?।])\s+", text.strip())[:n])
+
+
+# ---------- the real tool backends (swapped out in tests) ----------
+def _forecast(body):
+    import handlers
+    from kohra import service
+
+    return service.route_forecast(trip=handlers._trip(body), depart_at=body["depart_at"], cache=handlers._cache())
+
+
+def _plan(body):
+    from kohra import pullover
+
+    return pullover.plan_for_trip(body)
+
+
+def _share(body):
+    import handlers
+    from kohra import safe_arrival
+    from kohra.routes import Request
+
+    path = handlers._trip(body)["path"]
+    req = Request("POST", "/trip", {"contact_id": body.get("contact_id"), "label": body.get("label"), "path": path, "lang": body.get("lang")})
+    status, out = safe_arrival.start_trip(req)
+    return out
+
+
+def _subscribe(body):
+    import handlers
+
+    if not handlers.TOPIC_ARN:  # dev server: no SNS
+        print(f"[copilot] local alert for {body['depart_time']} (not subscribed: no SNS here)")
+        return {"local": True}
+    return handlers.subscribe(body)
+
+
+# ---------- the check ----------
+_PCT = re.compile(r"(\d+(?:\.\d+)?)\s*(?:%|प्रतिशत|percent)", re.I)
+
+
+def invented(answer: str, known: str) -> str | None:
+    """The first percentage or clock time in the answer that is not in `known`, else None."""
+    k_pct = {float(x) for x in _PCT.findall(known)}
+    for x in _PCT.findall(answer):
+        if float(x) not in k_pct:
+            return f"{x}%"
+    k_time = {(int(h), int(m)) for h, m in HHMM_RE.findall(known)}
+    for h, m in HHMM_RE.findall(answer):
+        if (int(h), int(m)) not in k_time:
+            return f"{h}:{m}"
+    return None
+
+
+def converse(client, model_id: str, system: str, text: str, toolbox: Toolbox, check, budget_s: float = BUDGET_S) -> str:
+    """Bedrock Converse with tools. `check(answer, extra_known)` raises if the answer is unusable.
+
+    Before any tool runs, a failure raises (the next client answers). After a tool has run,
+    its side effects are real, so a failure returns the rule summary of the tool results instead.
+    """
+    deadline = time.monotonic() + budget_s
+    messages = [{"role": "user", "content": [{"text": text}]}]
+    config = {"tools": toolbox.specs()}
+    rounds = 0
+    while True:
+        if deadline - time.monotonic() < MIN_LEFT_S:
+            if toolbox.ran:
+                return toolbox.summary()
+            raise TimeoutError("copilot budget used up")
+        try:
+            r = client.converse(modelId=model_id, system=[{"text": system}], messages=messages, toolConfig=config,
+                                inferenceConfig={"maxTokens": 300, "temperature": 0.2})
+        except Exception:
+            if toolbox.ran:
+                return toolbox.summary()
+            raise
+        msg = r["output"]["message"]
+        uses = [b["toolUse"] for b in msg.get("content", []) if "toolUse" in b]
+        if r.get("stopReason") == "tool_use" and uses:
+            if rounds >= MAX_ROUNDS:
+                return toolbox.summary()
+            rounds += 1
+            messages.append(msg)
+            results = []
+            for u in uses[:4]:
+                out = toolbox.run(u.get("name", ""), u.get("input") or {})
+                results.append({"toolResult": {"toolUseId": u["toolUseId"], "content": [{"json": out}],
+                                               **({"status": "error"} if "error" in out else {})}})
+            messages.append({"role": "user", "content": results})
+            continue
+        answer = " ".join(b["text"].strip() for b in msg.get("content", []) if isinstance(b.get("text"), str) and b["text"].strip())
+        try:
+            answer = check(answer, toolbox.known())
+            bad = invented(answer, toolbox.known() + " " + system + " " + text) if toolbox.ran else None
+            if bad:
+                raise RuntimeError(f"model stated {bad}, not in the app's numbers")
+            return answer
+        except Exception:
+            if toolbox.ran:
+                return toolbox.summary()
+            raise
+
+
+@routes.route("GET", "/copilot", feature=FEATURE)
+def info(req):
+    """What the co-pilot can do here: its tools (after feature flags) and limits."""
+    from kohra import ask_kohra
+
+    return {"tools": [spec["toolSpec"]["name"] for feature, spec in SPECS.values() if feature is None or routes.enabled(feature)],
+            "model": ask_kohra.MODEL_ID, "max_rounds": MAX_ROUNDS, "budget_s": BUDGET_S}

@@ -1,0 +1,16 @@
+/* Kohra Co-pilot panel (Plan tab, under the result). */
+.cp .cp-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.cp .cp-form { display: flex; gap: 8px; align-items: stretch; }
+.cp .cp-form { flex-wrap: wrap; }
+.cp .cp-text { flex: 1 1 100%; min-width: 0; }
+@media (min-width: 640px) { .cp .cp-form { flex-wrap: nowrap; } .cp .cp-text { flex: 1 1 auto; } }
+.cp .cp-form .btn { width: auto; flex: 1 1 0; padding-inline: 14px; }
+@media (min-width: 640px) { .cp .cp-form .btn { flex: none; } }
+.cp .cp-answer { margin-top: 10px; }
+.cp .cp-a { margin: 0; padding: 12px 14px; background: var(--paper-2); border-radius: var(--r); font-size: 17px; line-height: 1.45; }
+.cp .cp-src { margin: 6px 0 0; font-size: 12px; color: var(--ink-3); font-family: var(--mono); }
+.cp .cp-share { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--rule-2); border-radius: var(--r); }
+.cp .cp-link { display: block; margin: 6px 0 10px; overflow-wrap: anywhere; font-size: 13px; color: var(--route); }
+.cp .cp-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.cp .cp-row .btn { width: auto; }
+.cp .cp-alert { margin: 12px 0 0; padding: 10px 12px; border-left: 4px solid var(--ok); background: var(--ok-bg); color: var(--ok-ink); border-radius: var(--r); }

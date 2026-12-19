@@ -76,6 +76,8 @@
       };
       if (ride.inside && z.safe) ctx.safe_kmh_now = z.safe;
     }
+    const trip = Kohra.copilot?.trip(); // Kohra Co-pilot (features/copilot.js): lets the API act on this trip
+    if (trip) ctx.trip = trip;
     return ctx;
   }
 
@@ -110,6 +112,7 @@
       const ctx = context();
       if (ctx) body.context = ctx;
       const out = await Kohra.api("/ask", body);
+      Kohra.copilot?.act(out.actions);
       input.value = "";
       if (moving()) { // speech out only: nothing to read on screen
         answerEl.textContent = sourceEl.textContent = "";

@@ -19,6 +19,7 @@ from kohra.presets import ROUTES
 # Feature routes: one import line per feature, kept in alphabetical order.
 # Each module registers its routes with kohra.routes (see that file).
 from kohra import ask_kohra  # noqa: F401
+from kohra import copilot  # noqa: F401
 from kohra import hill  # noqa: F401
 from kohra import pullover  # noqa: F401
 from kohra import rider_guard  # noqa: F401

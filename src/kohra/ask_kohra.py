@@ -19,7 +19,7 @@ import os
 import re
 import urllib.request
 
-from kohra import routes
+from kohra import copilot, routes
 
 MODEL_ID = os.environ.get("KOHRA_ASK_MODEL", "apac.amazon.nova-lite-v1:0")
 LLM_URL = "https://api.groq.com/openai/v1"
@@ -105,7 +105,13 @@ class BedrockClient(ModelClient):
             self._client = boto3.client("bedrock-runtime", config=Config(connect_timeout=3, read_timeout=8, retries={"total_max_attempts": 1}))
         return self._client
 
-    def answer(self, text, lang, ctx):
+    def answer(self, text, lang, ctx, toolbox=None):
+        if toolbox is not None:  # Kohra Co-pilot: the model may act through tools
+            facts = {**ctx, "selected_departure": toolbox.trip.get("depart")}
+            if ctx.get("best_risk") is not None:
+                facts["best_risk_percent"] = f"{round(ctx['best_risk'] * 100)}%"
+            return copilot.converse(self.client(), self.model_id, _llm_prompt(lang, facts) + copilot.PROMPT, text, toolbox,
+                                    check=lambda out, known: _checked(out, ctx, known))
         r = self.client().converse(
             modelId=self.model_id,
             system=[{"text": _llm_prompt(lang, ctx)}],
@@ -127,21 +133,22 @@ def _speeds(text: str) -> set:
     return {float(n) for n in _SPEED.findall(text)}
 
 
-def invented_speed(answer: str, ctx: dict) -> bool:
-    """True if the answer states a speed that is not in the trip context."""
+def invented_speed(answer: str, ctx: dict, extra: str = "") -> bool:
+    """True if the answer states a speed that is not in the trip context (or in `extra`: tool results as JSON)."""
     fog = ctx.get("fog_ahead") or {}
     known = {float(v) for v in (fog.get("safe_kmh"), ctx.get("safe_kmh_now"), ctx.get("speed_kmh")) if v is not None}
     known |= _speeds(ctx.get("advice") or "")
+    known |= _speeds(extra) | {float(v) for v in re.findall(r'"\w*kmh\w*":\s*(\d+(?:\.\d+)?)', extra)}
     return any(all(abs(n - k) >= 1 for k in known) for n in _speeds(answer))
 
 
-def _checked(out: str, ctx: dict) -> str:
+def _checked(out: str, ctx: dict, extra: str = "") -> str:
     """A model's reply, or an error so that the next client answers."""
-    # drops reasoning, including a block cut off by the token limit
-    out = re.sub(r"<(think|reasoning)>.*?(?:</\1>|\Z)", "", out, flags=re.S).strip()
+    # drops reasoning (Nova writes <thinking>), including a block cut off by the token limit
+    out = re.sub(r"<(think|thinking|reasoning)>.*?(?:</\1>|\Z)", "", out, flags=re.S).strip()
     if not out:
         raise RuntimeError("model returned no text")
-    if invented_speed(out, ctx):
+    if invented_speed(out, ctx, extra):
         raise RuntimeError("model stated a speed that is not in the trip context")
     return out
 
@@ -307,20 +314,30 @@ def ask(req):
     if not 1 <= len(text) <= MAX_TEXT:
         raise ValueError(f"text must be 1-{MAX_TEXT} characters")
     lang = _lang(body)
-    ctx = clean_context(body.get("context"))
+    raw = body.get("context")
+    ctx = clean_context(raw)
+    trip = copilot.clean_trip(raw.get("trip")) if isinstance(raw, dict) and routes.enabled(copilot.FEATURE) else None
+    toolbox = copilot.Toolbox(trip, lang) if trip and bedrock.configured() else None
     answer, source = None, "rules"
     for model in (bedrock, llm):
         if not model.configured():
             continue
         try:
-            answer, source = model.answer(text, lang, ctx), model.name
+            if model is bedrock and toolbox is not None:
+                answer = model.answer(text, lang, ctx, toolbox=toolbox)
+                source = "rules" if toolbox.fell_back else model.name  # rules = sentences built from the tool results
+            else:
+                answer, source = model.answer(text, lang, ctx), model.name
             break
         except Exception as e:  # any model problem: try the next one
             print(f"ask-kohra: {model.name} failed: {e!r}")
     if answer is None:
         # the models add the IMD pointer themselves, when asked about official warnings
         answer = with_imd(rules.answer(text, lang, ctx), lang)
-    return {"answer": answer, "source": source, "lang": lang}
+    out = {"answer": answer, "source": source, "lang": lang}
+    if toolbox is not None and toolbox.ran:
+        out["tools"], out["actions"] = toolbox.calls, toolbox.actions
+    return out
 
 
 # ---------- speech ----------
