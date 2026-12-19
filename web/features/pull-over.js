@@ -145,15 +145,21 @@
   }
   Kohra.on("ride:start", ({ sim }) => {
     said = false;
+    accepted = false;
     lastKm = 0;
     // A real ride leaves now: plan for that hour if the selected bar was a later one.
     const d = sim ? departureAt() : departureAt(0);
     if (d) load(d);
     updateRide(0);
   });
+  // copilot-ride offers a stop before every dense zone and asks first: then this plan's voice line
+  // would name a second, different stop (live, 19 Dec). It stays on screen until a stop is accepted.
+  const coRide = () => (window.KOHRA_FEATURES || []).includes("copilot-ride");
+  let accepted = false;
+  Kohra.on("copilot:waypoint", () => { accepted = true; rideLine.hidden = true; });
   Kohra.on("ride:position", (p) => {
     const s = plan?.stops?.[0];
-    if (status === "ready" && s && !said) {
+    if (status === "ready" && s && !said && !coRide()) {
       const ahead = s.km - p.km;
       if (ahead > 0 && ahead <= SAY_BEFORE_KM) {
         said = true;
@@ -164,6 +170,7 @@
         Kohra.emit("ride:warning", { kind: "pullover", zone: { stop: true, band: plan.fog.band }, km: ahead });
       }
     }
+    if (accepted) { rideLine.hidden = true; return; }
     updateRide(p.km);
   });
   Kohra.on("ride:end", () => { rideLine.hidden = true; Kohra.speech?.cancel("pullover"); });

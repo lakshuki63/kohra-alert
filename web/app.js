@@ -369,6 +369,13 @@ let routeChoice = { n: 0, key: null };
 async function setRoute(n) {
   const b = routeBody();
   routeChoice = { n: +n || 0, key: tripKey(b) };
+  // keep the departure the route cards were scored for
+  const d = result?.departures?.[selected];
+  if (d && selected > 0 && $("leave-mode").value !== "at") {
+    $("leave-mode").value = "at";
+    $("leave-mode").onchange();
+    $("leave-at").value = d.time.slice(0, 16);
+  }
   await check();
 }
 
