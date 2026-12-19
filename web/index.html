@@ -29,13 +29,12 @@
   <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Devanagari:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" />
+  <!-- web fonts never block the first paint: system fonts first, swapped when they arrive -->
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Devanagari:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <link rel="preload" as="style" href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Devanagari:wght@400;500;600;700&display=swap" /><link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" /></noscript>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4" />
-  <script>/* first visit: hide the page until the welcome screen (features/profile.js) is up */
-    try { if (!localStorage.getItem("kohra-welcome") && !sessionStorage.getItem("kohra-welcome")) document.documentElement.classList.add("pf-first"); } catch (_) {}
-    setTimeout(() => document.documentElement.classList.remove("pf-first"), 4000); // never hide the page for long</script>
-  <link rel="stylesheet" href="style.css?v=2026122005" />
+  <link rel="stylesheet" href="style.css?v=2026122006" />
 </head>
 <body>
   <!-- line icons, used by the vehicle picker and the landing page -->
@@ -450,18 +449,18 @@
     </div>
   </div>
 
-  <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
-  <script src="config.js?v=2026122005"></script>
-  <script src="i18n.js?v=2026122005"></script>
-  <script src="charts.js?v=2026122005"></script>
-  <script src="ride-core.js?v=2026122005"></script>
-  <script src="app.js?v=2026122005"></script>
-  <script src="speech.js?v=2026122005"></script>
-  <script src="ride.js?v=2026122005"></script>
-  <script src="story.js?v=2026122005"></script>
-  <script src="hero-scene.js?v=2026122005"></script>
-  <script src="theme.js?v=2026122005"></script>
-  <script src="backdrop.js?v=2026122005"></script>
+  <script defer src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
+  <script defer src="config.js?v=2026122006"></script>
+  <script defer src="i18n.js?v=2026122006"></script>
+  <script defer src="charts.js?v=2026122006"></script>
+  <script defer src="ride-core.js?v=2026122006"></script>
+  <script defer src="app.js?v=2026122006"></script>
+  <script defer src="speech.js?v=2026122006"></script>
+  <script defer src="ride.js?v=2026122006"></script>
+  <script defer src="story.js?v=2026122006"></script>
+  <script defer src="hero-scene.js?v=2026122006"></script>
+  <script defer src="theme.js?v=2026122006"></script>
+  <script defer src="backdrop.js?v=2026122006"></script>
   <script>
     /* Optional features: one name per line, alphabetical. Each loads
        features/<name>.i18n.js then features/<name>.js, in this order, after the app.
@@ -476,13 +475,14 @@
       "hill-mode",
       "profile",
       "proof",
-      "replay",
       "pull-over",
+      "replay",
       "rider-guard",
       "safe-arrival",
       "safest-route",
     ];
-    (() => {
+    // after the deferred core scripts above (they run before DOMContentLoaded)
+    document.addEventListener("DOMContentLoaded", () => {
       const v = new URL(document.querySelector('script[src^="app.js"]').src).searchParams.get("v");
       for (const name of window.KOHRA_FEATURES) {
         for (const file of [`${name}.i18n.js`, `${name}.js`]) {
@@ -492,7 +492,7 @@
           document.body.appendChild(s);
         }
       }
-    })();
+    });
   </script>
 </body>
 </html>

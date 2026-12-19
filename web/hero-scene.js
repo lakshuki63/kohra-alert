@@ -65,5 +65,9 @@
   if ("IntersectionObserver" in window) new IntersectionObserver(([e]) => { inView = e.isIntersecting; play(inView && !document.hidden); }).observe(fig);
   document.addEventListener("visibilitychange", () => play(inView && !document.hidden));
   window.Kohra?.on?.("lang", label);
-  play(true);
+  // the loop starts with the page's other decoration (theme.js adds html.ready after load)
+  const start = () => play(inView && !document.hidden);
+  if (document.documentElement.classList.contains("ready")) start();
+  else new MutationObserver((_, mo) => { if (document.documentElement.classList.contains("ready")) { mo.disconnect(); start(); } })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 })();

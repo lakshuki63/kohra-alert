@@ -16,6 +16,11 @@
 
   apply(root.dataset.theme === "light" ? "light" : "dark");
 
+  // start the looping decoration only after load, when the main thread is free (style.css html.ready)
+  const ready = () => (window.requestIdleCallback || setTimeout)(() => root.classList.add("ready"), { timeout: 2500 });
+  if (document.readyState === "complete") ready();
+  else addEventListener("load", ready, { once: true });
+
   btn.addEventListener("click", () => {
     const next = root.dataset.theme === "dark" ? "light" : "dark";
     if (!reduce.matches) {
