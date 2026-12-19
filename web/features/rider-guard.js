@@ -104,7 +104,7 @@
     else if (!d.smog.length) box.appendChild(el("p", "rg-line", t("rg_smog_ok")));
     else {
       for (const s of d.smog) {
-        box.appendChild(el("p", "rg-line rg-warn", t("rg_smog", { band: t(AQ_KEY[s.band] || "rg_aq_poor"), km: s.km, from: Math.round(s.from_km), to: Math.round(s.to_km), pm: s.pm25_max })));
+        box.appendChild(el("p", "rg-line rg-warn", t(d.open_air ? "rg_smog" : "rg_smog_car", { band: t(AQ_KEY[s.band] || "rg_aq_poor"), km: s.km, from: Math.round(s.from_km), to: Math.round(s.to_km), pm: s.pm25_max })));
       }
     }
     return box;
@@ -232,7 +232,7 @@
       const n = data.cold.numb;
       if (data.open_air && n) say(t("v_rg_cold", { c: Math.round(data.cold.coldest?.feels_c ?? NUMB_C) }));
       const s = data.smog && data.smog[0];
-      if (s) say(t("v_rg_smog", { band: AQ_VOICE[Kohra.state.lang][s.band] || AQ_VOICE.en.poor, km: s.km }));
+      if (s) say(t(data.open_air ? "v_rg_smog" : "v_rg_smog_car", { band: AQ_VOICE[Kohra.state.lang][s.band] || AQ_VOICE.en.poor, km: s.km }));
     }
     for (const s of data.stops) {
       const ahead = s.km - p.km;
