@@ -132,6 +132,8 @@ Resources:
               Action: geo-places:SearchNearby
               Resource: !Sub "arn:${AWS::Partition}:geo-places:${AWS::Region}::provider/default"
         # hill-mode: (none yet)
+        # copilot-here, copilot-ride, safest-route: no new actions. They use geo-places:SearchNearby
+        # (above) and geo-routes:CalculateRoutes (core: MaxAlternatives and span features are parameters).
         # ---- end feature IAM ----
       Environment:
         Variables:

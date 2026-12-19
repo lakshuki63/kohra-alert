@@ -41,7 +41,7 @@ Use `data-i18n="key"` on static nodes and they re-translate on language switch.
 | `view` | `"home"`, `"plan"` or `"how"` |
 | `lang` | `"en"` or `"hi"` |
 | `ride:start` | `{ sim, vehicle, result }` |
-| `ride:position` | `{ lat, lon, speed, km, sim, offRoute, accuracy }` (speed km/h or null, km along route) |
+| `ride:position` | `{ lat, lon, speed, km, sim, offRoute, accuracy, at, heading }` (speed km/h or null, km along route, `at` = ride clock "YYYY-MM-DDTHH:MM" IST, heading in degrees) |
 | `ride:fogzone` | `{ zone, inside, km, aheadKm }` when the next fog zone changes or you enter/leave it; `zone` null = clear |
 | `ride:arrive` | `{ km, sim }` |
 | `ride:end` | `{ km, sim, arrived }` |
@@ -50,10 +50,17 @@ Use `data-i18n="key"` on static nodes and they re-translate on language switch.
 | `ride:warning` | `{ kind: "approach" \| "enter" \| "leave" \| "pullover", zone, km }` each warning Ride Mode gives |
 | `pullover:plan` | a `/pullover` answer to show (the co-pilot's find_safe_stop) |
 | `copilot:share` | a Safe Arrival `/trip` answer made by the co-pilot (safe-arrival adopts it while riding) |
+| `copilot:action` | every co-pilot action from `/ask` (`places`, `emergency`, `routes`, ...): copilot-here and safest-route draw them |
+| `copilot:waypoint` | the stop the rider accepted before dense fog (copilot-ride) |
+| `ask:listening` | `true` / `false` when Ask Kohra's mic opens or closes |
+| `ask:answer` | `{ text, moving }` each Ask Kohra answer |
 
 **State** (read-only, always current): `Kohra.state.result`, `.trip`, `.selected`, `.lang`, `.view`, `.riding`.
 **API:** `await Kohra.api("/path")` (GET) or `Kohra.api("/path", body)` (POST); throws `AppError` with `.text`.
 **Re-plan:** `Kohra.replan("YYYY-MM-DDTHH:MM")` runs the forecast again for leaving at that time (IST) and shows it.
+**Routes:** `Kohra.setRoute(n)` forecasts road route n of `POST /routes/compare` (0 = usual); `Kohra.routeBody()` is the trip body; `Kohra.map()` the plan map, `Kohra.rideMap()` the ride map.
+**Ride hold:** set `Kohra.rideHold = true` to pause a demo ride while you wait for the rider (copilot-ride's yes/no).
+**Ask Kohra:** `Kohra.askKohra.listen()` / `.ask(text)` / `.moving()`; `Kohra.copilotHere.here()` is the position sent with each `/ask`.
 
 **Speech:** never call `speechSynthesis` yourself. `Kohra.speak(text, { priority: "warning" | "answer", lang, tag })` queues it (web/speech.js): one voice at a time, warnings first. `Kohra.speech.cancel(tag)` drops only your own lines.
 
