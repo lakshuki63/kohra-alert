@@ -220,3 +220,9 @@ def test_speed_check_accepts_context_speeds_and_distances():
 def test_no_key_uses_bedrock(fake):
     fake(reply=[{"text": "from bedrock"}])
     assert call("/ask", {"text": "fog?", "context": CTX})[1]["source"] == "bedrock"
+
+
+def test_llm_facts_use_whole_numbers():
+    ctx = ask_kohra.clean_context({**CTX, "fog_ahead": {**CTX["fog_ahead"], "start_km": 314.75, "safe_kmh": 75.0}})
+    prompt = ask_kohra._llm_prompt("hi", ctx)
+    assert '"start_km": 315' in prompt and '"safe_kmh": 75,' in prompt and '"best_risk": 0.12' in prompt

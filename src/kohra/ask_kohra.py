@@ -148,9 +148,21 @@ def invented_speed(answer: str, ctx: dict) -> bool:
     return any(all(abs(n - k) >= 1 for k in known) for n in _speeds(answer))
 
 
+def _whole(facts: dict) -> dict:
+    """Whole km and km/h, so the model doesn't read "314.75" or "75.0" aloud. best_risk is 0-1."""
+    out = {}
+    for k, v in facts.items():
+        if isinstance(v, dict):
+            v = _whole(v)
+        elif isinstance(v, float) and k != "best_risk":
+            v = round(v)
+        out[k] = v
+    return out
+
+
 def _llm_prompt(lang: str, ctx: dict) -> str:
     language = "Hindi (Devanagari script)" if lang == "hi" else "English"
-    facts = dict(ctx)
+    facts = _whole(ctx)
     fog = ctx.get("fog_ahead")
     if fog and not fog.get("inside"):
         facts["fog_starts_in_km"] = _ahead(ctx, fog)
