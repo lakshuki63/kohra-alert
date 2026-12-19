@@ -6,7 +6,7 @@
   const t = Kohra.t;
   const css = document.createElement("link");
   css.rel = "stylesheet";
-  css.href = "features/rider-guard.css?v=2026121905";
+  css.href = `features/rider-guard.css?v=${new URL(document.querySelector('script[src^="app.js"]').src).searchParams.get("v")}`;
   document.head.appendChild(css);
   const planBox = document.getElementById("plan-extras");
   const rideBox = document.getElementById("ride-extras");

@@ -134,7 +134,7 @@
       el("input", { type: "checkbox", checked: !!prefs.checkin && canCheckin(), disabled: !canCheckin(),
         onchange: (e) => { prefs.checkin = e.target.checked; save(); } }),
       el("span", {}, t("sa_checkin_on")));
-    plan.replaceChildren(
+    plan.replaceChildren(...[
       el("h2", { class: "panel-title" }, t("sa_title")),
       el("p", { class: "sa-lead" }, t("sa_lead")),
       el("div", { class: "sa-grid" }, nameIn, contactRow),
@@ -146,7 +146,7 @@
       canCheckin() ? null : el("p", { class: "sa-muted" }, t("sa_checkin_needs")),
       el("button", { type: "button", class: "sa-btn ghost", onclick: () => startAsk("impact", true) }, t("sa_test")),
       planMsg ? el("p", { class: "sa-warn", role: "alert" }, planMsg) : null,
-    );
+    ].filter(Boolean));
   }
 
   // ---------- ride: sharing ----------
