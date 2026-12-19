@@ -198,6 +198,7 @@ function setPlace(kind, place) {
   drawEnds();
 }
 
+const placeCache = new Map();
 function placeBox(kind) {
   const input = $(kind), list = $(`${kind}-list`);
   let items = [], active = -1, timer = null, seq = 0;
@@ -248,8 +249,11 @@ function placeBox(kind) {
   async function search(q) {
     const mine = ++seq;
     const c = userPos || [map.getCenter().lat, map.getCenter().lng];
+    // place search is paid per call: a coarse bias (~10 km) and a browser cache for repeats
+    const url = `/places?q=${encodeURIComponent(q.toLowerCase())}&near=${c[0].toFixed(1)},${c[1].toFixed(1)}`;
     try {
-      const r = await api(`/places?q=${encodeURIComponent(q)}&near=${c[0].toFixed(3)},${c[1].toFixed(3)}`);
+      const r = placeCache.get(url) || await api(url);
+      placeCache.set(url, r);
       if (mine !== seq || document.activeElement !== input) return; // the user typed on, or left
       items = r.results;
       render();
@@ -262,7 +266,7 @@ function placeBox(kind) {
     clearTimeout(timer);
     const q = input.value.trim();
     if (q.length < 3) return close();
-    timer = setTimeout(() => search(q), 300);
+    timer = setTimeout(() => search(q), 400);
   });
   input.addEventListener("keydown", (e) => {
     if (list.hidden) return;
@@ -364,11 +368,12 @@ function routeBody() {
 }
 
 const tripKey = (b) => JSON.stringify([b.origin, b.destination, b.vehicle]);
-let routeChoice = { n: 0, key: null };
+/* routeChoice.picked: the rider chose this road on a card; otherwise Check shows the recommended road. */
+let routeChoice = { n: 0, key: null, picked: false };
 /* Kohra.setRoute(n): forecast road route n (0 = the usual one) of POST /routes/compare for this trip. */
 async function setRoute(n) {
   const b = routeBody();
-  routeChoice = { n: +n || 0, key: tripKey(b) };
+  routeChoice = { n: +n || 0, key: tripKey(b), picked: true };
   // keep the departure the route cards were scored for
   const d = result?.departures?.[selected];
   if (d && selected > 0 && $("leave-mode").value !== "at") {
@@ -377,6 +382,25 @@ async function setRoute(n) {
     $("leave-at").value = d.time.slice(0, 16);
   }
   await check();
+}
+
+/* The forecast on the recommended road: the safest if clearly safer, else the fastest
+   (POST /routes/compare, feature safest-route), run beside the usual forecast. A road the rider
+   picked on a card is kept. If the comparison fails, the usual road stays. */
+async function forecastRecommended(body) {
+  const key = tripKey(body);
+  const picked = routeChoice.picked && routeChoice.key === key;
+  if (picked || !(window.KOHRA_FEATURES || []).includes("safest-route")) return api("/forecast", body);
+  const cbody = { ...body };
+  delete cbody.route;
+  // One after the other: the comparison fetches (and caches) all roads in one paid route call,
+  // so the forecast that follows reads them from the cache.
+  const cmp = await api("/routes/compare", cbody).catch(() => null);
+  if (!cmp?.routes?.length) { delete body.route; return api("/forecast", body); }
+  Kohra.compared = { key, data: cmp };
+  const rec = cmp.safest ?? cmp.fastest ?? 0;
+  routeChoice = { n: rec, key, picked: false };
+  return api("/forecast", { ...body, route: rec });
 }
 
 async function check() {
@@ -388,7 +412,7 @@ async function check() {
     const body = routeBody();
     if ($("sleep").value !== "") body.sleep_hours = +$("sleep").value;
     if ($("leave-mode").value === "at") body.depart_at = $("leave-at").value;
-    result = await api("/forecast", body);
+    result = await forecastRecommended(body);
     // The answer is about leaving now (or at the planned time); the timeline shows the alternatives.
     const pick = result.departures.findIndex((d) => d.time === result.planned?.time);
     selected = Math.max(0, pick);

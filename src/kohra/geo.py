@@ -8,6 +8,8 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import threading
+import time
 
 from .route import MAX_ROUTE_KM, haversine_km
 
@@ -15,7 +17,7 @@ from .route import MAX_ROUTE_KM, haversine_km
 VEHICLES = {"bike": "Scooter", "car": "Car", "truck": "Truck"}
 INDIA_CENTER = [78.9, 22.5]  # lon, lat
 MAX_PATH_POINTS = 1500  # enough to draw the road and snap GPS to it
-ROUTE_TTL_S = 6 * 3600
+ROUTE_TTL_S = 24 * 3600  # roads do not change in a day; Amazon Location is the paid part
 
 _clients = {}
 
@@ -36,14 +38,78 @@ def _client(name):
     return _clients[name]
 
 
+# ---------- every Amazon Location call: counted, and place lookups cached ----------
+# Routes are cached as packed routes (route()/alternatives(), 24 h); place lookups here, by operation.
+PLACE_TTL_S = {"suggest": 7 * 86400, "get_place": 30 * 86400, "search_nearby": 3600}
+_lock = threading.Lock()
+calls = {"live": 0, "cached": 0}
+place_store = None  # set by handlers: factory(ttl_s) -> cache with get(key)/put(key, data); None = memory only
+_memory: dict = {}
+
+
+def reset_calls():
+    with _lock:
+        calls["live"] = calls["cached"] = 0
+
+
+def _count(kind):
+    with _lock:
+        calls[kind] += 1
+
+
+def _rounded(v):
+    if isinstance(v, float):
+        return round(v, 3)
+    if isinstance(v, (list, tuple)):
+        return [_rounded(x) for x in v]
+    if isinstance(v, dict):
+        return {k: _rounded(x) for k, x in sorted(v.items())}
+    return v
+
+
+def place_key(op, kw) -> str:
+    return hashlib.sha1(f"{op}|{json.dumps(_rounded(kw), sort_keys=True, ensure_ascii=False)}".encode()).hexdigest()
+
+
 def _call(fn, **kw):
+    op = getattr(fn, "__name__", "")
+    ttl = PLACE_TTL_S.get(op)
+    if ttl:
+        key = place_key(op, kw)
+        hit = _memory.get(key)
+        if hit and hit[0] > time.time():
+            _count("cached")
+            return hit[1]
+        store = place_store(ttl) if place_store else None
+        if store is not None:
+            try:
+                got = store.get(key)
+            except Exception as e:  # a cache failure must not stop the answer
+                print(f"place cache read failed: {e!r}")
+                got = None
+            if got is not None:
+                _count("cached")
+                _memory[key] = (time.time() + min(ttl, 3600), got)
+                return got
+    _count("live")
     try:
-        return fn(**kw)
+        out = fn(**kw)
     except Exception as e:  # botocore errors; keep the import lazy
         code = getattr(e, "response", {}).get("Error", {}).get("Code", "")
         if code in ("ValidationException", "ResourceNotFoundException"):
             raise NoRoute("no road route found between these places") from e
         raise MapsError(f"Amazon Location failed: {e!r}") from e
+    if ttl:
+        out = {k: v for k, v in out.items() if k != "ResponseMetadata"}
+        if len(_memory) > 500:
+            _memory.clear()
+        _memory[key] = (time.time() + min(ttl, 3600), out)
+        if store is not None:
+            try:
+                store.put(key, out)
+            except Exception as e:
+                print(f"place cache write failed: {e!r}")
+    return out
 
 
 def in_india(lat, lon) -> bool:
@@ -264,22 +330,16 @@ def route(origin, destination, vehicle: str, cache=None, calculator=None, alt: i
     of the alternatives() (computed, and cached, on the way)."""
     if vehicle not in VEHICLES:
         raise ValueError(f"vehicle must be one of {', '.join(VEHICLES)}")
-    if alt:
-        opts = alternatives(origin, destination, vehicle, cache, calculator)
-        if alt >= len(opts):
-            raise ValueError("that route choice is no longer available: check the routes again")
-        return opts[alt]
-    key = route_key(origin, destination, vehicle)
-    if cache is not None:
-        hit = cache.get(key)
+    if not alt and cache is not None:
+        hit = cache.get(route_key(origin, destination, vehicle))
         if hit is not None:
             return hit
-    if haversine_km(origin, destination) < 1:
-        raise ValueError("origin and destination are the same place")
-    out = _pack((calculator or calculate)(origin, destination, vehicle), 0, vehicle, key)
-    if cache is not None:
-        cache.put(key, out)
-    return out
+    # One CalculateRoutes call gives the usual road and its alternatives, all cached: the road
+    # comparison then costs no second call.
+    opts = alternatives(origin, destination, vehicle, cache, calculator)
+    if alt >= len(opts):
+        raise ValueError("that route choice is no longer available: check the routes again")
+    return opts[alt]
 
 
 def alternatives(origin, destination, vehicle: str, cache=None, calculator=None) -> list:

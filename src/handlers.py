@@ -76,6 +76,10 @@ def _cache():
     return DynamoCache() if TABLE_NAME else None
 
 
+if TABLE_NAME:
+    geo.place_store = lambda ttl: DynamoCache("LOC", ttl)
+
+
 def _route_cache():
     return DynamoCache("RT", geo.ROUTE_TTL_S) if TABLE_NAME else None
 
@@ -199,6 +203,16 @@ def _sleep(body):
 
 
 def api_handler(event, context=None):
+    """The HTTP API. Logs one line per request with its Amazon Location calls (live and cached)."""
+    geo.reset_calls()
+    started = time.time()
+    out = _api(event)
+    print(json.dumps({"metric": "location_calls", "path": event.get("rawPath", "/"), "status": out.get("statusCode"),
+                      "live": geo.calls["live"], "cached": geo.calls["cached"], "ms": round((time.time() - started) * 1000)}))
+    return out
+
+
+def _api(event):
     method = event.get("requestContext", {}).get("http", {}).get("method", "GET")
     path = event.get("rawPath", "/")
     try:

@@ -93,6 +93,13 @@
     panel.hidden = false;
     if (k === key && data) { render(); return; }
     key = k;
+    // Check already compared the roads for this trip and departure (app.js forecastRecommended)
+    const pre = Kohra.compared;
+    if (pre && pre.key === JSON.stringify([body.origin, body.destination, body.vehicle]) && pre.data.depart === dep) {
+      data = pre.data;
+      render();
+      return;
+    }
     const my = ++seq;
     $(".sr-status").textContent = t("sr_loading");
     try {
@@ -110,8 +117,8 @@
 
   let timer = null;
   const later = () => { clearTimeout(timer); timer = setTimeout(load, 400); };
+  // Roads are compared once per Check (app.js), not again on every timeline tap.
   Kohra.on("forecast", later);
-  Kohra.on("departure", later);
   Kohra.on("copilot:action", (a) => { if (a.type === "routes" && a.compare) { data = a.compare; panel.hidden = false; render(); } });
   Kohra.on("lang", render);
   render();

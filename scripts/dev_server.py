@@ -38,6 +38,10 @@ class MemoryTable:
     def put_item(self, Item, **_):
         self.items[(Item["pk"], Item["sk"])] = Item
 
+    def get_item(self, Key, **_):
+        item = self.items.get((Key["pk"], Key["sk"]))
+        return {"Item": item} if item else {}
+
     def query(self, ExpressionAttributeValues, **_):
         v = ExpressionAttributeValues
         return {"Items": [i for (pk, sk), i in sorted(self.items.items()) if pk == v[":p"] and v.get(":a", "") <= sk <= v.get(":b", "~")]}

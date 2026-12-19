@@ -335,3 +335,18 @@ def test_wait_out_fog_inside_and_no_exits(no_models):
 def test_devanagari_question_gets_hindi(no_models):
     _, out = ask("सबसे पास पेट्रोल पंप", lang="en")
     assert out["lang"] == "hi" and out["answer"].startswith("सबसे पास")
+
+
+def test_one_paid_search_per_question():
+    n = []
+
+    def counting(lat, lon, cats, radius_m=5000):
+        n.append((round(lat, 4), round(lon, 4), radius_m))
+        return finder(lat, lon, cats, radius_m)
+
+    r = ride()
+    here.nearby(r, "rest", counting, ahead_km=40)
+    here.nearby(r, "rest", counting, ahead_km=40)
+    here.emergency(r, counting)
+    assert len(n) == 3 and n[0] == n[1]  # same 5 km mark, so the 1 h place cache is shared
+    assert all(c[2] <= here.MAX_RADIUS_M for c in n)

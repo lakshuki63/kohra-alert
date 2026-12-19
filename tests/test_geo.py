@@ -84,7 +84,7 @@ def test_route_is_cached():
     calls = []
     cache = DictCache()
 
-    def calc(o, d, v):
+    def calc(o, d, v, alternatives=0):
         calls.append(v)
         return fake_response()
 
@@ -110,7 +110,7 @@ def offline(trained_model, monkeypatch):
         openmeteo, "forecast", lambda pts: [synthetic.hourly_block("2025-01-10T00:00", 72, seed=i) for i in range(len(pts))]
     )
     monkeypatch.setattr(service, "now_ist", lambda: datetime(2025, 1, 11, 1, 0))
-    monkeypatch.setattr(geo, "calculate", lambda o, d, v: fake_response())
+    monkeypatch.setattr(geo, "calculate", lambda o, d, v, alternatives=0: fake_response())
 
 
 def test_forecast_trip(offline):
@@ -126,14 +126,14 @@ def test_forecast_trip_errors(offline, monkeypatch):
     assert call("POST", "/forecast", {"origin": [28.5, 77.4], "destination": [27.5, 77.4], "vehicle": "boat"})[0] == 400
     assert call("POST", "/forecast", {"origin": [28.5, 77.4]})[0] == 400
 
-    def no_road(o, d, v):
+    def no_road(o, d, v, alternatives=0):
         raise geo.NoRoute("no road route found between these places")
 
     monkeypatch.setattr(geo, "calculate", no_road)
     code, body = call("POST", "/forecast", {"origin": [28.5, 77.4], "destination": [27.5, 77.4]})
     assert code == 400 and body["code"] == "no_route"
 
-    def down(o, d, v):
+    def down(o, d, v, alternatives=0):
         raise geo.MapsError("boom")
 
     monkeypatch.setattr(geo, "calculate", down)
@@ -187,3 +187,54 @@ def test_subscribe_and_sweep_trip(offline, monkeypatch):
     item = next(v for (pk, sk), v in table.items.items() if sk == "SUB")
     assert json.loads(item["trip"])["vehicle"] == "bike" and item["route_name"] == "Noida → Agrascript"
     handlers._alert_if_foggy(item, datetime(2025, 1, 11, 1, 0))  # runs the routed forecast without error
+
+
+# ---------- Amazon Location cost: one route call per trip, place lookups cached and counted ----------
+def test_route_and_alternatives_share_one_call():
+    calls, cache = [], DictCache()
+
+    def calc(o, d, v, alternatives=0):
+        calls.append(alternatives)
+        return fake_response()
+
+    geo.route([28.5, 77.4], [27.5, 77.4], "car", cache=cache, calculator=calc)
+    geo.alternatives([28.5, 77.4], [27.5, 77.4], "car", cache=cache, calculator=calc)
+    geo.route([28.5, 77.4], [27.5, 77.4], "car", cache=cache, calculator=calc)
+    assert calls == [geo.MAX_ALTERNATIVES]
+
+
+def test_place_calls_cached_and_counted(monkeypatch):
+    store, hits = {}, []
+
+    class Store:
+        def get(self, k):
+            return store.get(k)
+
+        def put(self, k, v):
+            store[k] = v
+
+    def search_nearby(**kw):
+        hits.append(kw)
+        return {"ResultItems": [{"Title": "Pump"}], "ResponseMetadata": {"x": 1}}
+
+    monkeypatch.setattr(geo, "place_store", lambda ttl: Store())
+    monkeypatch.setattr(geo, "_memory", {})
+    geo.reset_calls()
+    a = geo._call(search_nearby, QueryPosition=[77.40001, 28.5], QueryRadius=5000)
+    b = geo._call(search_nearby, QueryPosition=[77.40002, 28.5], QueryRadius=5000)  # same 100 m cell
+    geo._memory.clear()
+    c = geo._call(search_nearby, QueryPosition=[77.4, 28.5], QueryRadius=5000)  # from the table
+    assert len(hits) == 1 and a == b == c and "ResponseMetadata" not in a
+    assert geo.calls == {"live": 1, "cached": 2}
+
+    def calculate_routes(**kw):  # routes are never cached here (route() caches packed routes)
+        return {}
+
+    geo._call(calculate_routes, Origin=[1, 2])
+    assert geo.calls["live"] == 2
+
+
+def test_api_logs_location_calls(offline, capsys):
+    call("POST", "/forecast", {"origin": [28.5, 77.4], "destination": [27.5, 77.4], "vehicle": "car"})
+    line = [ln for ln in capsys.readouterr().out.splitlines() if '"location_calls"' in ln][-1]
+    assert json.loads(line)["path"] == "/forecast"

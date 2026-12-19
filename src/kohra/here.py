@@ -363,22 +363,30 @@ def search_kms(ride: Ride, ahead_km=LOOK_AHEAD_KM, behind_km=0) -> list:
     return sorted(set(out))
 
 
+BUCKET_KM = 5  # searches are centred on whole 5 km marks of the route, so the 1 h cache is shared
+MAX_RADIUS_M = 25000
+
+
+def search_circle(ride: Ride, kms, radius_m=SEARCH_RADIUS_M):
+    """(lat, lon, radius_m) of ONE search covering route km min(kms)..max(kms): centred on the
+    nearest 5 km mark, wide enough to reach both ends (Amazon Location is paid per call)."""
+    lo, hi = min(kms), max(kms)
+    mid = min(ride.total_km, max(0.0, round((lo + hi) / 2 / BUCKET_KM) * BUCKET_KM))
+    half = max(abs(hi - mid), abs(mid - lo))
+    lat, lon = point_at(ride.route["path"], mid)[:2]
+    return lat, lon, int(min(MAX_RADIUS_M, half * 1000 + radius_m))
+
+
 def gather(ride: Ride, kms, categories, finder, radius_m=SEARCH_RADIUS_M):
-    """SearchNearby at each route km in parallel. Returns ([places], failed)."""
-    path = ride.route["path"]
-    targets = [point_at(path, k) for k in kms]
-
-    def one(t):
-        try:
-            return finder(t[0], t[1], categories, radius_m)
-        except Exception as e:  # one failed search loses that stretch only
-            print(f"here: search failed: {e!r}")
-            return None
-
-    with ThreadPoolExecutor(max_workers=min(8, len(targets)) or 1) as pool:
-        results = list(pool.map(one, targets))
-    found = [it for r in results if r for it in r]
-    return found, all(r is None for r in results)
+    """One SearchNearby around the stretch km min(kms)..max(kms). Returns ([places], failed)."""
+    if not kms:
+        return [], False
+    lat, lon, r = search_circle(ride, kms, radius_m)
+    try:
+        return finder(lat, lon, categories, r) or [], False
+    except Exception as e:
+        print(f"here: search failed: {e!r}")
+        return [], True
 
 
 def nearby(ride: Ride, kind: str, finder, ahead_km=LOOK_AHEAD_KM, limit=3, zone=None) -> dict:
