@@ -1,0 +1,457 @@
+{
+  "s2": {
+    "duration": 4.92,
+    "speechEnd": 4.801208,
+    "start": 4,
+    "end": 9,
+    "video": "intro",
+    "text": "At five in the morning, fog can drop visibility to fifty metres in minutes.",
+    "cues": [
+      {
+        "start": 0.187,
+        "text": "At five in the morning,",
+        "end": 1.725
+      },
+      {
+        "start": 1.725,
+        "text": "fog can drop visibility to fifty metres in minutes.",
+        "end": 5
+      }
+    ],
+    "words": [
+      {
+        "t": 0.187,
+        "w": "At"
+      },
+      {
+        "t": 0.319,
+        "w": "five"
+      },
+      {
+        "t": 0.648,
+        "w": "in"
+      },
+      {
+        "t": 0.78,
+        "w": "the"
+      },
+      {
+        "t": 0.951,
+        "w": "morning"
+      },
+      {
+        "t": 1.482,
+        "w": "<break time=\"200ms\"/>"
+      },
+      {
+        "t": 1.725,
+        "w": "fog"
+      },
+      {
+        "t": 2.041,
+        "w": "can"
+      },
+      {
+        "t": 2.226,
+        "w": "drop"
+      },
+      {
+        "t": 2.568,
+        "w": "visibility"
+      },
+      {
+        "t": 3.226,
+        "w": "to"
+      },
+      {
+        "t": 3.345,
+        "w": "fifty"
+      },
+      {
+        "t": 3.74,
+        "w": "metres"
+      },
+      {
+        "t": 4.135,
+        "w": "in"
+      },
+      {
+        "t": 4.28,
+        "w": "minutes"
+      }
+    ]
+  },
+  "s3": {
+    "duration": 4.992,
+    "speechEnd": 4.880083,
+    "start": 9,
+    "end": 14,
+    "video": "intro",
+    "text": "In 2022, fog and mist caused over thirty-four thousand road accidents in India.",
+    "cues": [
+      {
+        "start": 0.137,
+        "text": "In 2022, fog and mist caused",
+        "end": 2.507
+      },
+      {
+        "start": 2.507,
+        "text": "over thirty-four thousand road accidents in India.",
+        "end": 5
+      }
+    ],
+    "words": [
+      {
+        "t": 0.137,
+        "w": "In"
+      },
+      {
+        "t": 0.244,
+        "w": "twenty"
+      },
+      {
+        "t": 0.602,
+        "w": "twenty-two"
+      },
+      {
+        "t": 1.32,
+        "w": "<break time=\"100ms\"/>"
+      },
+      {
+        "t": 1.482,
+        "w": "fog"
+      },
+      {
+        "t": 1.78,
+        "w": "and"
+      },
+      {
+        "t": 1.899,
+        "w": "mist"
+      },
+      {
+        "t": 2.138,
+        "w": "caused"
+      },
+      {
+        "t": 2.507,
+        "w": "over"
+      },
+      {
+        "t": 2.769,
+        "w": "thirty-four"
+      },
+      {
+        "t": 3.27,
+        "w": "thousand"
+      },
+      {
+        "t": 3.651,
+        "w": "road"
+      },
+      {
+        "t": 3.877,
+        "w": "accidents"
+      },
+      {
+        "t": 4.342,
+        "w": "in"
+      },
+      {
+        "t": 4.485,
+        "w": "India"
+      }
+    ]
+  },
+  "s4": {
+    "duration": 6.768,
+    "speechEnd": 6.668583,
+    "start": 13.95,
+    "end": 21,
+    "video": "intro",
+    "text": "Ravi drives a dairy van to Agra every morning. He knows fog is likely. But when should he leave, and how fast can he go?",
+    "cues": [
+      {
+        "start": 0.187,
+        "text": "Ravi drives a dairy van to Agra every morning.",
+        "end": 2.911
+      },
+      {
+        "start": 2.911,
+        "text": "He knows fog is likely.",
+        "end": 4.638
+      },
+      {
+        "start": 4.638,
+        "text": "But when should he leave, and how fast can he go?",
+        "end": 7.018583
+      }
+    ],
+    "words": [
+      {
+        "t": 0.187,
+        "w": "Ravi"
+      },
+      {
+        "t": 0.431,
+        "w": "drives"
+      },
+      {
+        "t": 0.772,
+        "w": "a"
+      },
+      {
+        "t": 0.821,
+        "w": "dairy"
+      },
+      {
+        "t": 1.113,
+        "w": "van"
+      },
+      {
+        "t": 1.308,
+        "w": "to"
+      },
+      {
+        "t": 1.503,
+        "w": "Agra"
+      },
+      {
+        "t": 1.708,
+        "w": "every"
+      },
+      {
+        "t": 1.942,
+        "w": "morning"
+      },
+      {
+        "t": 2.911,
+        "w": "He"
+      },
+      {
+        "t": 3.047,
+        "w": "knows"
+      },
+      {
+        "t": 3.242,
+        "w": "fog"
+      },
+      {
+        "t": 3.515,
+        "w": "is"
+      },
+      {
+        "t": 3.632,
+        "w": "likely"
+      },
+      {
+        "t": 4.638,
+        "w": "But"
+      },
+      {
+        "t": 4.775,
+        "w": "when"
+      },
+      {
+        "t": 4.98,
+        "w": "should"
+      },
+      {
+        "t": 5.116,
+        "w": "he"
+      },
+      {
+        "t": 5.311,
+        "w": "leave"
+      },
+      {
+        "t": 5.617,
+        "w": "and"
+      },
+      {
+        "t": 5.725,
+        "w": "how"
+      },
+      {
+        "t": 5.92,
+        "w": "fast"
+      },
+      {
+        "t": 6.202,
+        "w": "can"
+      },
+      {
+        "t": 6.349,
+        "w": "he"
+      },
+      {
+        "t": 6.466,
+        "w": "go"
+      }
+    ]
+  },
+  "s5": {
+    "duration": 3.096,
+    "speechEnd": 2.959,
+    "start": 21.3,
+    "end": 26,
+    "video": "intro",
+    "text": "Kohra Alert answers that, for his road.",
+    "cues": [
+      {
+        "start": 0.137,
+        "text": "Kohra Alert answers that, for his road.",
+        "end": 3.309
+      }
+    ],
+    "words": [
+      {
+        "t": 0.137,
+        "w": "Kohra"
+      },
+      {
+        "t": 0.598,
+        "w": "Alert"
+      },
+      {
+        "t": 1.046,
+        "w": "answers"
+      },
+      {
+        "t": 1.506,
+        "w": "that"
+      },
+      {
+        "t": 1.933,
+        "w": "<break time=\"200ms\"/>"
+      },
+      {
+        "t": 2.164,
+        "w": "for"
+      },
+      {
+        "t": 2.388,
+        "w": "his"
+      },
+      {
+        "t": 2.585,
+        "w": "road"
+      }
+    ]
+  },
+  "s6": {
+    "duration": 2.664,
+    "speechEnd": 2.558625,
+    "start": 26.4,
+    "end": 30,
+    "video": "intro",
+    "text": "कोहरे में, सही समय पर निकलें।",
+    "cues": [
+      {
+        "start": 0.137,
+        "text": "कोहरे में, सही समय पर निकलें।",
+        "end": 2.9086250000000002
+      }
+    ],
+    "words": [
+      {
+        "t": 0.137,
+        "w": "कोहरे"
+      },
+      {
+        "t": 0.519,
+        "w": "में"
+      },
+      {
+        "t": 0.907,
+        "w": "<break time=\"200ms\"/>"
+      },
+      {
+        "t": 1.232,
+        "w": "सही"
+      },
+      {
+        "t": 1.561,
+        "w": "समय"
+      },
+      {
+        "t": 1.891,
+        "w": "पर"
+      },
+      {
+        "t": 2.088,
+        "w": "निकलें"
+      }
+    ]
+  },
+  "outro": {
+    "duration": 4.368,
+    "speechEnd": 4.159417,
+    "start": 1.2,
+    "end": 10,
+    "video": "outro",
+    "text": "Kohra Alert. See the fog on your road before you leave.",
+    "cues": [
+      {
+        "start": 0.137,
+        "text": "Kohra Alert.",
+        "end": 2.041
+      },
+      {
+        "start": 2.041,
+        "text": "See the fog on your road before you leave.",
+        "end": 4.509417
+      }
+    ],
+    "words": [
+      {
+        "t": 0.137,
+        "w": "Kohra"
+      },
+      {
+        "t": 0.585,
+        "w": "Alert"
+      },
+      {
+        "t": 1.161,
+        "w": "<break time=\"300ms\"/>"
+      },
+      {
+        "t": 2.041,
+        "w": "See"
+      },
+      {
+        "t": 2.226,
+        "w": "the"
+      },
+      {
+        "t": 2.357,
+        "w": "fog"
+      },
+      {
+        "t": 2.818,
+        "w": "on"
+      },
+      {
+        "t": 2.924,
+        "w": "your"
+      },
+      {
+        "t": 3.147,
+        "w": "road"
+      },
+      {
+        "t": 3.371,
+        "w": "before"
+      },
+      {
+        "t": 3.74,
+        "w": "you"
+      },
+      {
+        "t": 3.872,
+        "w": "leave"
+      }
+    ]
+  }
+}
