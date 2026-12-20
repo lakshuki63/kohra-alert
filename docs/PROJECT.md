@@ -7,7 +7,7 @@
 ### Know when to leave. Know how fast to go. Hear it before the fog does.
 
 [![Live app](https://img.shields.io/badge/LIVE%20APP-kohra--alert.amplify.app-f48434?style=for-the-badge&labelColor=0f0f16)](https://kohra-alert.amplify.app/)
-[![Demo video](https://img.shields.io/badge/DEMO%20VIDEO-YouTube-f48434?style=for-the-badge&labelColor=0f0f16&logo=youtube&logoColor=white)](#)
+[![Demo video](https://img.shields.io/badge/DEMO%20VIDEO-YouTube-f48434?style=for-the-badge&labelColor=0f0f16&logo=youtube&logoColor=white)](https://youtu.be/BkPtSlm5ZFU)
 [![Writeup](https://img.shields.io/badge/WRITEUP-docs%2FWRITEUP.md-f48434?style=for-the-badge&labelColor=0f0f16)](WRITEUP.md)
 
 ![AWS](https://img.shields.io/badge/Built%20on-AWS%20Sydney-f48434?style=flat-square&labelColor=0f0f16&logo=amazonaws&logoColor=white)
@@ -23,7 +23,7 @@
 
 </div>
 
-> **Demo video:** _add the YouTube link here before submitting_
+> **Demo video:** [https://youtu.be/BkPtSlm5ZFU](https://youtu.be/BkPtSlm5ZFU)
 
 ---
 
