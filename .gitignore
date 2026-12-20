@@ -7,3 +7,7 @@ ml/data/
 node_modules/
 .env
 .venv/
+
+# demo video renders
+video/out/
+video/public/plan.png
