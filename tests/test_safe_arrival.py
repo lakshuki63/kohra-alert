@@ -127,6 +127,18 @@ def test_alert_with_someone_elses_trip_leaves_out_the_link(sns):
     assert t["trip_id"] not in sns.published[-1]["Message"] and "dense fog" in sns.published[-1]["Message"]
 
 
+def test_emergency_button_emails_the_family_at_once(sns):
+    cid = call("POST", "/safe/contact", {"email": "a@b.co", "name": "Ravi"})[1]["contact_id"]
+    sos = {"contact_id": cid, "reason": "sos", **DELHI}
+    assert call("POST", "/safe/alert", sos)[0] == 409  # still needs a confirmed email
+    sns.confirmed.update(sns.subs)
+    assert call("POST", "/safe/alert", {**sos, "reason": "impact"})[0] == 200
+    assert call("POST", "/safe/alert", sos) == (200, {"sent": True})  # a check-in a moment ago never holds it back
+    msg = sns.published[-1]
+    assert msg["Subject"].startswith("EMERGENCY") and "pressed the Emergency button" in msg["Message"] and "112" in msg["Message"]
+    assert call("POST", "/safe/alert", sos)[0] == 429  # a double tap sends one
+
+
 def test_local_mode_needs_no_aws(mem, capsys):
     c = call("POST", "/safe/contact", {"email": "a@b.co"})[1]
     assert c["confirmed"] is True

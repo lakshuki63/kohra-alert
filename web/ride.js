@@ -59,17 +59,22 @@ const Ride = (() => {
 
   // ---------- speech (one queue for the site: web/speech.js) ----------
   /* A warning: beep, then the spoken line. The simulation holds until both are done. */
-  function speak(text, withBeep = true) {
-    if (muted || !st) return;
+  /* kind "fog" or "dir" lines follow the Fog alerts / Directions switches; other lines always play.
+     While the assistant is busy, the speech queue holds warnings (speech.hold), so voices never mix. */
+  const VOICE_KEY = "kohra.rideVoice";
+  const voice = (() => { try { return { fog: true, dir: true, ...JSON.parse(localStorage.getItem(VOICE_KEY) || "{}") }; } catch (_) { return { fog: true, dir: true }; } })();
+  Kohra.rideVoice = voice;
+  function speak(text, withBeep = true, kind = null) {
+    if (muted || !st || (kind && !voice[kind])) return;
     const ms = withBeep ? beep() : 0;
     st.holdUntil = Date.now() + ms;
     st.holdMax = Date.now() + ms + MAX_HOLD_MS;
-    const go = () => st && !muted && Kohra.speak(text, { priority: "warning", lang, tag: "ride" });
+    const go = () => st && !muted && Kohra.speak(text, { priority: "warning", lang, tag: kind ? `ride-${kind}` : "ride" });
     if (ms) setTimeout(go, ms);
     else go();
   }
   const holding = () =>
-    (st && Kohra.rideHold) || // a feature is listening for an answer (copilot-ride: "stop there? yes/no")
+    (st && (Kohra.rideHold || Kohra.askActive)) || // the demo also waits while the assistant is busy // a feature is listening for an answer (copilot-ride: "stop there? yes/no")
     (st && !muted && Date.now() < st.holdMax && (Date.now() < st.holdUntil || Kohra.speech.busy));
   const bandVoice = (b) => t(`vb_${st.result.band_defs[b].key}`);
   function line(item) {
@@ -240,7 +245,7 @@ const Ride = (() => {
       const lim = parkLimit();
       if (Number.isFinite(lim) && km >= lim - 0.01) {
         st.parked = { since: st.simulator.t, at: st.wp && Math.abs(st.wp.km - km) < 1 ? st.wp.name : null };
-        speak(st.parked.at ? t("v_parked_at", { name: st.parked.at }) : t("v_parked"));
+        speak(st.parked.at ? t("v_parked_at", { name: st.parked.at }) : t("v_parked"), true, "fog");
         Kohra.emit("ride:position", { lat: st.pos[0], lon: st.pos[1], speed: 0, km, sim: true, offRoute: false, accuracy: 0,
           at: localIso(st.clock), heading: Math.round(C.headingAt(st.route, km)), left_h: st.remainingH, left_km: Math.max(0, st.route.total - km) });
       }
@@ -251,7 +256,7 @@ const Ride = (() => {
     if (!dense || st.simulator.t - st.parked.since > MAX_WAIT_H * 3600) {
       st.parked = null;
       st.wp = null;
-      speak(t("v_thinned"));
+      speak(t("v_thinned"), true, "fog");
     }
   }
   /* Skip to the next fog change (demo only): drives on in 2-minute steps (the forecast for the road
@@ -277,13 +282,13 @@ const Ride = (() => {
     for (const x of st.turns) {
       if (x.km >= st.km - 0.05 || x.said.has("now")) continue;
       // reached between two fixes (a fast demo moves ~250 m a frame): still say it, if just now
-      if (st.km - x.km < 0.4 && x.said.size) speak(t("v_turn_now", { dir: t(`turn_${x.dir}`) }), false);
+      if (st.km - x.km < 0.4 && x.said.size) speak(t("v_turn_now", { dir: t(`turn_${x.dir}`) }), false, "dir");
       ["1km", "500m", "now"].forEach((k) => x.said.add(k));
     }
     const x = nextTurn();
     if (!x) return;
     const d = x.km - st.km, dir = t(`turn_${x.dir}`);
-    const once = (k, text) => { if (!x.said.has(k)) { ["1km", "500m", "now"].slice(0, ["1km", "500m", "now"].indexOf(k) + 1).forEach((y) => x.said.add(y)); speak(text, false); } };
+    const once = (k, text) => { if (!x.said.has(k)) { ["1km", "500m", "now"].slice(0, ["1km", "500m", "now"].indexOf(k) + 1).forEach((y) => x.said.add(y)); speak(text, false, "dir"); } };
     if (d <= 0.15) once("now", t("v_turn_now", { dir }));
     else if (d <= 0.6) once("500m", t("v_turn_soon", { d: t("v_d_500m"), dir: lower(dir) }));
     else if (d <= 1.1) once("1km", t("v_turn_soon", { d: t("v_d_1km"), dir: lower(dir) }));
@@ -291,7 +296,7 @@ const Ride = (() => {
   const lower = (s) => (Kohra.state.lang !== "hi" ? s.charAt(0).toLowerCase() + s.slice(1) : s);
   const TURN_ARROW = { slight_left: "⬉", left: "⬅", sharp_left: "↶", slight_right: "⬈", right: "➡", sharp_right: "↷" };
   function renderTurn() {
-    const box = $("ride-turn"), x = st.parked ? null : nextTurn();
+    const box = $("ride-turn"), x = st.parked || !voice.dir ? null : nextTurn();
     box.hidden = !x;
     if (!x) return;
     const d = Math.max(0, x.km - st.km);
@@ -340,7 +345,7 @@ const Ride = (() => {
     for (const item of st.ann.update(st.km, st.zones)) {
       if (st.parked && item.kind !== "leave") continue; // parked to wait it out: no "find a place to stop"
       st.said = (st.said || 0) + 1;
-      speak(line(item));
+      speak(line(item), true, "fog");
       Kohra.emit("ride:warning", { kind: item.kind, zone: item.zone, km: item.km });
     }
     turnCheck();
@@ -443,6 +448,11 @@ const Ride = (() => {
   function render() {
     if (!st) return;
     $("ride-mute").textContent = muted ? t("ride_unmute") : t("ride_mute");
+    for (const k of ["fog", "dir"]) {
+      const b = $(`ride-v-${k}`);
+      b.textContent = t(`ride_v_${k}`, { state: t(voice[k] ? "ride_on" : "ride_off") });
+      b.setAttribute("aria-pressed", String(voice[k]));
+    }
     $("ride-mute").setAttribute("aria-pressed", String(muted));
     if (st.sim) {
       const tag = st.simDone ? t("sim_done") : st.paused ? t("sim_paused") : holding() ? t("sim_speaking") : `${simSpeed}×`;
@@ -531,6 +541,14 @@ const Ride = (() => {
     }
     render();
   };
+  for (const k of ["fog", "dir"]) {
+    $(`ride-v-${k}`).onclick = () => {
+      voice[k] = !voice[k];
+      try { localStorage.setItem(VOICE_KEY, JSON.stringify(voice)); } catch (_) { /* private mode */ }
+      if (!voice[k]) Kohra.speech.cancel(`ride-${k}`);
+      render();
+    };
+  }
   $("ride-mute").onclick = () => {
     muted = !muted;
     Kohra.speech.setMuted(muted);

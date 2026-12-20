@@ -38,7 +38,7 @@
   <link rel="preload" as="style" href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Devanagari:wght@400;500;600;700&display=swap" /><link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" /></noscript>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4" />
-  <link rel="stylesheet" href="style.css?v=2026122012" />
+  <link rel="stylesheet" href="style.css?v=2026122013" />
 </head>
 <body>
   <!-- line icons, used by the vehicle picker and the landing page -->
@@ -425,7 +425,7 @@
 
   <footer id="footer"></footer>
 
-  <!-- Ride Mode: mounted, hands-free. Only Mute and End ride while moving. -->
+  <!-- Ride Mode: mounted, hands-free. Only Mute, SOS and End ride while moving. -->
   <div id="ride" class="ride" hidden role="dialog" aria-modal="true" aria-labelledby="ride-title">
     <div class="ride-top">
       <b id="ride-title" data-i18n="ride_title"></b>
@@ -433,6 +433,10 @@
       <span id="ride-sim-from" class="ride-sim-from" hidden></span>
     </div>
     <div id="ride-map"></div>
+    <div class="ride-toggles" role="group">
+      <button id="ride-v-fog" type="button" class="ride-pill" aria-pressed="true"></button>
+      <button id="ride-v-dir" type="button" class="ride-pill" aria-pressed="true"></button>
+    </div>
     <div id="sim-ctl" class="sim-ctl" hidden>
       <div class="sim-speeds" role="group" data-i18n-label="sim_speed_label">
         <button type="button" data-x="1">1×</button>
@@ -460,22 +464,23 @@
     <div id="ride-extras"></div>
     <div class="ride-buttons">
       <button id="ride-mute" type="button" class="ride-btn"></button>
+      <button id="ride-sos" type="button" class="ride-btn sos" hidden></button>
       <button id="ride-end" type="button" class="ride-btn end" data-i18n="ride_end"></button>
     </div>
   </div>
 
   <script defer src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
-  <script defer src="config.js?v=2026122012"></script>
-  <script defer src="i18n.js?v=2026122012"></script>
-  <script defer src="charts.js?v=2026122012"></script>
-  <script defer src="ride-core.js?v=2026122012"></script>
-  <script defer src="app.js?v=2026122012"></script>
-  <script defer src="speech.js?v=2026122012"></script>
-  <script defer src="ride.js?v=2026122012"></script>
-  <script defer src="story.js?v=2026122012"></script>
-  <script defer src="hero-scene.js?v=2026122012"></script>
-  <script defer src="theme.js?v=2026122012"></script>
-  <script defer src="backdrop.js?v=2026122012"></script>
+  <script defer src="config.js?v=2026122013"></script>
+  <script defer src="i18n.js?v=2026122013"></script>
+  <script defer src="charts.js?v=2026122013"></script>
+  <script defer src="ride-core.js?v=2026122013"></script>
+  <script defer src="app.js?v=2026122013"></script>
+  <script defer src="speech.js?v=2026122013"></script>
+  <script defer src="ride.js?v=2026122013"></script>
+  <script defer src="story.js?v=2026122013"></script>
+  <script defer src="hero-scene.js?v=2026122013"></script>
+  <script defer src="theme.js?v=2026122013"></script>
+  <script defer src="backdrop.js?v=2026122013"></script>
   <script>
     /* Optional features: one name per line, alphabetical. Each loads
        features/<name>.i18n.js then features/<name>.js, in this order, after the app.

@@ -114,3 +114,23 @@ test("a Polly clip is queued like a voice line, and falls back to the voice if i
   assert.deepEqual(log, ["Fog ahead", "clip:polly.mp3", "Answer 2"]);
   assert.equal(overlaps(), 0);
 });
+
+test("while the assistant is busy (hold), warnings wait and the answer plays alone", () => {
+  const { sp, synth, log, overlaps } = fakeEnv();
+  sp.speak("Fog ends in 20 kilometres", { priority: "warning" });
+  sp.hold(true); // you tapped the assistant: the line stops and waits
+  assert.equal(sp.current, null);
+  sp.speak("In 1 kilometre, turn left", { priority: "warning" });
+  assert.equal(sp.current, null);
+  sp.speak("The fog lifts by 10", { priority: "answer" });
+  assert.equal(sp.current.text, "The fog lifts by 10");
+  sp.speak("Turn left now", { priority: "warning" }); // does not cut the answer
+  assert.equal(sp.current.text, "The fog lifts by 10");
+  synth.end();
+  assert.equal(sp.current, null);
+  sp.hold(false);
+  synth.end();
+  synth.end();
+  assert.deepEqual(log, ["Fog ends in 20 kilometres", "The fog lifts by 10", "Fog ends in 20 kilometres", "In 1 kilometre, turn left", "Turn left now"]);
+  assert.equal(overlaps(), 0);
+});

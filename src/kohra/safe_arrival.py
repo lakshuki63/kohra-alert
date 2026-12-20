@@ -40,7 +40,8 @@ TRAIL_MAX = 120               # last positions kept for the track page (an hour 
 PATH_MAX = 300                # route points stored for the map
 ID_RE = re.compile(r"[A-Za-z0-9_-]{16,40}\Z")
 EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
-REASONS = ("impact", "still_fog")
+SOS_GAP_S = 60                # Emergency button: at most one email a minute (a double tap sends one)
+REASONS = ("impact", "still_fog", "sos")  # sos: the rider pressed Emergency
 
 
 # ---------- storage ----------
@@ -378,6 +379,8 @@ def trip_view(req):
 def alert_message(name, lat, lon, reason, lang, url=None, when=None):
     g, o = map_links(lat, lon)
     who_en, who_hi = name or "Your family member", name or "आपके परिवार का सदस्य"
+    if reason == "sos":
+        return sos_message(name, lat, lon, lang, url, when)
     why_en = {"impact": "the phone felt a hard impact", "still_fog": "they have been stopped for over 10 minutes inside dense fog"}[reason]
     why_hi = {"impact": "फ़ोन ने ज़ोरदार झटका महसूस किया", "still_fog": "वे घने कोहरे में 10 मिनट से ज़्यादा से रुके हुए हैं"}[reason]
     track_en = f"\nLive trip: {url}" if url else ""
@@ -390,6 +393,18 @@ def alert_message(name, lat, lon, reason, lang, url=None, when=None):
           f"आख़िरी जगह{f' ({when})' if when else ''}:\nGoogle Maps: {g}\nOpenStreetMap: {o}{track_hi}\n\n"
           "कृपया उन्हें अभी फ़ोन करें। बात न हो पाए और लगे कि मदद चाहिए, तो 112 (आपातकालीन नंबर) पर कॉल करें।\n"
           "यह अपने-आप भेजा गया संदेश है। यह ग़लत चेतावनी भी हो सकती है, जैसे फ़ोन गिर जाना।\n\nकोहरा अलर्ट")
+    return (hi + "\n\n---\n\n" + en) if lang == "hi" else (en + "\n\n---\n\n" + hi)
+
+
+def sos_message(name, lat, lon, lang, url=None, when=None):
+    g, o = map_links(lat, lon)
+    who_en, who_hi = name or "Your family member", name or "आपके परिवार का सदस्य"
+    at_en = f"Their position{f' ({when})' if when else ''}:\nGoogle Maps: {g}\nOpenStreetMap: {o}" + (f"\nLive trip: {url}" if url else "")
+    at_hi = f"उनकी जगह{f' ({when})' if when else ''}:\nGoogle Maps: {g}\nOpenStreetMap: {o}" + (f"\nलाइव सफ़र: {url}" if url else "")
+    en = (f"{who_en} pressed the Emergency button in Kohra Alert and may need help.\n\n{at_en}\n\n"
+          "Please call them now. If you cannot reach them, call 112 (India emergency).\n\nKohra Alert")
+    hi = (f"{who_hi} ने कोहरा अलर्ट में इमरजेंसी बटन दबाया है, उन्हें मदद चाहिए हो सकती है।\n\n{at_hi}\n\n"
+          "कृपया उन्हें अभी फ़ोन करें। बात न हो पाए तो 112 (आपातकालीन नंबर) पर कॉल करें।\n\nकोहरा अलर्ट")
     return (hi + "\n\n---\n\n" + en) if lang == "hi" else (en + "\n\n---\n\n" + hi)
 
 
@@ -410,10 +425,13 @@ def send_alert(req):
             url = track_url(tid)
     if not _confirmed(contact):
         return 409, {"error": "family email not confirmed yet", "code": "unconfirmed"}
-    if not store().claim(f"CONTACT#{cid}", "last_alert", _now(), ALERT_GAP_S):
+    # an Emergency press goes out within a minute of the last one; automatic check-ins every 5
+    field, gap = ("last_sos", SOS_GAP_S) if reason == "sos" else ("last_alert", ALERT_GAP_S)
+    if not store().claim(f"CONTACT#{cid}", field, _now(), gap):
         return 429, {"error": "already alerted a few minutes ago", "code": "recent"}
     when = time.strftime("%H:%M IST", time.gmtime(_now() + 19800))
     name = _clean(b.get("name"), 40) or contact.get("name", "")
-    subject = f"Kohra Alert: {name or 'rider'} did not answer a safety check-in"
+    subject = (f"EMERGENCY: {name or 'rider'} pressed the Kohra Alert emergency button" if reason == "sos"
+               else f"Kohra Alert: {name or 'rider'} did not answer a safety check-in")
     _email(cid, subject, alert_message(name, lat, lon, reason, contact.get("lang", _lang(b)), url, when))
     return {"sent": True}

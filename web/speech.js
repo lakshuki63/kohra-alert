@@ -25,6 +25,7 @@
     let current = null; // { item, token, stop }
     let token = 0;
     let muted = false;
+    let held = false; // hold(true): only answers play; warnings wait in the queue (the assistant is talking)
     const listeners = new Set();
     const notify = () => listeners.forEach((fn) => { try { fn(api.busy); } catch (_) { /* never breaks speech */ } });
 
@@ -78,7 +79,9 @@
 
     function next() {
       if (current || muted || !queue.length) return notify();
-      const item = queue.shift();
+      const at = held ? queue.findIndex((q) => q.priority === "answer") : 0;
+      if (at < 0) return notify();
+      const item = queue.splice(at, 1)[0];
       current = { item, token: ++token, stop: null, timer: null, started: now() };
       notify();
       play(item, current.token);
@@ -106,7 +109,7 @@
         // A new answer replaces the old one, queued or playing.
         for (let i = queue.length - 1; i >= 0; i--) if (queue[i].priority === "answer") queue.splice(i, 1);
         if (current?.item.priority === "answer") haltCurrent();
-      } else if (current?.item.priority === "answer") {
+      } else if (current?.item.priority === "answer" && !held) {
         haltCurrent(); // a warning interrupts an answer; the answer is dropped, not repeated
       }
       // Insert after every item of the same or higher priority (FIFO within a priority).
@@ -128,6 +131,20 @@
       if (current?.item.tag === tag) { haltCurrent(); next(); } else notify();
     }
 
+    /* While the assistant listens, thinks and answers: a warning that is playing stops and waits at
+       the front of the queue, new warnings wait too, and answers play. hold(false) plays them. */
+    function hold(on) {
+      on = !!on;
+      if (on === held) return;
+      held = on;
+      if (held && current && current.item.priority !== "answer") {
+        const item = current.item;
+        haltCurrent();
+        queue.unshift(item);
+      }
+      next();
+    }
+
     function setMuted(on) {
       muted = !!on;
       if (muted) stop();
@@ -135,7 +152,8 @@
     }
 
     const api = {
-      speak, stop, cancel, setMuted,
+      speak, stop, cancel, setMuted, hold,
+      get held() { return held; },
       get muted() { return muted; },
       get busy() { return !!current || queue.length > 0; },
       get current() { return current ? { ...current.item, audio: !!current.item.audio } : null; },
