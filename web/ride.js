@@ -132,23 +132,36 @@ const Ride = (() => {
     return { hour: `${iso.slice(0, 13)}:00`, frac: +iso.slice(14, 16) / 60 };
   }
 
+  /* Replay demo: start ~15 km before a stretch under 50 m, warned 10 km ahead, so the warnings,
+     the stop offer and the stop all play. That morning had fog from km 0, so it may take a
+     later departure (the nearest one where such a stretch comes up ahead), shown on screen.
+     Of the departures that have one, the one with the least road left after it, so the fog
+     ending also comes up within a minute at 120x. */
+  function demoDeparture(result, sel) {
+    let d = result.departures[sel] || result.departures[0], demo = null;
+    if (result.replay) {
+      result.departures.forEach((x) => {
+        const s = C.demoStart(result, result.times.indexOf(x.time), LEAD_KM - 10);
+        if (s && (!demo || s.km > demo.km)) { d = x; demo = s; }
+      });
+    }
+    return { d, demo };
+  }
+  // The demo button names the departure the demo will really use (a replay may pick a later one)
+  Kohra.on("departure", ({ index }) => {
+    const r = Kohra.state.result;
+    if (!r?.replay || !r.path || !r.bands) return;
+    $("ride-sim").textContent = t("ride_sim", { time: fmt(demoDeparture(r, index).d.time) });
+  });
+
   function start(simulate) {
     if (!result || !result.path || !result.bands) return;
     let k0, startFrac, clock0;
     let demo = null;
     if (simulate) {
-      let d = result.departures[selected] || result.departures[0];
-      // Replay demo: start ~15 km before a stretch under 50 m, warned 10 km ahead, so the warnings,
-      // the stop offer and the stop all play. That morning had fog from km 0, so it may take a
-      // later departure (the nearest one where such a stretch comes up ahead), shown on screen.
-      // Of the departures that have one, the one with the least road left after it, so the fog
-      // ending also comes up within a minute at 120x.
-      if (result.replay) {
-        result.departures.forEach((x, i) => {
-          const s = C.demoStart(result, result.times.indexOf(x.time), LEAD_KM - 10);
-          if (s && (!demo || s.km > demo.km)) { d = x; demo = s; }
-        });
-      }
+      const pick = demoDeparture(result, selected);
+      const d = pick.d;
+      demo = pick.demo;
       k0 = result.times.indexOf(d.time);
       startFrac = 0;
       clock0 = new Date(d.time).getTime();
@@ -161,11 +174,12 @@ const Ride = (() => {
     }
     st = {
       sim: simulate, result, route: C.prepareRoute(result.path), k0, startFrac, clock0,
-      ann: new C.Announcer(), off: {}, km: 0, hint: null, speed: null, t0: null, km0: null, planH: 0,
+      ann: new C.Announcer(), off: {}, km: demo ? demo.km : 0, hint: null, speed: null, t0: null, km0: null, planH: 0,
       zones: [], lastFixWall: Date.now(), gpsLost: false, stoppedSince: null, arrived: false, waiting: true,
       paused: false, holdUntil: 0, holdMax: 0,
     };
     st.zones = C.zones(result, k0, startFrac, 0, 0, null);
+    st.turns = C.turns(st.route).map((x) => ({ ...x, said: new Set() }));
     // Replay demo: start ~15 km before the first under-50 m stretch, so its warnings, the stop
     // offer and the stop all play (that morning had fog from km 0)
     const startKm = demo ? demo.km : 0;
@@ -180,7 +194,7 @@ const Ride = (() => {
     speak(t("v_start"), false); // also unlocks speech on browsers that need a tap first
     lockScreen();
     drawMap();
-    pointVehicle(0);
+    pointVehicle(startKm);
     render();
     Kohra.riding = true;
     Kohra.speech.setMuted(muted); // the mute button silences every spoken line while riding
@@ -255,6 +269,39 @@ const Ride = (() => {
   }
   Kohra.on("copilot:waypoint", (stop) => { if (st) st.wp = stop; });
 
+  /* Turn-by-turn, from the road's shape (C.turns): "In 1 kilometre, turn left", "In 500 metres, …",
+     then "Turn left now". Never while parked; a turn already behind (Skip, a jump) stays silent. */
+  const nextTurn = () => st.turns?.find((x) => x.km > st.km - 0.05);
+  function turnCheck() {
+    if (!st.turns || st.parked) return;
+    for (const x of st.turns) {
+      if (x.km >= st.km - 0.05 || x.said.has("now")) continue;
+      // reached between two fixes (a fast demo moves ~250 m a frame): still say it, if just now
+      if (st.km - x.km < 0.4 && x.said.size) speak(t("v_turn_now", { dir: t(`turn_${x.dir}`) }), false);
+      ["1km", "500m", "now"].forEach((k) => x.said.add(k));
+    }
+    const x = nextTurn();
+    if (!x) return;
+    const d = x.km - st.km, dir = t(`turn_${x.dir}`);
+    const once = (k, text) => { if (!x.said.has(k)) { ["1km", "500m", "now"].slice(0, ["1km", "500m", "now"].indexOf(k) + 1).forEach((y) => x.said.add(y)); speak(text, false); } };
+    if (d <= 0.15) once("now", t("v_turn_now", { dir }));
+    else if (d <= 0.6) once("500m", t("v_turn_soon", { d: t("v_d_500m"), dir: lower(dir) }));
+    else if (d <= 1.1) once("1km", t("v_turn_soon", { d: t("v_d_1km"), dir: lower(dir) }));
+  }
+  const lower = (s) => (Kohra.state.lang !== "hi" ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+  const TURN_ARROW = { slight_left: "⬉", left: "⬅", sharp_left: "↶", slight_right: "⬈", right: "➡", sharp_right: "↷" };
+  function renderTurn() {
+    const box = $("ride-turn"), x = st.parked ? null : nextTurn();
+    box.hidden = !x;
+    if (!x) return;
+    const d = Math.max(0, x.km - st.km);
+    const dist = d < 1 ? t("turn_m", { n: Math.max(0, Math.round(d * 10) * 100) }) : t("turn_km", { n: d < 10 ? d.toFixed(1) : Math.round(d) });
+    const soon = d <= 5;
+    box.className = `ride-turn${d <= 1.1 ? " soon" : ""}`;
+    $("ride-turn-arrow").textContent = soon ? TURN_ARROW[x.dir] : "⬆";
+    $("ride-turn-text").textContent = soon ? t("turn_in", { dir: t(`turn_${x.dir}`), d: dist }) : t("turn_straight", { d: dist });
+  }
+
   function onFix(pos) {
     if (!st) return;
     const now = pos.timestamp || Date.now();
@@ -296,6 +343,7 @@ const Ride = (() => {
       speak(line(item));
       Kohra.emit("ride:warning", { kind: item.kind, zone: item.zone, km: item.km });
     }
+    turnCheck();
     Kohra.emit("ride:position", {
       lat, lon, speed: st.speed == null ? null : Math.round(st.speed), km: st.km, sim: st.sim, offRoute: st.ann.offRoute, accuracy, parked: !!st.parked,
       at: localIso(st.clock), heading: Math.round(C.headingAt(st.route, st.km)),
@@ -425,6 +473,7 @@ const Ride = (() => {
       $("ride-zone-label").textContent = st.parked.at ? `${t("ride_parked")} · ${st.parked.at}` : t("ride_parked");
       $("ride-zone-safe").textContent = `⏩ ${fmt(st.clock)}`;
     }
+    renderTurn();
     const sp = st.speed == null ? null : Math.round(st.speed);
     $("ride-speed").textContent = sp == null ? "–" : kmh(sp);
     $("ride-speed").className = safeNow != null && sp != null && sp > safeNow + 5 ? "over" : "";
@@ -432,7 +481,7 @@ const Ride = (() => {
 
     let status;
     if (st.denied) status = t(st.denied);
-    else if (st.waiting) status = t("ride_gps_wait");
+    else if (st.waiting) status = st.sim ? "" : t("ride_gps_wait"); // a demo has its first fix one frame later
     else if (st.gpsLost) status = t("ride_gps_lost");
     else if (st.arrived) status = t("ride_arrived");
     else if (st.ann.offRoute) status = t("ride_offroute");

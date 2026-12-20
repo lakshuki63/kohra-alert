@@ -657,11 +657,13 @@ def best_stop_before(fog: dict, places: dict):
 def say_ahead(fog, stop, hi) -> str:
     vis = (BAND_HI if hi else BAND_EN)[fog["visibility"]]
     if hi:
-        first = f"{fog['km_to_start']} किमी आगे {fog['length_km']} किमी घना कोहरा है, दृश्यता {vis}।"
+        kind = "बहुत घना" if fog["visibility"] == "very_dense" else "घना"
+        first = f"{fog['km_to_start']} किमी आगे {fog['length_km']} किमी {kind} कोहरा है, दृश्यता {vis}।"
         if not stop:
             return first + " उससे पहले रुकने की जगह नहीं मिली, धीमे चलें।"
         return first + f" उससे पहले {stop['name']} है, {_km(stop['km_ahead'])} किमी पर। वहाँ रुकें? हाँ या नहीं बोलें।"
-    first = f"Dense fog in {fog['km_to_start']} km, for {fog['length_km']} km, visibility {vis}."
+    kind = "Very dense fog" if fog["visibility"] == "very_dense" else "Dense fog"
+    first = f"{kind} in {fog['km_to_start']} km, for {fog['length_km']} km, visibility {vis}."
     if not stop:
         return first + " I found no place to stop before it, so slow down early."
     return first + f" Best stop before it: {stop['name']}, {_km(stop['km_ahead'])} km ahead. Stop there? Say yes or no."

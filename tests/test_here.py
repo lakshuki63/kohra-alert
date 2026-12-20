@@ -355,3 +355,11 @@ def test_one_paid_search_per_question():
 def test_one_duration_format():
     assert here.dur(259) == "4 h 19 min" and here.dur(45) == "45 min" and here.dur(120) == "2 h"
     assert here.dur(152, True) == "2 घंटे 32 मिनट" and here.dur(5, True) == "5 मिनट"
+
+
+def test_say_ahead_calls_under_50_m_very_dense():
+    from kohra.here import say_ahead
+    fog = {"km_to_start": 10, "length_km": 10, "visibility": "very_dense"}
+    assert say_ahead(fog, None, False).startswith("Very dense fog in 10 km, for 10 km, visibility under 50 m.")
+    assert "बहुत घना कोहरा" in say_ahead(fog, None, True)
+    assert say_ahead({**fog, "visibility": "dense"}, None, False).startswith("Dense fog in 10 km")

@@ -205,6 +205,8 @@
   Kohra.on("ride:position", (p) => {
     if (!s) return;
     s.km = p.km;
+    // an offer left unanswered goes once its stop is behind you, or the car has stopped anyway
+    if (s.pending && !s.listening && (p.parked || s.km >= s.pending.km)) close();
     const z = s.zone;
     if (z && !s.inside && z.band <= 1) {
       const ahead = z.startKm - s.km, key = Math.round(z.startKm / 5);

@@ -354,7 +354,42 @@
     return best ? { km: best.s, warnAfter: best.w } : null;
   }
 
+  /* Turns along the road, from its shape alone (the route carries no turn list): where the
+     heading 200 m before a point and 200 m after it differ by 30° or more. Nearby candidates
+     (a junction, a roundabout, an interchange loop) merge into one, the sharpest. Returns [{km, dir}] with dir
+     "slight_left" | "left" | "sharp_left" (and the same for right), km from the start. */
+  const TURN_MIN_DEG = 30, TURN_ARM_KM = 0.2, TURN_MERGE_KM = 0.7;
+  function bearing(a, b) {
+    const y = Math.sin(rad(b[1] - a[1])) * Math.cos(rad(b[0]));
+    const x = Math.cos(rad(a[0])) * Math.sin(rad(b[0])) - Math.sin(rad(a[0])) * Math.cos(rad(b[0])) * Math.cos(rad(b[1] - a[1]));
+    return (Math.atan2(y, x) * 180) / Math.PI;
+  }
+  function turns(route) {
+    const { path, cum, total } = route;
+    const raw = [];
+    for (let i = 1; i < path.length - 1; i++) {
+      const km = cum[i];
+      if (km < TURN_ARM_KM || km > total - TURN_ARM_KM / 2) continue;
+      const a = pointAt(route, km - TURN_ARM_KM), b = pointAt(route, Math.min(total, km + TURN_ARM_KM));
+      let d = bearing(path[i], b) - bearing(a, path[i]);
+      d = ((d + 540) % 360) - 180; // -180..180, positive = right
+      if (Math.abs(d) >= TURN_MIN_DEG) raw.push({ km, deg: d });
+    }
+    const out = [];
+    for (const c of raw) {
+      const last = out[out.length - 1];
+      if (last && c.km - last.km < TURN_MERGE_KM && Math.sign(c.deg) === Math.sign(last.deg)) {
+        if (Math.abs(c.deg) > Math.abs(last.deg)) { last.deg = c.deg; last.km = c.km; }
+      } else out.push({ ...c });
+    }
+    return out.map(({ km, deg }) => {
+      const a = Math.abs(deg), side = deg > 0 ? "right" : "left";
+      return { km, dir: a < 50 ? `slight_${side}` : a < 135 ? side : `sharp_${side}` };
+    });
+  }
+
   const api = {
+    turns,
     demoStart,
     haversineKm, prepareRoute, snap, pointAt, slice, headingAt, routeEtaAt, routeSpeedAt, plannedSpeedAt, plannedHours,
     remainingHours, etaHours, zones, Announcer, Simulator, CLEAR, THRESHOLDS_KM, STOP_KMH,

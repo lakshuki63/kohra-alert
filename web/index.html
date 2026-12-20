@@ -38,7 +38,7 @@
   <link rel="preload" as="style" href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Devanagari:wght@400;500;600;700&display=swap" /><link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" /></noscript>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4" />
-  <link rel="stylesheet" href="style.css?v=2026122011" />
+  <link rel="stylesheet" href="style.css?v=2026122012" />
 </head>
 <body>
   <!-- line icons, used by the vehicle picker and the landing page -->
@@ -444,6 +444,7 @@
       <button id="sim-pause" type="button" class="sim-pause"></button>
       <button id="sim-skip" type="button" class="sim-pause" data-i18n="sim_skip"></button>
     </div>
+    <div id="ride-turn" class="ride-turn" hidden><span id="ride-turn-arrow" class="ride-turn-arrow" aria-hidden="true"></span><span id="ride-turn-text"></span></div>
     <section id="ride-zone" class="ride-zone" aria-live="polite">
       <div id="ride-zone-label" class="ride-zone-label"></div>
       <div id="ride-zone-band"></div>
@@ -464,17 +465,17 @@
   </div>
 
   <script defer src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
-  <script defer src="config.js?v=2026122011"></script>
-  <script defer src="i18n.js?v=2026122011"></script>
-  <script defer src="charts.js?v=2026122011"></script>
-  <script defer src="ride-core.js?v=2026122011"></script>
-  <script defer src="app.js?v=2026122011"></script>
-  <script defer src="speech.js?v=2026122011"></script>
-  <script defer src="ride.js?v=2026122011"></script>
-  <script defer src="story.js?v=2026122011"></script>
-  <script defer src="hero-scene.js?v=2026122011"></script>
-  <script defer src="theme.js?v=2026122011"></script>
-  <script defer src="backdrop.js?v=2026122011"></script>
+  <script defer src="config.js?v=2026122012"></script>
+  <script defer src="i18n.js?v=2026122012"></script>
+  <script defer src="charts.js?v=2026122012"></script>
+  <script defer src="ride-core.js?v=2026122012"></script>
+  <script defer src="app.js?v=2026122012"></script>
+  <script defer src="speech.js?v=2026122012"></script>
+  <script defer src="ride.js?v=2026122012"></script>
+  <script defer src="story.js?v=2026122012"></script>
+  <script defer src="hero-scene.js?v=2026122012"></script>
+  <script defer src="theme.js?v=2026122012"></script>
+  <script defer src="backdrop.js?v=2026122012"></script>
   <script>
     /* Optional features: one name per line, alphabetical. Each loads
        features/<name>.i18n.js then features/<name>.js, in this order, after the app.
