@@ -1,0 +1,628 @@
+{
+ "fps": 30,
+ "total": 188.86691600000006,
+ "sections": [
+  {
+   "name": "intro",
+   "start": 0,
+   "dur": 30
+  },
+  {
+   "name": "problem",
+   "start": 30,
+   "dur": 20.188708
+  },
+  {
+   "name": "how",
+   "start": 50.188708,
+   "dur": 22.221458
+  },
+  {
+   "name": "demo",
+   "start": 72.410166,
+   "dur": 76.25000000000007
+  },
+  {
+   "name": "arch",
+   "start": 148.66016600000006,
+   "dur": 19.508875
+  },
+  {
+   "name": "results",
+   "start": 168.16904100000005,
+   "dur": 10.697875
+  },
+  {
+   "name": "outro",
+   "start": 178.86691600000006,
+   "dur": 10
+  }
+ ],
+ "segs": [
+  {
+   "name": "plan",
+   "rawStart": 72.5,
+   "rawEnd": 89,
+   "speed": 2,
+   "audio": false,
+   "label": "Plan a trip",
+   "sub": "Every stretch, at the hour you reach it",
+   "start": 0,
+   "dur": 8.25
+  },
+  {
+   "name": "ask1",
+   "rawStart": 88.5,
+   "rawEnd": 98,
+   "speed": 1,
+   "audio": true,
+   "label": "Kohra Co-pilot",
+   "sub": "Ask in plain words",
+   "start": 8.25,
+   "dur": 9.5
+  },
+  {
+   "name": "ride",
+   "rawStart": 101.5,
+   "rawEnd": 106.4,
+   "speed": 1,
+   "audio": true,
+   "label": "Ride Mode",
+   "sub": "Hands-free, in Hindi or English",
+   "start": 17.75,
+   "dur": 4.900000000000006
+  },
+  {
+   "name": "air",
+   "rawStart": 109.6,
+   "rawEnd": 116.4,
+   "speed": 1,
+   "audio": true,
+   "label": "Rider Guard",
+   "sub": "Smog and cold for two-wheelers",
+   "start": 22.650000000000006,
+   "dur": 6.800000000000011
+  },
+  {
+   "name": "fast",
+   "rawStart": 122,
+   "rawEnd": 158,
+   "speed": 6,
+   "audio": false,
+   "label": "Ride Mode",
+   "sub": "Warnings 10, 5 and 2 km ahead",
+   "start": 29.450000000000017,
+   "dur": 6
+  },
+  {
+   "name": "ask2",
+   "rawStart": 158.5,
+   "rawEnd": 173.8,
+   "speed": 1,
+   "audio": true,
+   "label": "Ask Kohra",
+   "sub": "Bedrock picks the tool, Polly speaks",
+   "start": 35.45000000000002,
+   "dur": 15.300000000000011
+  },
+  {
+   "name": "fog",
+   "rawStart": 187.6,
+   "rawEnd": 192.4,
+   "speed": 1,
+   "audio": true,
+   "label": "In the fog",
+   "sub": "A safe speed for his vehicle",
+   "start": 50.75000000000003,
+   "dur": 4.800000000000011
+  },
+  {
+   "name": "ask3",
+   "rawStart": 196.6,
+   "rawEnd": 204.8,
+   "speed": 1,
+   "audio": true,
+   "label": "Ask Kohra",
+   "sub": "Nearest safe place to pull in",
+   "start": 55.55000000000004,
+   "dur": 8.200000000000017
+  },
+  {
+   "name": "sos",
+   "rawStart": 213.8,
+   "rawEnd": 219.3,
+   "speed": 1,
+   "audio": false,
+   "label": "SOS",
+   "sub": "Location to family, one tap to 112",
+   "start": 63.75000000000006,
+   "dur": 5.5
+  },
+  {
+   "name": "email",
+   "rawStart": 230.6,
+   "rawEnd": 232.4,
+   "speed": 0.6,
+   "audio": false,
+   "label": "Safe Arrival",
+   "sub": "Family gets the live trip",
+   "start": 69.25000000000006,
+   "dur": 3.000000000000019
+  },
+  {
+   "name": "live",
+   "rawStart": 245.5,
+   "rawEnd": 251.5,
+   "speed": 1.5,
+   "audio": false,
+   "label": "Safe Arrival",
+   "sub": "Family sees the fog he's in",
+   "start": 72.25000000000007,
+   "dur": 4
+  }
+ ],
+ "vo": [
+  {
+   "id": "p1",
+   "at": 30.4
+  },
+  {
+   "id": "p2",
+   "at": 35.8
+  },
+  {
+   "id": "p3",
+   "at": 45.1
+  },
+  {
+   "id": "h1",
+   "at": 50.488707999999995
+  },
+  {
+   "id": "h2",
+   "at": 55.718582999999995
+  },
+  {
+   "id": "h3",
+   "at": 61.288708
+  },
+  {
+   "id": "h4",
+   "at": 67.788708
+  },
+  {
+   "id": "a1",
+   "at": 149.06016600000007
+  },
+  {
+   "id": "r1",
+   "at": 168.56904100000006
+  },
+  {
+   "id": "d1",
+   "at": 72.710166,
+   "question": false
+  },
+  {
+   "id": "d2",
+   "at": 80.760166,
+   "question": false
+  },
+  {
+   "id": "q1",
+   "at": 82.385166,
+   "question": true
+  },
+  {
+   "id": "d3",
+   "at": 90.31016600000001,
+   "question": false
+  },
+  {
+   "id": "d4",
+   "at": 102.06016600000002,
+   "question": false
+  },
+  {
+   "id": "q2",
+   "at": 108.36016600000002,
+   "question": true
+  },
+  {
+   "id": "q3",
+   "at": 128.36016600000005,
+   "question": true
+  },
+  {
+   "id": "d5",
+   "at": 136.36016600000005,
+   "question": false
+  },
+  {
+   "id": "d6",
+   "at": 141.96016600000007,
+   "question": false
+  }
+ ],
+ "cues": [
+  {
+   "start": 4.187,
+   "end": 5.725,
+   "text": "At five in the morning,",
+   "kind": "voice",
+   "builtIn": true
+  },
+  {
+   "start": 5.725,
+   "end": 9,
+   "text": "fog can drop visibility to fifty metres in minutes.",
+   "kind": "voice",
+   "builtIn": true
+  },
+  {
+   "start": 9.137,
+   "end": 11.507,
+   "text": "In 2022, fog and mist caused",
+   "kind": "voice",
+   "builtIn": true
+  },
+  {
+   "start": 11.507,
+   "end": 14,
+   "text": "over thirty-four thousand road accidents in India.",
+   "kind": "voice",
+   "builtIn": true
+  },
+  {
+   "start": 14.136999999999999,
+   "end": 16.861,
+   "text": "Ravi drives a dairy van to Agra every morning.",
+   "kind": "voice",
+   "builtIn": true
+  },
+  {
+   "start": 16.861,
+   "end": 18.588,
+   "text": "He knows fog is likely.",
+   "kind": "voice",
+   "builtIn": true
+  },
+  {
+   "start": 18.588,
+   "end": 20.968583,
+   "text": "But when should he leave, and how fast can he go?",
+   "kind": "voice",
+   "builtIn": true
+  },
+  {
+   "start": 21.437,
+   "end": 24.609,
+   "text": "Kohra Alert answers that, for his road.",
+   "kind": "voice",
+   "builtIn": true
+  },
+  {
+   "start": 26.537,
+   "end": 29.308625,
+   "text": "कोहरे में, सही समय पर निकलें।",
+   "kind": "voice",
+   "builtIn": true
+  },
+  {
+   "start": 30.537,
+   "end": 34.242458,
+   "text": "Today's fog warnings cover a whole district, for a whole day.",
+   "kind": "voice"
+  },
+  {
+   "start": 35.937,
+   "end": 40.391999999999996,
+   "text": "But Ravi needs to know: if he leaves at five, will he hit dense fog?",
+   "kind": "voice"
+  },
+  {
+   "start": 40.391999999999996,
+   "end": 41.544,
+   "text": "Where?",
+   "kind": "voice"
+  },
+  {
+   "start": 41.544,
+   "end": 43.620999999999995,
+   "text": "How fast can he go?",
+   "kind": "voice"
+  },
+  {
+   "start": 43.620999999999995,
+   "end": 44.778458,
+   "text": "Is nine better?",
+   "kind": "voice"
+  },
+  {
+   "start": 45.237,
+   "end": 49.588708000000004,
+   "text": "Nothing answers that for his road, his vehicle, his hour.",
+   "kind": "voice"
+  },
+  {
+   "start": 50.625707999999996,
+   "end": 53.671707999999995,
+   "text": "Highways have no visibility sensors.",
+   "kind": "voice"
+  },
+  {
+   "start": 53.671707999999995,
+   "end": 55.918583,
+   "text": "Airports do, every thirty minutes.",
+   "kind": "voice"
+  },
+  {
+   "start": 55.918583,
+   "end": 59.019583,
+   "text": "So four XGBoost models learn fog from sixteen winters",
+   "kind": "voice"
+  },
+  {
+   "start": 59.019583,
+   "end": 61.475708,
+   "text": "of airport reports, using weather alone.",
+   "kind": "voice"
+  },
+  {
+   "start": 61.475708,
+   "end": 62.595708,
+   "text": "Forecasts exist for every point, so Kohra Alert scores",
+   "kind": "voice"
+  },
+  {
+   "start": 62.595708,
+   "end": 67.781375,
+   "text": "every ten kilometres of your road, at the hour you'll reach it.",
+   "kind": "voice"
+  },
+  {
+   "start": 67.925708,
+   "end": 71.810166,
+   "text": "Then it turns visibility into a safe speed: one you can stop within.",
+   "kind": "voice"
+  },
+  {
+   "start": 72.897166,
+   "end": 75.477166,
+   "text": "Ravi picks his road and his bike.",
+   "kind": "voice"
+  },
+  {
+   "start": 75.477166,
+   "end": 80.161083,
+   "text": "Kohra Alert checks every stretch, and plans a safe stop until the fog clears.",
+   "kind": "voice"
+  },
+  {
+   "start": 80.947166,
+   "end": 82.522166,
+   "text": "Or he can just ask.",
+   "kind": "voice"
+  },
+  {
+   "start": 82.522166,
+   "end": 83.743166,
+   "text": "“When should I leave?”",
+   "kind": "you"
+  },
+  {
+   "start": 83.960166,
+   "end": 89.56016600000001,
+   "text": "The app suggests leaving at 16:00 on 20 December as the best time.",
+   "kind": "app"
+  },
+  {
+   "start": 90.497166,
+   "end": 92.360166,
+   "text": "Ride Mode talks him through the road.",
+   "kind": "voice"
+  },
+  {
+   "start": 92.360166,
+   "end": 93.610166,
+   "text": "Ride started.",
+   "kind": "app"
+  },
+  {
+   "start": 93.630166,
+   "end": 95.010166,
+   "text": "I will warn you before fog.",
+   "kind": "app"
+  },
+  {
+   "start": 95.16016600000002,
+   "end": 98.06016600000001,
+   "text": "Very poor air for 216 kilometres.",
+   "kind": "app"
+  },
+  {
+   "start": 98.06016600000001,
+   "end": 101.26016600000001,
+   "text": "Wear an N95 and keep the visor down.",
+   "kind": "app"
+  },
+  {
+   "start": 102.19716600000002,
+   "end": 105.63616600000002,
+   "text": "It warns ten, five and two kilometres before the fog,",
+   "kind": "voice"
+  },
+  {
+   "start": 105.63616600000002,
+   "end": 107.57095800000002,
+   "text": "with a safe speed for his vehicle.",
+   "kind": "voice"
+  },
+  {
+   "start": 108.49716600000002,
+   "end": 110.16295800000002,
+   "text": "“Where does the fog start?”",
+   "kind": "you"
+  },
+  {
+   "start": 111.36016600000002,
+   "end": 113.56016600000001,
+   "text": "Fog starts 51 km ahead,",
+   "kind": "app"
+  },
+  {
+   "start": 113.56016600000001,
+   "end": 118.76016600000003,
+   "text": "from km 106 to 136, visibility 200 to 500 m.",
+   "kind": "app"
+  },
+  {
+   "start": 118.76016600000003,
+   "end": 122.96016600000002,
+   "text": "You reach it in about 55 minutes. It should clear by about 12:00.",
+   "kind": "app"
+  },
+  {
+   "start": 123.76016600000003,
+   "end": 127.76016600000003,
+   "text": "Entering fog. Slow to 65 km/h.",
+   "kind": "app"
+  },
+  {
+   "start": 128.49716600000005,
+   "end": 129.82666600000005,
+   "text": "“Where can I stop?”",
+   "kind": "you"
+  },
+  {
+   "start": 130.06016600000004,
+   "end": 133.06016600000004,
+   "text": "You're already in fog. The nearest place to pull in",
+   "kind": "app"
+  },
+  {
+   "start": 133.06016600000004,
+   "end": 136.06016600000004,
+   "text": "is Toll Plaza Karnal, 19.1 km ahead.",
+   "kind": "app"
+  },
+  {
+   "start": 136.49716600000005,
+   "end": 141.34591600000005,
+   "text": "In trouble, one tap on SOS shares his location and offers to call 112.",
+   "kind": "voice"
+  },
+  {
+   "start": 142.14716600000008,
+   "end": 144.47716600000007,
+   "text": "His family gets the live trip by email,",
+   "kind": "voice"
+  },
+  {
+   "start": 144.47716600000007,
+   "end": 146.76091600000007,
+   "text": "and can see he's in dense fog right now.",
+   "kind": "voice"
+  },
+  {
+   "start": 149.24716600000008,
+   "end": 154.09516600000006,
+   "text": "It all runs on AWS. Amplify serves the app.",
+   "kind": "voice"
+  },
+  {
+   "start": 154.09516600000006,
+   "end": 156.98916600000007,
+   "text": "API Gateway and Lambda score the model.",
+   "kind": "voice"
+  },
+  {
+   "start": 156.98916600000007,
+   "end": 160.15216600000008,
+   "text": "Amazon Location finds the road, DynamoDB caches it,",
+   "kind": "voice"
+  },
+  {
+   "start": 160.15216600000008,
+   "end": 162.66316600000007,
+   "text": "and Bedrock with Polly answers out loud.",
+   "kind": "voice"
+  },
+  {
+   "start": 162.66316600000007,
+   "end": 165.21616600000007,
+   "text": "Every hour, EventBridge re-checks saved trips,",
+   "kind": "voice"
+  },
+  {
+   "start": 165.21616600000007,
+   "end": 167.46904100000006,
+   "text": "and SNS emails the driver and family.",
+   "kind": "voice"
+  },
+  {
+   "start": 168.70604100000006,
+   "end": 169.67604100000005,
+   "text": "Tested on a winter it never saw,",
+   "kind": "voice"
+  },
+  {
+   "start": 169.67604100000005,
+   "end": 174.28504100000006,
+   "text": "it warned for 93 of every 100 dense-fog hours.",
+   "kind": "voice"
+  },
+  {
+   "start": 174.28504100000006,
+   "end": 177.96691600000005,
+   "text": "On live forecasts it's 41, and the app shows that openly.",
+   "kind": "voice"
+  },
+  {
+   "start": 180.20391600000005,
+   "end": 182.10791600000005,
+   "text": "Kohra Alert.",
+   "kind": "voice",
+   "builtIn": true
+  },
+  {
+   "start": 182.10791600000005,
+   "end": 184.57633300000006,
+   "text": "See the fog on your road before you leave.",
+   "kind": "voice",
+   "builtIn": true
+  }
+ ],
+ "marks": {
+  "problem": {
+   "q": [
+    37.339999999999996,
+    40.391999999999996,
+    41.544,
+    43.620999999999995
+   ],
+   "gap": 45.237
+  },
+  "results": {
+   "live": 174.40604100000004
+  },
+  "how": {
+   "h2": 55.718582999999995,
+   "h3": 61.288708,
+   "h4": 67.788708
+  },
+  "arch": {
+   "phone": 150.09616600000007,
+   "amplify": 152.11316600000006,
+   "api": 154.09516600000006,
+   "lambda": 155.14416600000007,
+   "meteo": 155.87016600000007,
+   "location": 157.33516600000007,
+   "dynamo": 158.64416600000007,
+   "bedrock": 160.25316600000008,
+   "events": 163.45616600000005,
+   "sweep": 164.42716600000006,
+   "sns": 165.37316600000005
+  }
+ }
+}

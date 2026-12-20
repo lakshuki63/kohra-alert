@@ -31,8 +31,12 @@ function polly(l, extra, outfile) {
   );
 }
 
-const result = {};
+// Only the line ids given on the command line are regenerated; the rest are kept from src/voice.json.
+const only = process.argv.slice(2);
+let result = {};
+try { result = JSON.parse(readFileSync("src/voice.json", "utf8")); } catch {}
 for (const l of lines) {
+  if (only.length && !only.includes(l.id)) continue;
   const mp3 = `${OUT}/${l.id}.mp3`;
   const marks = `${OUT}/${l.id}.marks.json`;
   polly(l, ["--output-format", "mp3", "--sample-rate", "24000"], mp3);
@@ -63,7 +67,7 @@ for (const l of lines) {
     cues.push({ start: t, text: c });
   });
   cues.forEach((c, i) => (c.end = i + 1 < cues.length ? cues[i + 1].start : Math.min(speechEnd + 0.35, l.end - l.start)));
-  result[l.id] = { duration: dur, speechEnd, start: l.start, end: l.end, video: l.video, text: l.text, cues, words };
+  result[l.id] = { duration: dur, speechEnd, start: l.start, end: l.end, video: l.video, section: l.section, seg: l.seg, question: l.question, text: l.text, cues, words };
   const fits = l.start + speechEnd <= l.end - 0.1;
   console.log(`${l.id}  speech ${(l.start + 0.16).toFixed(2)}-${(l.start + speechEnd).toFixed(2)} s  scene ends ${l.end}  ${fits ? "fits" : "TOO LONG"}`);
 }
@@ -75,7 +79,7 @@ const ts = (x) => {
   const p = (n, w = 2) => String(n).padStart(w, "0");
   return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)},${p(ms % 1000, 3)}`;
 };
-for (const video of ["intro", "outro"]) {
+for (const video of [...new Set(Object.values(result).map((r) => r.video))]) {
   let n = 0;
   const srt = Object.values(result).filter((r) => r.video === video).flatMap((r) =>
     r.cues.map((c) => `${++n}\n${ts(r.start + c.start)} --> ${ts(r.start + c.end)}\n${c.text}\n`));

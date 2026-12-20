@@ -453,5 +453,1641 @@
         "w": "leave"
       }
     ]
+  },
+  "p1": {
+    "duration": 3.672,
+    "speechEnd": 3.542458,
+    "start": 0.4,
+    "end": 5.6,
+    "video": "full",
+    "section": "problem",
+    "text": "Today's fog warnings cover a whole district, for a whole day.",
+    "cues": [
+      {
+        "start": 0.137,
+        "text": "Today's fog warnings cover a whole district, for a whole day.",
+        "end": 3.892458
+      }
+    ],
+    "words": [
+      {
+        "t": 0.137,
+        "w": "Today's"
+      },
+      {
+        "t": 0.575,
+        "w": "fog"
+      },
+      {
+        "t": 0.858,
+        "w": "warnings"
+      },
+      {
+        "t": 1.283,
+        "w": "cover"
+      },
+      {
+        "t": 1.669,
+        "w": "a"
+      },
+      {
+        "t": 1.721,
+        "w": "whole"
+      },
+      {
+        "t": 1.927,
+        "w": "district"
+      },
+      {
+        "t": 2.602,
+        "w": "<break time=\"100ms\"/>"
+      },
+      {
+        "t": 2.733,
+        "w": "for"
+      },
+      {
+        "t": 2.926,
+        "w": "a"
+      },
+      {
+        "t": 3.003,
+        "w": "whole"
+      },
+      {
+        "t": 3.312,
+        "w": "day"
+      }
+    ]
+  },
+  "p2": {
+    "duration": 8.784,
+    "speechEnd": 8.678458,
+    "start": 5.8,
+    "end": 15,
+    "video": "full",
+    "section": "problem",
+    "text": "But Ravi needs to know: if he leaves at five, will he hit dense fog? Where? How fast can he go? Is nine better?",
+    "cues": [
+      {
+        "start": 0.137,
+        "text": "But Ravi needs to know: if he leaves at five, will he hit dense fog?",
+        "end": 4.592
+      },
+      {
+        "start": 4.592,
+        "text": "Where?",
+        "end": 5.744
+      },
+      {
+        "start": 5.744,
+        "text": "How fast can he go?",
+        "end": 7.821
+      },
+      {
+        "start": 7.821,
+        "text": "Is nine better?",
+        "end": 9.028457999999999
+      }
+    ],
+    "words": [
+      {
+        "t": 0.137,
+        "w": "But"
+      },
+      {
+        "t": 0.305,
+        "w": "Ravi"
+      },
+      {
+        "t": 0.605,
+        "w": "needs"
+      },
+      {
+        "t": 0.905,
+        "w": "to"
+      },
+      {
+        "t": 1.025,
+        "w": "know"
+      },
+      {
+        "t": 1.328,
+        "w": "<break time=\"150ms\"/>"
+      },
+      {
+        "t": 1.54,
+        "w": "if"
+      },
+      {
+        "t": 1.66,
+        "w": "he"
+      },
+      {
+        "t": 1.78,
+        "w": "leaves"
+      },
+      {
+        "t": 2.02,
+        "w": "at"
+      },
+      {
+        "t": 2.2,
+        "w": "five"
+      },
+      {
+        "t": 2.696,
+        "w": "will"
+      },
+      {
+        "t": 2.84,
+        "w": "he"
+      },
+      {
+        "t": 2.996,
+        "w": "hit"
+      },
+      {
+        "t": 3.164,
+        "w": "dense"
+      },
+      {
+        "t": 3.464,
+        "w": "fog"
+      },
+      {
+        "t": 3.824,
+        "w": "<break time=\"200ms\"/>"
+      },
+      {
+        "t": 4.592,
+        "w": "Where"
+      },
+      {
+        "t": 4.977,
+        "w": "<break time=\"200ms\"/>"
+      },
+      {
+        "t": 5.744,
+        "w": "How"
+      },
+      {
+        "t": 5.924,
+        "w": "fast"
+      },
+      {
+        "t": 6.284,
+        "w": "can"
+      },
+      {
+        "t": 6.56,
+        "w": "he"
+      },
+      {
+        "t": 6.716,
+        "w": "go"
+      },
+      {
+        "t": 7.054,
+        "w": "<break time=\"200ms\"/>"
+      },
+      {
+        "t": 7.821,
+        "w": "Is"
+      },
+      {
+        "t": 7.941,
+        "w": "nine"
+      },
+      {
+        "t": 8.241,
+        "w": "better"
+      }
+    ]
+  },
+  "p3": {
+    "duration": 4.32,
+    "speechEnd": 4.188708,
+    "start": 15.1,
+    "end": 20,
+    "video": "full",
+    "section": "problem",
+    "text": "Nothing answers that for his road, his vehicle, his hour.",
+    "cues": [
+      {
+        "start": 0.137,
+        "text": "Nothing answers that for his road, his vehicle, his hour.",
+        "end": 4.538708
+      }
+    ],
+    "words": [
+      {
+        "t": 0.137,
+        "w": "Nothing"
+      },
+      {
+        "t": 0.575,
+        "w": "answers"
+      },
+      {
+        "t": 1.025,
+        "w": "that"
+      },
+      {
+        "t": 1.455,
+        "w": "<break time=\"150ms\"/>"
+      },
+      {
+        "t": 1.649,
+        "w": "for"
+      },
+      {
+        "t": 1.817,
+        "w": "his"
+      },
+      {
+        "t": 2.074,
+        "w": "road"
+      },
+      {
+        "t": 2.458,
+        "w": "<break time=\"80ms\"/>"
+      },
+      {
+        "t": 2.601,
+        "w": "his"
+      },
+      {
+        "t": 2.807,
+        "w": "vehicle"
+      },
+      {
+        "t": 3.372,
+        "w": "<break time=\"80ms\"/>"
+      },
+      {
+        "t": 3.514,
+        "w": "his"
+      },
+      {
+        "t": 3.887,
+        "w": "hour"
+      }
+    ]
+  },
+  "h1": {
+    "duration": 5.328,
+    "speechEnd": 5.189875,
+    "start": 0.3,
+    "end": 5,
+    "video": "full",
+    "section": "how",
+    "text": "Highways have no visibility sensors. Airports do, every thirty minutes.",
+    "cues": [
+      {
+        "start": 0.137,
+        "text": "Highways have no visibility sensors.",
+        "end": 3.183
+      },
+      {
+        "start": 3.183,
+        "text": "Airports do, every thirty minutes.",
+        "end": 4.7
+      }
+    ],
+    "words": [
+      {
+        "t": 0.137,
+        "w": "Highways"
+      },
+      {
+        "t": 0.597,
+        "w": "have"
+      },
+      {
+        "t": 0.892,
+        "w": "no"
+      },
+      {
+        "t": 1.069,
+        "w": "visibility"
+      },
+      {
+        "t": 1.67,
+        "w": "sensors"
+      },
+      {
+        "t": 2.403,
+        "w": "<break time=\"200ms\"/>"
+      },
+      {
+        "t": 3.183,
+        "w": "Airports"
+      },
+      {
+        "t": 3.584,
+        "w": "do"
+      },
+      {
+        "t": 3.941,
+        "w": "<break time=\"80ms\"/>"
+      },
+      {
+        "t": 4.084,
+        "w": "every"
+      },
+      {
+        "t": 4.32,
+        "w": "thirty"
+      },
+      {
+        "t": 4.709,
+        "w": "minutes"
+      }
+    ]
+  },
+  "h2": {
+    "duration": 5.592,
+    "speechEnd": 5.46775,
+    "start": 5.1,
+    "end": 11,
+    "video": "full",
+    "section": "how",
+    "text": "So four XGBoost models learn fog from sixteen winters of airport reports, using weather alone.",
+    "cues": [
+      {
+        "start": 0.2,
+        "text": "So four XGBoost models learn fog from sixteen winters",
+        "end": 3.301
+      },
+      {
+        "start": 3.301,
+        "text": "of airport reports, using weather alone.",
+        "end": 5.817749999999999
+      }
+    ],
+    "words": [
+      {
+        "t": 0.2,
+        "w": "So"
+      },
+      {
+        "t": 0.329,
+        "w": "four"
+      },
+      {
+        "t": 0.659,
+        "w": "XGBoost"
+      },
+      {
+        "t": 1.367,
+        "w": "models"
+      },
+      {
+        "t": 1.78,
+        "w": "learn"
+      },
+      {
+        "t": 2.015,
+        "w": "fog"
+      },
+      {
+        "t": 2.263,
+        "w": "from"
+      },
+      {
+        "t": 2.428,
+        "w": "sixteen"
+      },
+      {
+        "t": 2.9,
+        "w": "winters"
+      },
+      {
+        "t": 3.301,
+        "w": "of"
+      },
+      {
+        "t": 3.525,
+        "w": "airport"
+      },
+      {
+        "t": 3.784,
+        "w": "reports"
+      },
+      {
+        "t": 4.39,
+        "w": "<break time=\"100ms\"/>"
+      },
+      {
+        "t": 4.565,
+        "w": "using"
+      },
+      {
+        "t": 4.789,
+        "w": "weather"
+      },
+      {
+        "t": 5.131,
+        "w": "alone"
+      }
+    ]
+  },
+  "h3": {
+    "duration": 6.312,
+    "speechEnd": 6.192667,
+    "start": 11.1,
+    "end": 17.5,
+    "video": "full",
+    "section": "how",
+    "text": "Forecasts exist for every point, so Kohra Alert scores every ten kilometres of your road, at the hour you'll reach it.",
+    "cues": [
+      {
+        "start": 0.187,
+        "text": "Forecasts exist for every point, so Kohra Alert scores",
+        "end": 1.307
+      },
+      {
+        "start": 1.307,
+        "text": "every ten kilometres of your road, at the hour you'll reach it.",
+        "end": 6.4
+      }
+    ],
+    "words": [
+      {
+        "t": 0.187,
+        "w": "Forecasts"
+      },
+      {
+        "t": 0.682,
+        "w": "exist"
+      },
+      {
+        "t": 1.071,
+        "w": "for"
+      },
+      {
+        "t": 1.307,
+        "w": "every"
+      },
+      {
+        "t": 1.543,
+        "w": "point"
+      },
+      {
+        "t": 1.943,
+        "w": "<break time=\"100ms\"/>"
+      },
+      {
+        "t": 2.124,
+        "w": "so"
+      },
+      {
+        "t": 2.254,
+        "w": "Kohra"
+      },
+      {
+        "t": 2.607,
+        "w": "Alert"
+      },
+      {
+        "t": 2.902,
+        "w": "scores"
+      },
+      {
+        "t": 3.244,
+        "w": "every"
+      },
+      {
+        "t": 3.504,
+        "w": "ten"
+      },
+      {
+        "t": 3.728,
+        "w": "kilometres"
+      },
+      {
+        "t": 4.282,
+        "w": "of"
+      },
+      {
+        "t": 4.364,
+        "w": "your"
+      },
+      {
+        "t": 4.565,
+        "w": "road"
+      },
+      {
+        "t": 4.876,
+        "w": "<break time=\"80ms\"/>"
+      },
+      {
+        "t": 5.044,
+        "w": "at"
+      },
+      {
+        "t": 5.103,
+        "w": "the"
+      },
+      {
+        "t": 5.315,
+        "w": "hour"
+      },
+      {
+        "t": 5.539,
+        "w": "you'll"
+      },
+      {
+        "t": 5.751,
+        "w": "reach"
+      },
+      {
+        "t": 5.987,
+        "w": "it"
+      }
+    ]
+  },
+  "h4": {
+    "duration": 3.84,
+    "speechEnd": 3.721458,
+    "start": 17.6,
+    "end": 22,
+    "video": "full",
+    "section": "how",
+    "text": "Then it turns visibility into a safe speed: one you can stop within.",
+    "cues": [
+      {
+        "start": 0.137,
+        "text": "Then it turns visibility into a safe speed: one you can stop within.",
+        "end": 4.071458
+      }
+    ],
+    "words": [
+      {
+        "t": 0.137,
+        "w": "Then"
+      },
+      {
+        "t": 0.302,
+        "w": "it"
+      },
+      {
+        "t": 0.432,
+        "w": "turns"
+      },
+      {
+        "t": 0.715,
+        "w": "visibility"
+      },
+      {
+        "t": 1.363,
+        "w": "into"
+      },
+      {
+        "t": 1.54,
+        "w": "a"
+      },
+      {
+        "t": 1.682,
+        "w": "safe"
+      },
+      {
+        "t": 1.977,
+        "w": "speed"
+      },
+      {
+        "t": 2.38,
+        "w": "<break time=\"150ms\"/>"
+      },
+      {
+        "t": 2.58,
+        "w": "one"
+      },
+      {
+        "t": 2.793,
+        "w": "you"
+      },
+      {
+        "t": 2.887,
+        "w": "can"
+      },
+      {
+        "t": 3.052,
+        "w": "stop"
+      },
+      {
+        "t": 3.347,
+        "w": "within"
+      }
+    ]
+  },
+  "d1": {
+    "duration": 7.272,
+    "speechEnd": 7.150917,
+    "start": 0.3,
+    "end": 0,
+    "video": "full",
+    "section": "demo",
+    "seg": "plan",
+    "text": "Ravi picks his road and his bike. Kohra Alert checks every stretch, and plans a safe stop until the fog clears.",
+    "cues": [
+      {
+        "start": 0.187,
+        "text": "Ravi picks his road and his bike.",
+        "end": 2.767
+      },
+      {
+        "start": 2.767,
+        "text": "Kohra Alert checks every stretch, and plans a safe stop until the fog clears.",
+        "end": -0.3
+      }
+    ],
+    "words": [
+      {
+        "t": 0.187,
+        "w": "Ravi"
+      },
+      {
+        "t": 0.5,
+        "w": "picks"
+      },
+      {
+        "t": 0.812,
+        "w": "his"
+      },
+      {
+        "t": 1,
+        "w": "road"
+      },
+      {
+        "t": 1.375,
+        "w": "and"
+      },
+      {
+        "t": 1.462,
+        "w": "his"
+      },
+      {
+        "t": 1.625,
+        "w": "bike"
+      },
+      {
+        "t": 2.1,
+        "w": "<break time=\"150ms\"/>"
+      },
+      {
+        "t": 2.767,
+        "w": "Kohra"
+      },
+      {
+        "t": 3.192,
+        "w": "Alert"
+      },
+      {
+        "t": 3.567,
+        "w": "checks"
+      },
+      {
+        "t": 3.88,
+        "w": "every"
+      },
+      {
+        "t": 4.192,
+        "w": "stretch"
+      },
+      {
+        "t": 4.711,
+        "w": "<break time=\"80ms\"/>"
+      },
+      {
+        "t": 4.835,
+        "w": "and"
+      },
+      {
+        "t": 5.022,
+        "w": "plans"
+      },
+      {
+        "t": 5.347,
+        "w": "a"
+      },
+      {
+        "t": 5.46,
+        "w": "safe"
+      },
+      {
+        "t": 5.772,
+        "w": "stop"
+      },
+      {
+        "t": 6.022,
+        "w": "until"
+      },
+      {
+        "t": 6.297,
+        "w": "the"
+      },
+      {
+        "t": 6.422,
+        "w": "fog"
+      },
+      {
+        "t": 6.66,
+        "w": "clears"
+      }
+    ]
+  },
+  "d2": {
+    "duration": 1.728,
+    "speechEnd": 1.575,
+    "start": 0.1,
+    "end": 0,
+    "video": "full",
+    "section": "demo",
+    "seg": "ask1",
+    "text": "Or he can just ask.",
+    "cues": [
+      {
+        "start": 0.187,
+        "text": "Or he can just ask.",
+        "end": -0.1
+      }
+    ],
+    "words": [
+      {
+        "t": 0.187,
+        "w": "Or"
+      },
+      {
+        "t": 0.303,
+        "w": "he"
+      },
+      {
+        "t": 0.457,
+        "w": "can"
+      },
+      {
+        "t": 0.728,
+        "w": "just"
+      },
+      {
+        "t": 1.178,
+        "w": "ask"
+      }
+    ]
+  },
+  "q1": {
+    "duration": 1.224,
+    "speechEnd": 1.058,
+    "start": 1.5,
+    "end": 0,
+    "video": "full",
+    "section": "demo",
+    "seg": "ask1",
+    "question": true,
+    "text": "When should I leave?",
+    "cues": [
+      {
+        "start": 0.137,
+        "text": "“When should I leave?”",
+        "end": -1.5
+      }
+    ],
+    "words": [
+      {
+        "t": 0.137,
+        "w": "When"
+      },
+      {
+        "t": 0.375,
+        "w": "should"
+      },
+      {
+        "t": 0.562,
+        "w": "I"
+      },
+      {
+        "t": 0.75,
+        "w": "leave"
+      }
+    ]
+  },
+  "d3": {
+    "duration": 1.992,
+    "speechEnd": 1.865125,
+    "start": 0.15,
+    "end": 0,
+    "video": "full",
+    "section": "demo",
+    "seg": "ride",
+    "text": "Ride Mode talks him through the road.",
+    "cues": [
+      {
+        "start": 0.187,
+        "text": "Ride Mode talks him through the road.",
+        "end": -0.15
+      }
+    ],
+    "words": [
+      {
+        "t": 0.187,
+        "w": "Ride"
+      },
+      {
+        "t": 0.485,
+        "w": "Mode"
+      },
+      {
+        "t": 0.723,
+        "w": "talks"
+      },
+      {
+        "t": 1.021,
+        "w": "him"
+      },
+      {
+        "t": 1.2,
+        "w": "through"
+      },
+      {
+        "t": 1.403,
+        "w": "the"
+      },
+      {
+        "t": 1.557,
+        "w": "road"
+      }
+    ]
+  },
+  "d4": {
+    "duration": 5.328,
+    "speechEnd": 5.210792,
+    "start": 0.2,
+    "end": 0,
+    "video": "full",
+    "section": "demo",
+    "seg": "fast",
+    "text": "It warns ten, five and two kilometres before the fog, with a safe speed for his vehicle.",
+    "cues": [
+      {
+        "start": 0.137,
+        "text": "It warns ten, five and two kilometres before the fog,",
+        "end": 3.576
+      },
+      {
+        "start": 3.576,
+        "text": "with a safe speed for his vehicle.",
+        "end": -0.2
+      }
+    ],
+    "words": [
+      {
+        "t": 0.137,
+        "w": "It"
+      },
+      {
+        "t": 0.296,
+        "w": "warns"
+      },
+      {
+        "t": 0.615,
+        "w": "ten"
+      },
+      {
+        "t": 1.014,
+        "w": "<break time=\"60ms\"/>"
+      },
+      {
+        "t": 1.105,
+        "w": "five"
+      },
+      {
+        "t": 1.626,
+        "w": "<break time=\"60ms\"/>"
+      },
+      {
+        "t": 1.717,
+        "w": "and"
+      },
+      {
+        "t": 1.901,
+        "w": "two"
+      },
+      {
+        "t": 2.024,
+        "w": "kilometres"
+      },
+      {
+        "t": 2.636,
+        "w": "before"
+      },
+      {
+        "t": 2.955,
+        "w": "the"
+      },
+      {
+        "t": 3.065,
+        "w": "fog"
+      },
+      {
+        "t": 3.434,
+        "w": "<break time=\"80ms\"/>"
+      },
+      {
+        "t": 3.576,
+        "w": "with"
+      },
+      {
+        "t": 3.711,
+        "w": "a"
+      },
+      {
+        "t": 3.821,
+        "w": "safe"
+      },
+      {
+        "t": 4.127,
+        "w": "speed"
+      },
+      {
+        "t": 4.385,
+        "w": "for"
+      },
+      {
+        "t": 4.532,
+        "w": "his"
+      },
+      {
+        "t": 4.74,
+        "w": "vehicle"
+      }
+    ]
+  },
+  "q2": {
+    "duration": 1.632,
+    "speechEnd": 1.502792,
+    "start": 0.5,
+    "end": 0,
+    "video": "full",
+    "section": "demo",
+    "seg": "ask2",
+    "question": true,
+    "text": "Where does the fog start?",
+    "cues": [
+      {
+        "start": 0.137,
+        "text": "“Where does the fog start?”",
+        "end": -0.5
+      }
+    ],
+    "words": [
+      {
+        "t": 0.137,
+        "w": "Where"
+      },
+      {
+        "t": 0.312,
+        "w": "does"
+      },
+      {
+        "t": 0.625,
+        "w": "the"
+      },
+      {
+        "t": 0.75,
+        "w": "fog"
+      },
+      {
+        "t": 1.062,
+        "w": "start"
+      }
+    ]
+  },
+  "q3": {
+    "duration": 1.296,
+    "speechEnd": 1.1665,
+    "start": 0.4,
+    "end": 0,
+    "video": "full",
+    "section": "demo",
+    "seg": "ask3",
+    "question": true,
+    "text": "Where can I stop?",
+    "cues": [
+      {
+        "start": 0.137,
+        "text": "“Where can I stop?”",
+        "end": -0.4
+      }
+    ],
+    "words": [
+      {
+        "t": 0.137,
+        "w": "Where"
+      },
+      {
+        "t": 0.375,
+        "w": "can"
+      },
+      {
+        "t": 0.6,
+        "w": "I"
+      },
+      {
+        "t": 0.712,
+        "w": "stop"
+      }
+    ]
+  },
+  "d5": {
+    "duration": 4.824,
+    "speechEnd": 4.68575,
+    "start": 0.2,
+    "end": 0,
+    "video": "full",
+    "section": "demo",
+    "seg": "sos",
+    "text": "In trouble, one tap on SOS shares his location and offers to call 112.",
+    "cues": [
+      {
+        "start": 0.137,
+        "text": "In trouble, one tap on SOS shares his location and offers to call 112.",
+        "end": -0.2
+      }
+    ],
+    "words": [
+      {
+        "t": 0.137,
+        "w": "In"
+      },
+      {
+        "t": 0.25,
+        "w": "trouble"
+      },
+      {
+        "t": 0.731,
+        "w": "<break time=\"80ms\"/>"
+      },
+      {
+        "t": 0.83,
+        "w": "one"
+      },
+      {
+        "t": 1.142,
+        "w": "tap"
+      },
+      {
+        "t": 1.392,
+        "w": "on"
+      },
+      {
+        "t": 1.642,
+        "w": "SOS"
+      },
+      {
+        "t": 2.117,
+        "w": "shares"
+      },
+      {
+        "t": 2.405,
+        "w": "his"
+      },
+      {
+        "t": 2.58,
+        "w": "location"
+      },
+      {
+        "t": 3.08,
+        "w": "and"
+      },
+      {
+        "t": 3.292,
+        "w": "offers"
+      },
+      {
+        "t": 3.642,
+        "w": "to"
+      },
+      {
+        "t": 3.755,
+        "w": "call"
+      },
+      {
+        "t": 4.03,
+        "w": "one"
+      },
+      {
+        "t": 4.205,
+        "w": "one"
+      },
+      {
+        "t": 4.492,
+        "w": "two"
+      }
+    ]
+  },
+  "d6": {
+    "duration": 4.608,
+    "speechEnd": 4.50075,
+    "start": 0.3,
+    "end": 0,
+    "video": "full",
+    "section": "demo",
+    "seg": "email",
+    "text": "His family gets the live trip by email, and can see he's in dense fog right now.",
+    "cues": [
+      {
+        "start": 0.187,
+        "text": "His family gets the live trip by email,",
+        "end": 2.517
+      },
+      {
+        "start": 2.517,
+        "text": "and can see he's in dense fog right now.",
+        "end": -0.3
+      }
+    ],
+    "words": [
+      {
+        "t": 0.187,
+        "w": "His"
+      },
+      {
+        "t": 0.337,
+        "w": "family"
+      },
+      {
+        "t": 0.75,
+        "w": "gets"
+      },
+      {
+        "t": 1,
+        "w": "the"
+      },
+      {
+        "t": 1.137,
+        "w": "live"
+      },
+      {
+        "t": 1.437,
+        "w": "trip"
+      },
+      {
+        "t": 1.637,
+        "w": "by"
+      },
+      {
+        "t": 1.937,
+        "w": "email"
+      },
+      {
+        "t": 2.356,
+        "w": "<break time=\"80ms\"/>"
+      },
+      {
+        "t": 2.517,
+        "w": "and"
+      },
+      {
+        "t": 2.642,
+        "w": "can"
+      },
+      {
+        "t": 2.867,
+        "w": "see"
+      },
+      {
+        "t": 3.03,
+        "w": "he's"
+      },
+      {
+        "t": 3.267,
+        "w": "in"
+      },
+      {
+        "t": 3.392,
+        "w": "dense"
+      },
+      {
+        "t": 3.705,
+        "w": "fog"
+      },
+      {
+        "t": 3.967,
+        "w": "right"
+      },
+      {
+        "t": 4.267,
+        "w": "now"
+      }
+    ]
+  },
+  "a1": {
+    "duration": 18.216,
+    "speechEnd": 18.108875,
+    "start": 0.4,
+    "end": 18,
+    "video": "full",
+    "section": "arch",
+    "text": "It all runs on AWS. Amplify serves the app. API Gateway and Lambda score the model. Amazon Location finds the road, DynamoDB caches it, and Bedrock with Polly answers out loud. Every hour, EventBridge re-checks saved trips, and SNS emails the driver and family.",
+    "cues": [
+      {
+        "start": 0.187,
+        "text": "It all runs on AWS. Amplify serves the app.",
+        "end": 5.035
+      },
+      {
+        "start": 5.035,
+        "text": "API Gateway and Lambda score the model.",
+        "end": 7.929
+      },
+      {
+        "start": 7.929,
+        "text": "Amazon Location finds the road, DynamoDB caches it,",
+        "end": 11.092
+      },
+      {
+        "start": 11.092,
+        "text": "and Bedrock with Polly answers out loud.",
+        "end": 13.603
+      },
+      {
+        "start": 13.603,
+        "text": "Every hour, EventBridge re-checks saved trips,",
+        "end": 16.156
+      },
+      {
+        "start": 16.156,
+        "text": "and SNS emails the driver and family.",
+        "end": 17.6
+      }
+    ],
+    "words": [
+      {
+        "t": 0.187,
+        "w": "It"
+      },
+      {
+        "t": 0.299,
+        "w": "all"
+      },
+      {
+        "t": 0.466,
+        "w": "runs"
+      },
+      {
+        "t": 0.768,
+        "w": "on"
+      },
+      {
+        "t": 1.036,
+        "w": "AWS"
+      },
+      {
+        "t": 2.335,
+        "w": "<break time=\"150ms\"/>"
+      },
+      {
+        "t": 3.053,
+        "w": "Amplify"
+      },
+      {
+        "t": 3.555,
+        "w": "serves"
+      },
+      {
+        "t": 3.902,
+        "w": "the"
+      },
+      {
+        "t": 4.17,
+        "w": "app"
+      },
+      {
+        "t": 4.375,
+        "w": "<break time=\"80ms\"/>"
+      },
+      {
+        "t": 5.035,
+        "w": "API"
+      },
+      {
+        "t": 5.492,
+        "w": "Gateway"
+      },
+      {
+        "t": 5.973,
+        "w": "and"
+      },
+      {
+        "t": 6.084,
+        "w": "Lambda"
+      },
+      {
+        "t": 6.497,
+        "w": "score"
+      },
+      {
+        "t": 6.754,
+        "w": "the"
+      },
+      {
+        "t": 6.81,
+        "w": "model"
+      },
+      {
+        "t": 7.282,
+        "w": "<break time=\"80ms\"/>"
+      },
+      {
+        "t": 7.929,
+        "w": "Amazon"
+      },
+      {
+        "t": 8.275,
+        "w": "Location"
+      },
+      {
+        "t": 8.711,
+        "w": "finds"
+      },
+      {
+        "t": 9.046,
+        "w": "the"
+      },
+      {
+        "t": 9.158,
+        "w": "road"
+      },
+      {
+        "t": 9.48,
+        "w": "<break time=\"60ms\"/>"
+      },
+      {
+        "t": 9.584,
+        "w": "Dynamo"
+      },
+      {
+        "t": 10.031,
+        "w": "DB"
+      },
+      {
+        "t": 10.344,
+        "w": "caches"
+      },
+      {
+        "t": 10.768,
+        "w": "it"
+      },
+      {
+        "t": 10.945,
+        "w": "<break time=\"60ms\"/>"
+      },
+      {
+        "t": 11.092,
+        "w": "and"
+      },
+      {
+        "t": 11.193,
+        "w": "Bedrock"
+      },
+      {
+        "t": 11.539,
+        "w": "with"
+      },
+      {
+        "t": 11.706,
+        "w": "Polly"
+      },
+      {
+        "t": 12.008,
+        "w": "answers"
+      },
+      {
+        "t": 12.332,
+        "w": "out"
+      },
+      {
+        "t": 12.51,
+        "w": "loud"
+      },
+      {
+        "t": 12.886,
+        "w": "<break time=\"150ms\"/>"
+      },
+      {
+        "t": 13.603,
+        "w": "Every"
+      },
+      {
+        "t": 13.972,
+        "w": "hour"
+      },
+      {
+        "t": 14.304,
+        "w": "<break time=\"60ms\"/>"
+      },
+      {
+        "t": 14.396,
+        "w": "EventBridge"
+      },
+      {
+        "t": 14.954,
+        "w": "re-checks"
+      },
+      {
+        "t": 15.367,
+        "w": "saved"
+      },
+      {
+        "t": 15.635,
+        "w": "trips"
+      },
+      {
+        "t": 16.028,
+        "w": "<break time=\"60ms\"/>"
+      },
+      {
+        "t": 16.156,
+        "w": "and"
+      },
+      {
+        "t": 16.313,
+        "w": "SNS"
+      },
+      {
+        "t": 16.771,
+        "w": "emails"
+      },
+      {
+        "t": 17.05,
+        "w": "the"
+      },
+      {
+        "t": 17.15,
+        "w": "driver"
+      },
+      {
+        "t": 17.541,
+        "w": "and"
+      },
+      {
+        "t": 17.709,
+        "w": "family"
+      }
+    ]
+  },
+  "r1": {
+    "duration": 9.216,
+    "speechEnd": 9.097875,
+    "start": 0.4,
+    "end": 12,
+    "video": "full",
+    "section": "results",
+    "text": "Tested on a winter it never saw, it warned for 93 of every 100 dense-fog hours. On live forecasts it's 41, and the app shows that openly.",
+    "cues": [
+      {
+        "start": 0.137,
+        "text": "Tested on a winter it never saw,",
+        "end": 1.107
+      },
+      {
+        "start": 1.107,
+        "text": "it warned for 93 of every 100 dense-fog hours.",
+        "end": 5.716
+      },
+      {
+        "start": 5.716,
+        "text": "On live forecasts it's 41, and the app shows that openly.",
+        "end": 9.447875
+      }
+    ],
+    "words": [
+      {
+        "t": 0.137,
+        "w": "Tested"
+      },
+      {
+        "t": 0.561,
+        "w": "on"
+      },
+      {
+        "t": 0.671,
+        "w": "a"
+      },
+      {
+        "t": 0.731,
+        "w": "winter"
+      },
+      {
+        "t": 1.107,
+        "w": "it"
+      },
+      {
+        "t": 1.277,
+        "w": "never"
+      },
+      {
+        "t": 1.58,
+        "w": "saw"
+      },
+      {
+        "t": 1.854,
+        "w": "<break time=\"80ms\"/>"
+      },
+      {
+        "t": 1.965,
+        "w": "it"
+      },
+      {
+        "t": 2.147,
+        "w": "warned"
+      },
+      {
+        "t": 2.389,
+        "w": "for"
+      },
+      {
+        "t": 2.523,
+        "w": "ninety-three"
+      },
+      {
+        "t": 3.117,
+        "w": "of"
+      },
+      {
+        "t": 3.299,
+        "w": "every"
+      },
+      {
+        "t": 3.565,
+        "w": "hundred"
+      },
+      {
+        "t": 3.917,
+        "w": "dense"
+      },
+      {
+        "t": 4.147,
+        "w": "fog"
+      },
+      {
+        "t": 4.451,
+        "w": "hours"
+      },
+      {
+        "t": 4.948,
+        "w": "<break time=\"200ms\"/>"
+      },
+      {
+        "t": 5.716,
+        "w": "On"
+      },
+      {
+        "t": 5.837,
+        "w": "live"
+      },
+      {
+        "t": 6.019,
+        "w": "forecasts"
+      },
+      {
+        "t": 6.625,
+        "w": "it's"
+      },
+      {
+        "t": 6.807,
+        "w": "forty-one"
+      },
+      {
+        "t": 7.459,
+        "w": "<break time=\"80ms\"/>"
+      },
+      {
+        "t": 7.645,
+        "w": "and"
+      },
+      {
+        "t": 7.693,
+        "w": "the"
+      },
+      {
+        "t": 7.936,
+        "w": "app"
+      },
+      {
+        "t": 8.106,
+        "w": "shows"
+      },
+      {
+        "t": 8.36,
+        "w": "that"
+      },
+      {
+        "t": 8.651,
+        "w": "openly"
+      }
+    ]
   }
 }
