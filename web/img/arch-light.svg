@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" font-family="Satoshi, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Kohra Alert architecture</title><desc id="d">Phone app on AWS Amplify calls API Gateway and a Lambda function that scores the XGBoost fog model, uses Amazon Location, DynamoDB, Bedrock and Polly; EventBridge runs hourly alerts and a daily accuracy check that email through SNS. Weather comes from Open-Meteo, airport visibility from METAR.</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#686e76"/></marker></defs>
+<rect width="1200" height="760" rx="18" fill="#fbfaf7"/>
+<rect x="20" y="20" width="190" height="560" rx="16" fill="#fbfaf7" stroke="#686e76" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="38" y="48" font-size="13" font-weight="700" letter-spacing="1.5" fill="#686e76">YOU</text>
+<rect x="230" y="20" width="720" height="560" rx="16" fill="#f3f1ec" stroke="#a84f0d" stroke-width="1.5" />
+<text x="248" y="48" font-size="13" font-weight="700" letter-spacing="1.5" fill="#a84f0d">AWS · SYDNEY · ONE SAM TEMPLATE</text>
+<rect x="970" y="20" width="210" height="560" rx="16" fill="#fbeee0" stroke="#c08a5a" stroke-width="1.5" />
+<text x="988" y="48" font-size="13" font-weight="700" letter-spacing="1.5" fill="#c08a5a">OUTSIDE AWS</text>
+<rect x="20" y="600" width="1160" height="140" rx="16" fill="#e6eef6" stroke="#2a5d8f" stroke-width="1.5" />
+<text x="38" y="628" font-size="13" font-weight="700" letter-spacing="1.5" fill="#2a5d8f">OFFLINE TRAINING (DONE ONCE, SHIPPED INSIDE LAMBDA)</text>
+<rect x="40" y="90" width="150" height="110" rx="12" fill="#ffffff" stroke="#c4bfb4" stroke-width="1.5"/>
+<text x="115.0" y="143.0" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">Phone</text>
+<text x="115.0" y="163.0" text-anchor="middle" font-size="13" fill="#686e76">browser, no install</text>
+<text x="115.0" y="180.0" text-anchor="middle" font-size="13" fill="#686e76">English · हिन्दी</text>
+<text x="115.0" y="197.0" text-anchor="middle" font-size="13" fill="#686e76">voice + GPS</text>
+<rect x="40" y="410" width="150" height="90" rx="12" fill="#ffffff" stroke="#c4bfb4" stroke-width="1.5"/>
+<text x="115.0" y="453.0" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">Email</text>
+<text x="115.0" y="473.0" text-anchor="middle" font-size="13" fill="#686e76">fog alerts</text>
+<text x="115.0" y="490.0" text-anchor="middle" font-size="13" fill="#686e76">family check-in</text>
+<rect x="255" y="90" width="160" height="70" rx="12" fill="#ffffff" stroke="#c4bfb4" stroke-width="1.5"/>
+<text x="335.0" y="123.0" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">Amplify</text>
+<text x="335.0" y="143.0" text-anchor="middle" font-size="13" fill="#686e76">web app</text>
+<circle cx="257" cy="92" r="12" fill="#a84f0d" stroke="#fbfaf7" stroke-width="2"/><text x="257" y="96.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fbfaf7">1</text>
+<rect x="255" y="190" width="160" height="70" rx="12" fill="#ffffff" stroke="#c4bfb4" stroke-width="1.5"/>
+<text x="335.0" y="223.0" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">API Gateway</text>
+<text x="335.0" y="243.0" text-anchor="middle" font-size="13" fill="#686e76">HTTP API</text>
+<circle cx="257" cy="192" r="12" fill="#a84f0d" stroke="#fbfaf7" stroke-width="2"/><text x="257" y="196.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fbfaf7">2</text>
+<rect x="450" y="140" width="220" height="190" rx="12" fill="#ffffff" stroke="#a84f0d" stroke-width="1.5"/>
+<text x="560.0" y="233.0" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">Lambda · API</text>
+<text x="560.0" y="253.0" text-anchor="middle" font-size="13" fill="#686e76">forecast · road compare</text>
+<text x="560.0" y="270.0" text-anchor="middle" font-size="13" fill="#686e76">co-pilot · Safe Arrival</text>
+<text x="560.0" y="287.0" text-anchor="middle" font-size="13" fill="#686e76"></text>
+<text x="560.0" y="304.0" text-anchor="middle" font-size="13" fill="#686e76">XGBoost ×4 fog levels</text>
+<text x="560.0" y="321.0" text-anchor="middle" font-size="13" fill="#686e76">pure-Python scorer</text>
+<circle cx="452" cy="142" r="12" fill="#a84f0d" stroke="#fbfaf7" stroke-width="2"/><text x="452" y="146.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fbfaf7">3</text>
+<rect x="710" y="60" width="220" height="62" rx="12" fill="#ffffff" stroke="#c4bfb4" stroke-width="1.5"/>
+<text x="820.0" y="89.0" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">Amazon Location</text>
+<text x="820.0" y="109.0" text-anchor="middle" font-size="13" fill="#686e76">real roads, places nearby</text>
+<rect x="710" y="132" width="220" height="62" rx="12" fill="#ffffff" stroke="#c4bfb4" stroke-width="1.5"/>
+<text x="820.0" y="161.0" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">DynamoDB</text>
+<text x="820.0" y="181.0" text-anchor="middle" font-size="13" fill="#686e76">cache, trips, track record</text>
+<rect x="710" y="204" width="220" height="62" rx="12" fill="#ffffff" stroke="#c4bfb4" stroke-width="1.5"/>
+<text x="820.0" y="233.0" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">Amazon Bedrock</text>
+<text x="820.0" y="253.0" text-anchor="middle" font-size="13" fill="#686e76">Nova Lite · co-pilot tools</text>
+<rect x="710" y="276" width="220" height="62" rx="12" fill="#ffffff" stroke="#c4bfb4" stroke-width="1.5"/>
+<text x="820.0" y="305.0" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">Amazon Polly</text>
+<text x="820.0" y="325.0" text-anchor="middle" font-size="13" fill="#686e76">Kajal · Hindi voice</text>
+<rect x="255" y="410" width="160" height="80" rx="12" fill="#ffffff" stroke="#c4bfb4" stroke-width="1.5"/>
+<text x="335.0" y="448.0" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">EventBridge</text>
+<text x="335.0" y="468.0" text-anchor="middle" font-size="13" fill="#686e76">hourly · 18:00 IST</text>
+<circle cx="257" cy="412" r="12" fill="#a84f0d" stroke="#fbfaf7" stroke-width="2"/><text x="257" y="416.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fbfaf7">4</text>
+<rect x="450" y="410" width="220" height="80" rx="12" fill="#ffffff" stroke="#c4bfb4" stroke-width="1.5"/>
+<text x="560.0" y="448.0" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">Lambda · sweep, verify</text>
+<text x="560.0" y="468.0" text-anchor="middle" font-size="13" fill="#686e76">alerts + daily accuracy check</text>
+<rect x="710" y="410" width="220" height="80" rx="12" fill="#ffffff" stroke="#c4bfb4" stroke-width="1.5"/>
+<text x="820.0" y="448.0" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">Amazon SNS</text>
+<text x="820.0" y="468.0" text-anchor="middle" font-size="13" fill="#686e76">email, per-user filter</text>
+<rect x="450" y="505" width="220" height="55" rx="12" fill="#ffffff" stroke="#c4bfb4" stroke-width="1.5"/>
+<text x="560.0" y="538.5" text-anchor="middle" font-size="15" font-weight="700" fill="#15171a">CloudWatch alarms</text>
+<rect x="990" y="90" width="170" height="70" rx="12" fill="#ffffff" stroke="#c4bfb4" stroke-width="1.5"/>
+<text x="1075.0" y="123.0" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">Open-Meteo</text>
+<text x="1075.0" y="143.0" text-anchor="middle" font-size="13" fill="#686e76">weather forecast</text>
+<rect x="990" y="190" width="170" height="70" rx="12" fill="#ffffff" stroke="#c4bfb4" stroke-width="1.5"/>
+<text x="1075.0" y="223.0" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">Groq · Qwen</text>
+<text x="1075.0" y="243.0" text-anchor="middle" font-size="13" fill="#686e76">co-pilot backup</text>
+<rect x="990" y="410" width="170" height="80" rx="12" fill="#ffffff" stroke="#c4bfb4" stroke-width="1.5"/>
+<text x="1075.0" y="448.0" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">IEM METAR</text>
+<text x="1075.0" y="468.0" text-anchor="middle" font-size="13" fill="#686e76">real airport</text>
+<text x="1075.0" y="485.0" text-anchor="middle" font-size="13" fill="#686e76">visibility</text>
+<rect x="990" y="290" width="170" height="60" rx="12" fill="#ffffff" stroke="#c4bfb4" stroke-width="1.5"/>
+<text x="1075.0" y="318.0" text-anchor="middle" font-size="15" font-weight="700" fill="#15171a">OpenStreetMap</text>
+<text x="1075.0" y="338.0" text-anchor="middle" font-size="13" fill="#686e76">map tiles</text>
+<path d="M190 125 L255 125" fill="none" stroke="#686e76" stroke-width="1.8"  marker-end="url(#ar)"/>
+<path d="M190 175 L225 175 L225 225 L255 225" fill="none" stroke="#686e76" stroke-width="1.8"  marker-end="url(#ar)"/>
+<path d="M415 225 L450 225" fill="none" stroke="#686e76" stroke-width="1.8"  marker-end="url(#ar)"/>
+<path d="M670 200 L690 200" stroke="#686e76" stroke-width="1.8"/>
+<path d="M690 91 L690 307" stroke="#686e76" stroke-width="1.8"/>
+<path d="M690 91 L710 91" fill="none" stroke="#686e76" stroke-width="1.8"  marker-end="url(#ar)"/>
+<path d="M690 163 L710 163" fill="none" stroke="#686e76" stroke-width="1.8"  marker-end="url(#ar)"/>
+<path d="M690 235 L710 235" fill="none" stroke="#686e76" stroke-width="1.8"  marker-end="url(#ar)"/>
+<path d="M690 307 L710 307" fill="none" stroke="#686e76" stroke-width="1.8"  marker-end="url(#ar)"/>
+<path d="M690 91 L690 42 L962 42 L962 125 L990 125" fill="none" stroke="#686e76" stroke-width="1.8" stroke-dasharray="5 5" marker-end="url(#ar)"/>
+<path d="M930 225 L990 225" fill="none" stroke="#686e76" stroke-width="1.8" stroke-dasharray="5 5" marker-end="url(#ar)"/>
+<path d="M930 235 L950 235 L950 225" fill="none" stroke="#686e76" stroke-width="1.8" stroke-dasharray="5 5"/>
+<path d="M415 450 L450 450" fill="none" stroke="#686e76" stroke-width="1.8"  marker-end="url(#ar)"/>
+<path d="M670 450 L710 450" fill="none" stroke="#686e76" stroke-width="1.8"  marker-end="url(#ar)"/>
+<path d="M820 490 L820 570 L222 570 L222 455 L190 455" fill="none" stroke="#686e76" stroke-width="1.8"  marker-end="url(#ar)"/>
+<path d="M600 410 L600 393 L1075 393 L1075 410" fill="none" stroke="#686e76" stroke-width="1.8" stroke-dasharray="5 5" marker-end="url(#ar)"/>
+<path d="M560 490 L560 505" fill="none" stroke="#686e76" stroke-width="1.8"  marker-end="url(#ar)"/>
+<text x="200" y="117" font-size="12" fill="#464b52"></text>
+<text x="255" y="532" font-size="12.5" fill="#686e76">Solid: request path</text><text x="255" y="550" font-size="12.5" fill="#686e76">Dashed: data from outside</text>
+<rect x="45" y="640" width="190" height="85" rx="12" fill="#ffffff" stroke="#2a5d8f" stroke-width="1.5"/>
+<text x="140.0" y="680.5" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">16 winters</text>
+<text x="140.0" y="700.5" text-anchor="middle" font-size="13" fill="#686e76">METAR visibility</text>
+<text x="140.0" y="717.5" text-anchor="middle" font-size="13" fill="#686e76">19 airports</text>
+<path d="M235 682 L273 682" fill="none" stroke="#686e76" stroke-width="1.8"  marker-end="url(#ar)"/>
+<rect x="273" y="640" width="190" height="85" rx="12" fill="#ffffff" stroke="#2a5d8f" stroke-width="1.5"/>
+<text x="368.0" y="680.5" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">+ weather</text>
+<text x="368.0" y="700.5" text-anchor="middle" font-size="13" fill="#686e76">ERA5 / Open-Meteo</text>
+<text x="368.0" y="717.5" text-anchor="middle" font-size="13" fill="#686e76">20 features</text>
+<path d="M463 682 L501 682" fill="none" stroke="#686e76" stroke-width="1.8"  marker-end="url(#ar)"/>
+<rect x="501" y="640" width="190" height="85" rx="12" fill="#ffffff" stroke="#2a5d8f" stroke-width="1.5"/>
+<text x="596.0" y="680.5" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">XGBoost ×4</text>
+<text x="596.0" y="700.5" text-anchor="middle" font-size="13" fill="#686e76">IMD fog levels</text>
+<text x="596.0" y="717.5" text-anchor="middle" font-size="13" fill="#686e76">isotonic calibration</text>
+<path d="M691 682 L729 682" fill="none" stroke="#686e76" stroke-width="1.8"  marker-end="url(#ar)"/>
+<rect x="729" y="640" width="190" height="85" rx="12" fill="#ffffff" stroke="#2a5d8f" stroke-width="1.5"/>
+<text x="824.0" y="680.5" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">Tested</text>
+<text x="824.0" y="700.5" text-anchor="middle" font-size="13" fill="#686e76">unseen winter +</text>
+<text x="824.0" y="717.5" text-anchor="middle" font-size="13" fill="#686e76">16-winter backtest</text>
+<path d="M919 682 L957 682" fill="none" stroke="#686e76" stroke-width="1.8"  marker-end="url(#ar)"/>
+<rect x="957" y="640" width="190" height="85" rx="12" fill="#ffffff" stroke="#2a5d8f" stroke-width="1.5"/>
+<text x="1052.0" y="680.5" text-anchor="middle" font-size="17" font-weight="700" fill="#15171a">JSON trees</text>
+<text x="1052.0" y="700.5" text-anchor="middle" font-size="13" fill="#686e76">checked to 1e-4</text>
+<text x="1052.0" y="717.5" text-anchor="middle" font-size="13" fill="#686e76">inside Lambda</text>
+</svg>
