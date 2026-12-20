@@ -1,24 +1,23 @@
 <div align="center">
 
-# Kohra Alert ≋
+<img src="docs/img/banner.png" alt="Kohra Alert: IMD tells you where fog is likely. Kohra Alert tells you, on your road, when to leave." width="100%">
 
 ### Know when to leave. Know how fast to go. Hear it before the fog does.
 
-**IMD tells you where fog is likely. Kohra Alert tells you, on your road, when to leave.**
+[![Live app](https://img.shields.io/badge/LIVE%20APP-kohra--alert.amplify.app-f48434?style=for-the-badge&labelColor=0f0f16)](https://kohra-alert.amplify.app/)
+[![Demo video](https://img.shields.io/badge/DEMO%20VIDEO-YouTube-f48434?style=for-the-badge&labelColor=0f0f16&logo=youtube&logoColor=white)](#)
+[![Writeup](https://img.shields.io/badge/WRITEUP-docs%2FWRITEUP.md-f48434?style=for-the-badge&labelColor=0f0f16)](docs/WRITEUP.md)
 
-[![Live app](https://img.shields.io/badge/Live%20app-kohra--alert.amplify.app-2ea44f?style=for-the-badge)](https://kohra-alert.amplify.app/)
-[![Demo video](https://img.shields.io/badge/Demo%20video-YouTube-c4302b?style=for-the-badge)](#)
-[![Writeup](https://img.shields.io/badge/Writeup-docs%2FWRITEUP.md-2a5d8f?style=for-the-badge)](docs/WRITEUP.md)
-
-![AWS](https://img.shields.io/badge/Built%20on-AWS%20(Sydney)-ff9900?logo=amazonaws&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3.13-3776ab?logo=python&logoColor=white)
-![XGBoost](https://img.shields.io/badge/ML-XGBoost-189fdd)
-![Languages](https://img.shields.io/badge/English%20%C2%B7%20%E0%A4%B9%E0%A4%BF%E0%A4%A8%E0%A5%8D%E0%A4%A6%E0%A5%80-voice%20and%20text-6f42c1)
-![License](https://img.shields.io/badge/license-MIT-lightgrey)
+![AWS](https://img.shields.io/badge/Built%20on-AWS%20Sydney-f48434?style=flat-square&labelColor=0f0f16&logo=amazonaws&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.13-f48434?style=flat-square&labelColor=0f0f16&logo=python&logoColor=white)
+![XGBoost](https://img.shields.io/badge/ML-XGBoost%20%C3%974-f48434?style=flat-square&labelColor=0f0f16)
+![Bedrock](https://img.shields.io/badge/Co--pilot-Amazon%20Bedrock-f48434?style=flat-square&labelColor=0f0f16)
+![Languages](https://img.shields.io/badge/English%20%C2%B7%20%E0%A4%B9%E0%A4%BF%E0%A4%A8%E0%A5%8D%E0%A4%A6%E0%A5%80-voice%20%2B%20text-f48434?style=flat-square&labelColor=0f0f16)
+![License](https://img.shields.io/badge/license-MIT-f48434?style=flat-square&labelColor=0f0f16)
 
 *WeMakeDevs Winter Hacks 2026 · theme: helping people get through winter*
 
-[Problem](#problem-statement) · [Solution](#proposed-solution) · [Architecture](#system-architecture) · [Technical approach](#technical-approach) · [Feasibility](#feasibility-and-viability) · [Impact](#impact-and-benefits) · [Built / not built](#what-is-built-and-what-is-not) · [Run it](#run-it)
+[Problem](#problem-statement) · [Solution](#proposed-solution) · [Glimpses](#glimpses) · [Architecture](#system-architecture) · [Results](#results-measured-not-promised) · [Built / not built](#what-is-built-and-what-is-not) · [Run it](#run-it)
 
 </div>
 
@@ -57,11 +56,38 @@ A winter road co-pilot in three moments:
 - **It decides *and* speaks.** Not a map layer: a departure time, a safe speed and a voice in the driver's own language.
 - **Honest about its limits.** Live skill is lower than the test score, and the app says so (see [Results](#results-measured-not-promised)).
 
+## Glimpses
+
+<table>
+<tr>
+<td width="33%" align="center"><img src="docs/img/landing.png" alt="Landing page in the dark theme: See the fog on your road before you leave" width="100%"><br><sub><b>Landing</b> · one foggy drive, told in five scenes</sub></td>
+<td width="33%" align="center"><img src="docs/img/plan.png" alt="Trip answer: Dense fog likely, better leave at 15:00, with a pull-over plan" width="100%"><br><sub><b>One clear answer</b> · when to leave, where to slow down, where to wait</sub></td>
+<td width="33%" align="center"><img src="docs/img/ride.png" alt="Ride Mode: In fog now, under 50 m, consider stopping" width="100%"><br><sub><b>Ride Mode</b> · spoken warnings, safe speed, hands-free co-pilot</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/img/timeline.png" alt="Timeline of 18 departure hours coloured by fog" width="100%"><br><sub><b>Every departure hour</b> · the star marks the least fog</sub></td>
+<td align="center"><img src="docs/img/roads.png" alt="Which road is safest: three roads compared by km in fog and drive time" width="100%"><br><sub><b>Which road is safest?</b> · alternatives scored for fog</sub></td>
+<td align="center"><img src="docs/img/copilot.png" alt="Kohra Co-pilot answering What if I leave 2 hours later" width="100%"><br><sub><b>Kohra Co-pilot</b> · Amazon Bedrock picks the action, the app gives the numbers</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/img/plan-hi.png" alt="The same trip answer in Hindi" width="100%"><br><sub><b>पूरी तरह हिन्दी में</b> · every screen, warning and answer</sub></td>
+<td align="center"><img src="docs/img/proof.png" alt="Proof card: Did we get it right on 17 Dec? Hit, 5 of 8 hours" width="100%"><br><sub><b>Proof, not promises</b> · yesterday's forecast against the airport report</sub></td>
+<td align="center"><img src="docs/img/welcome.png" alt="Welcome screen: language, vehicle, family email, no password" width="100%"><br><sub><b>No sign-up</b> · a profile kept on your phone</sub></td>
+</tr>
+</table>
+
+<p align="center"><img src="docs/img/results.png" alt="Results in plain numbers: 93 of 100 dense-fog hours warned, 8.6 times better than guessing, 16 of 16 winters beat chance, live track record" width="100%"><br><sub><b>How good is it?</b> · the results section of the app, read live from the model</sub></p>
+
+<sub>Screens show the foggy-morning replay (the forecast for 17 Dec) so the fog is visible; map tiles are not shown in these captures.</sub>
+
 ## System architecture
 
-![Kohra Alert architecture](docs/architecture.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="web/img/arch-dark.svg">
+  <img src="web/img/arch-light.svg" alt="Kohra Alert architecture: phone app on AWS Amplify, API Gateway, Lambda with the XGBoost fog model, Amazon Location, DynamoDB, Bedrock, Polly, EventBridge, SNS and CloudWatch; Open-Meteo, Groq, OpenStreetMap and METAR outside AWS; offline training of four XGBoost models" width="100%">
+</picture>
 
-White boxes are AWS services in `ap-southeast-2` (Sydney); orange boxes are outside AWS. Everything on AWS is defined in `template.yaml` (SAM).
+The middle lane is AWS in `ap-southeast-2` (Sydney), all defined in `template.yaml` (SAM); the right lane is outside AWS; the bottom lane is the one-time training whose output ships inside the Lambda. Numbers 1 to 4 follow a request: the app from Amplify, the API, the Lambda that scores the model, and the scheduled alerts and accuracy check. The same diagram is in the app under How it works and follows its dark or light theme.
 
 **What happens when you tap "Check my route"**
 
