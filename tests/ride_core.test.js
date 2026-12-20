@@ -206,3 +206,26 @@ test("simulator stops at limitKm and the clock runs on", () => {
   assert.equal(b.coords.speed, 0);
   assert.equal(b.simT, 1200);
 });
+
+test("turns come from the road's shape: left, right, slight, and none on a straight road", () => {
+  // east 5 km, then north (left) 5 km, then a 40° bend right (keep right), then 50° more to the east (right)
+  const pts = [];
+  const step = 0.1 / 111; // ~100 m in degrees of latitude
+  let lat = 28, lon = 77;
+  const kx = Math.cos((28 * Math.PI) / 180);
+  const go = (bearingDeg, n) => {
+    for (let i = 0; i < n; i++) {
+      lat += step * Math.cos((bearingDeg * Math.PI) / 180);
+      lon += (step * Math.sin((bearingDeg * Math.PI) / 180)) / kx;
+      pts.push([lat, lon]);
+    }
+  };
+  pts.push([lat, lon]);
+  go(90, 50); go(0, 50); go(40, 50); go(90, 50);
+  const ts = C.turns(C.prepareRoute(pts));
+  assert.deepEqual(ts.map((x) => x.dir), ["left", "slight_right", "right"]);
+  assert.ok(Math.abs(ts[0].km - 5) < 0.3, JSON.stringify(ts));
+  const straight = [];
+  for (let i = 0; i <= 100; i++) straight.push([28, 77 + i * 0.001]);
+  assert.deepEqual(C.turns(C.prepareRoute(straight)), []);
+});

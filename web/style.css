@@ -385,6 +385,9 @@ body.riding { overflow: hidden; }
 .ride-top .tag { font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; background: rgba(232, 163, 61, .16); color: var(--amber-lamp); }
 .ride-sim-from { color: var(--rmuted); font-size: 13px; }
 #ride-map { flex: 1 1 auto; border-radius: 8px; min-height: 120px; background: #1b1d20; }
+.ride-turn { display: flex; align-items: center; gap: 12px; border-radius: 8px; padding: 8px 14px; background: var(--rcard); font: 600 20px/1.2 var(--sans); }
+.ride-turn-arrow { font-size: 30px; line-height: 1; min-width: 32px; text-align: center; }
+.ride-turn.soon { background: #123a5c; color: #fff; }
 .ride-zone { border-radius: 8px; padding: 14px 16px; background: var(--rcard); border-left: 6px solid var(--ok); }
 .ride-zone.moderate { border-color: var(--dn); }
 .ride-zone.severe { border-color: #e5483f; }
