@@ -399,6 +399,11 @@
         el("button", { type: "button", class: "sa-okbtn", onclick: () => overlay.remove() }, t("sa_close"))));
     document.body.appendChild(overlay);
     navigator.vibrate?.(200);
+    // Family email only in the welcome profile: register it now (they get a Confirm email first)
+    if (!contact() && profile().family) {
+      await addContact(profile().family);
+      if (contact()?.confirmed === false) { msg.textContent = t("sa_sos_confirm_sent", { hint: contact().hint }); return; }
+    }
     const c = contact();
     if (!c) { msg.textContent = t("sa_sos_none"); return; }
     msg.textContent = t("sa_sos_sending", { hint: c.hint });
@@ -410,8 +415,11 @@
       msg.textContent = t("sa_sos_sent", { hint: c.hint });
     } catch (e) {
       const txt = errText(e);
+      if (/unknown contact/i.test(txt)) { prefs.contact = null; save(); renderPlan(); } // expired: add it again
       msg.textContent = /not confirmed/i.test(txt) ? t("sa_sos_unconfirmed", { hint: c.hint })
         : /already alerted/i.test(txt) ? t("sa_sos_recent", { hint: c.hint })
+        : /reason must be one of/i.test(txt) ? t("sa_sos_old_server")
+        : /unknown contact/i.test(txt) ? t("sa_sos_none")
         : t("sa_sent_fail", { msg: txt });
     }
   }
