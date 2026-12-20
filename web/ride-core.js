@@ -193,6 +193,9 @@
         const prev = pts[i - 1], next = pts[i + 1];
         const start = prev ? (prev.km + p.km) / 2 : 0, end = next ? (p.km + next.km) / 2 : p.km;
         const part = { startKm: start, endKm: end, band };
+        // an under-50 m stretch ("consider stopping") is its own zone: it gets its own warnings ahead,
+        // and the stretches around it keep their safe speed instead of a 15 km/h crawl
+        if (cur && (band === 0) !== cur.stop) cur = null;
         if (!cur) {
           cur = { id: i, startKm: start, endKm: end, band, safe: band === 0 ? null : safe, stop: band === 0, parts: [part] };
           out.push(cur);
@@ -200,8 +203,7 @@
           cur.parts.push(part);
           cur.endKm = end;
           cur.band = Math.min(cur.band, band);
-          if (band === 0) cur.stop = true;
-          else cur.safe = cur.safe == null ? safe : Math.min(cur.safe, safe);
+          if (band !== 0) cur.safe = cur.safe == null ? safe : Math.min(cur.safe, safe);
         }
       } else {
         cur = null;
@@ -217,9 +219,10 @@
     /* Zones are recomputed as arrival times shift, so their first point (and id) can
        change mid-ride. A zone overlapping one we've seen is the same zone. */
     key(z) {
-      let k = this.known.find((x) => z.startKm < x.endKm && z.endKm > x.startKm);
+      // an under-50 m stretch and the fog around it are separate zones, each warned on its own
+      let k = this.known.find((x) => !!x.stop === !!z.stop && z.startKm < x.endKm && z.endKm > x.startKm);
       if (!k) {
-        k = { key: `z${this.known.length}`, startKm: z.startKm, endKm: z.endKm };
+        k = { key: `z${this.known.length}`, startKm: z.startKm, endKm: z.endKm, stop: !!z.stop };
         this.known.push(k);
       }
       k.startKm = Math.min(k.startKm, z.startKm);
@@ -246,7 +249,8 @@
         if (curKm >= z.endKm) {
           if (this.has(`${z.id}:enter`) && !this.has(`${z.id}:leave`)) {
             this.mark(`${z.id}:leave`);
-            say.push({ kind: "leave", zone: z });
+            // fog goes on in the next zone (it says "entering"): no "fog zone ended" in between
+            if (!zoneList.some((o) => o !== z0 && Math.abs(o.startKm - z.endKm) < 0.5)) say.push({ kind: "leave", zone: z });
           }
           continue;
         }
@@ -289,24 +293,69 @@
   /* Fake GPS: drives the route at the route's speed, slowing to the safe speed inside fog
      zones. Each tick advances `tickSimS` seconds of ride time (at 30x, 30 s per real second). */
   class Simulator {
-    constructor(route, result, zoneFn) {
+    constructor(route, result, zoneFn, startKm = 0) {
       this.route = route;
       this.result = result;
       this.zoneFn = zoneFn; // () => current zones
-      this.km = 0;
+      this.km = startKm;
       this.t = 0; // ride seconds
     }
 
-    tick(tickSimS = 30) {
-      const v = plannedSpeedAt(this.result.points, this.zoneFn(), this.km);
-      this.km = Math.min(this.route.total, this.km + (v * tickSimS) / 3600);
+    /* limitKm: drive no further than this (a stop); the clock still runs while standing there. */
+    tick(tickSimS = 30, limitKm = Infinity) {
+      let v = plannedSpeedAt(this.result.points, this.zoneFn(), this.km);
+      const to = Math.min(this.route.total, limitKm, this.km + (v * tickSimS) / 3600);
+      if (to <= this.km + 1e-6) v = 0;
+      this.km = Math.max(this.km, to);
       this.t += tickSimS;
       const [lat, lon] = pointAt(this.route, this.km);
       return { coords: { latitude: lat, longitude: lon, speed: v / 3.6, accuracy: 5 }, simT: this.t, done: this.km >= this.route.total - 0.01 };
     }
+
+    /* Jump ahead to km (no faster than the planned speed would get there: the clock moves on too). */
+    jump(km) {
+      const to = Math.min(this.route.total, Math.max(this.km, km));
+      const v = Math.max(20, plannedSpeedAt(this.result.points, this.zoneFn(), this.km));
+      this.t += ((to - this.km) / v) * 3600;
+      this.km = to;
+    }
+  }
+
+  /* Where a demo ride should start so that, driving at the planned speed (zones recomputed as
+     the clock runs, like the real ride), the first "very dense fog in 10 km" warning comes about
+     `afterKm` into the ride. Returns {km, warnAfter}, or null if no stretch under 50 m comes up
+     with a warning first. */
+  function demoStart(result, k0, afterKm = 5, stepKm = 2.5) {
+    const total = result.points[result.points.length - 1].km;
+    // drive from s like the demo does: the clock starts at the first fix, lagS of ride after
+    // the start; zones recomputed every 2 minutes. Returns km driven when warned, or null.
+    const run = (s, lagS) => {
+      const v0 = plannedSpeedAt(result.points, zones(result, k0, 0, 0, s, null), s);
+      const s1 = s + (v0 * lagS) / 3600;
+      let zs = zones(result, k0, 0, 0, s1, null), km = s1, h = 0, planH = 0;
+      for (let i = 0; i < 400 && km < total; i++) {
+        const z = zs.find((x) => x.stop && x.endKm > km);
+        if (z && km >= z.startKm) return null; // drove into it without a warning
+        if (z && z.startKm - km <= 10) return km - s;
+        const v = plannedSpeedAt(result.points, zs, km);
+        const to = Math.min(total, km + v / 30);
+        planH += plannedHours(result.points, zs, km, to);
+        km = to; h += 1 / 30;
+        zs = zones(result, k0, 0, h, km, { startKm: s1, km: km - s1, hours: h, planH });
+      }
+      return null;
+    };
+    let best = null;
+    for (let s = 0; s < total - 15; s += stepKm) {
+      const w = [24, 12, 48].map((lag) => run(s, lag)); // demo speeds 120x, 60x and a slow first frame
+      if (w.some((x) => x == null || x < 2 || x > afterKm + 7) || Math.max(...w) - Math.min(...w) > 2) continue;
+      if (!best || Math.abs(w[0] - afterKm) < Math.abs(best.w - afterKm)) best = { s, w: w[0] };
+    }
+    return best ? { km: best.s, warnAfter: best.w } : null;
   }
 
   const api = {
+    demoStart,
     haversineKm, prepareRoute, snap, pointAt, slice, headingAt, routeEtaAt, routeSpeedAt, plannedSpeedAt, plannedHours,
     remainingHours, etaHours, zones, Announcer, Simulator, CLEAR, THRESHOLDS_KM, STOP_KMH,
   };

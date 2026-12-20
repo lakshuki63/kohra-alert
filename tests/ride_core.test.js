@@ -41,12 +41,13 @@ test("fog zones use the hour you reach each point", () => {
   assert.equal(none.length, 0);
 });
 
-test("very dense zone asks to stop and keeps the slowest speed elsewhere", () => {
+test("very dense stretch is its own stop zone; the fog either side keeps its safe speed", () => {
   const r = result((i) => (i === 3 ? 2 : i === 4 ? 0 : i === 5 ? 1 : 4));
-  const [z] = C.zones(r, 0, 0, 0, 0, null);
-  assert.ok(z.stop);
+  const [a, z, b] = C.zones(r, 0, 0, 0, 0, null);
+  assert.ok(z.stop && !a.stop && !b.stop);
   assert.equal(z.band, 0);
-  assert.equal(z.safe, 30);
+  assert.equal(a.safe, 75);
+  assert.equal(b.safe, 30);
 });
 
 test("ETA scales the route estimate by your pace so far", () => {
@@ -175,9 +176,33 @@ test("fog early on pushes later stretches into later hours", () => {
 
 test("zone parts, path slices and heading for drawing", () => {
   const r = result((i) => (i === 4 ? 2 : i === 5 ? 0 : 4));
-  const [z] = C.zones(r, 0, 0, 0, 0, null);
-  assert.deepEqual(z.parts.map((p) => p.band), [2, 0]);
+  const [z, zs] = C.zones(r, 0, 0, 0, 0, null);
+  assert.deepEqual(z.parts.map((p) => p.band), [2]); // the under-50 m stretch is its own zone
+  assert.ok(zs.stop && !z.stop && zs.startKm === z.endKm && z.safe != null);
   const s = C.slice(route, 10, 20);
   assert.ok(s.length > 5 && Math.abs(s[0][0] - C.pointAt(route, 10)[0]) < 1e-9);
   assert.ok(Math.abs(C.headingAt(route, 50) - 180) < 1); // the test road runs due south
+});
+
+test("dense fog then an under-50 m stretch: warned ahead of it, no 'zone ended' in between", () => {
+  const r = result((i) => (i >= 1 && i <= 3 ? 1 : i === 4 ? 0 : 4));
+  const zs = C.zones(r, 0, 0, 0, 0, null);
+  assert.equal(zs.length, 2);
+  assert.ok(!zs[0].stop && zs[1].stop);
+  const a = new C.Announcer();
+  const said = [];
+  for (let km = 0; km <= zs[1].endKm + 1; km += 0.5) said.push(...a.update(km, zs).map((x) => `${x.kind}:${x.zone.stop ? "stop" : "dense"}`));
+  assert.ok(said.includes("approach:stop"), said.join());
+  assert.equal(said.filter((x) => x === "leave:dense").length, 0, said.join());
+  assert.equal(said.filter((x) => x === "leave:stop").length, 1, said.join());
+});
+
+test("simulator stops at limitKm and the clock runs on", () => {
+  const r = result(() => 4);
+  const sim = new C.Simulator(route, r, () => [], 10);
+  const a = sim.tick(600, 12);
+  assert.ok(Math.abs(sim.km - 12) < 1e-9 && a.coords.speed > 0);
+  const b = sim.tick(600, 12);
+  assert.equal(b.coords.speed, 0);
+  assert.equal(b.simT, 1200);
 });

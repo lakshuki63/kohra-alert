@@ -18,6 +18,9 @@ const Ride = (() => {
   const SIM_SPEEDS = [1, 10, 30, 60, 120];
   const FRAME_MS = 200; // simulation steps 5 times a second, so the vehicle moves smoothly
   const MAX_HOLD_MS = 9000; // never wait longer than this for one spoken line
+  const LEAD_KM = 15; // replay demo: start this far before the first under-50 m stretch
+  const WAIT_FF = 30; // a parked demo runs its clock this many times faster: "waiting for fog to thin"
+  const MAX_WAIT_H = 8;
   const VEHICLE_ICON = { bike: "🏍️", car: "🚗", truck: "🚚" };
   let st = null; // ride state, null when no ride
   let muted = false;
@@ -132,8 +135,20 @@ const Ride = (() => {
   function start(simulate) {
     if (!result || !result.path || !result.bands) return;
     let k0, startFrac, clock0;
+    let demo = null;
     if (simulate) {
-      const d = result.departures[selected] || result.departures[0];
+      let d = result.departures[selected] || result.departures[0];
+      // Replay demo: start ~15 km before a stretch under 50 m, warned 10 km ahead, so the warnings,
+      // the stop offer and the stop all play. That morning had fog from km 0, so it may take a
+      // later departure (the nearest one where such a stretch comes up ahead), shown on screen.
+      // Of the departures that have one, the one with the least road left after it, so the fog
+      // ending also comes up within a minute at 120x.
+      if (result.replay) {
+        result.departures.forEach((x, i) => {
+          const s = C.demoStart(result, result.times.indexOf(x.time), LEAD_KM - 10);
+          if (s && (!demo || s.km > demo.km)) { d = x; demo = s; }
+        });
+      }
       k0 = result.times.indexOf(d.time);
       startFrac = 0;
       clock0 = new Date(d.time).getTime();
@@ -151,6 +166,10 @@ const Ride = (() => {
       paused: false, holdUntil: 0, holdMax: 0,
     };
     st.zones = C.zones(result, k0, startFrac, 0, 0, null);
+    // Replay demo: start ~15 km before the first under-50 m stretch, so its warnings, the stop
+    // offer and the stop all play (that morning had fog from km 0)
+    const startKm = demo ? demo.km : 0;
+    if (startKm) st.zones = C.zones(result, k0, startFrac, 0, startKm, null);
     $("ride").hidden = false;
     $("ride-sim-tag").hidden = !simulate;
     $("sim-ctl").hidden = !simulate;
@@ -167,11 +186,12 @@ const Ride = (() => {
     Kohra.speech.setMuted(muted); // the mute button silences every spoken line while riding
     Kohra.emit("ride:start", { sim: simulate, vehicle: result.vehicle, result });
     if (simulate) {
-      st.simulator = new C.Simulator(st.route, result, () => st.zones);
+      st.simulator = new C.Simulator(st.route, result, () => st.zones, startKm);
       st.timer = setInterval(() => {
-        if (!st || st.paused || holding()) return render();
-        const f = st.simulator.tick((simSpeed * FRAME_MS) / 1000);
+        if (!st || st.paused || (holding() && !st.parked)) return render(); // parked, the wait runs on under speech
+        const f = st.simulator.tick((simSpeed * FRAME_MS * (st.parked ? WAIT_FF : 1)) / 1000, parkLimit());
         onFix({ coords: f.coords, timestamp: clock0 + f.simT * 1000 });
+        parkCheck();
         if (f.done) {
           clearInterval(st.timer);
           st.simDone = true;
@@ -185,6 +205,55 @@ const Ride = (() => {
       st.gpsTimer = setInterval(checkGps, 3000);
     }
   }
+
+  /* The demo follows its own advice: under 50 m ahead ("consider stopping") it pulls in at the
+     co-pilot's stop if one was accepted (else just before the stretch) and waits there, clock
+     fast-forwarded, until the dense fog has lifted; then it drives on. Never a 15 km/h crawl. */
+  const stopAhead = () => st.zones.find((z) => z.stop && z.endKm > st.simulator.km);
+  function parkLimit() {
+    if (!st.sim || st.parked) return st.parked ? st.simulator.km : Infinity;
+    // a stop you said yes to is kept even if the forecast for the stretch shifts on the way
+    if (st.wp && st.wp.km > st.simulator.km - 0.5) return Math.max(st.simulator.km, st.wp.km);
+    const z = stopAhead();
+    if (!z) return Infinity;
+    if (st.simulator.km >= z.startKm) return st.simulator.km; // already inside: stop now
+    return Math.max(st.simulator.km, z.startKm - 0.3);
+  }
+  function parkCheck() {
+    if (!st.sim) return;
+    const km = st.simulator.km;
+    if (!st.parked) {
+      const lim = parkLimit();
+      if (Number.isFinite(lim) && km >= lim - 0.01) {
+        st.parked = { since: st.simulator.t, at: st.wp && Math.abs(st.wp.km - km) < 1 ? st.wp.name : null };
+        speak(st.parked.at ? t("v_parked_at", { name: st.parked.at }) : t("v_parked"));
+        Kohra.emit("ride:position", { lat: st.pos[0], lon: st.pos[1], speed: 0, km, sim: true, offRoute: false, accuracy: 0,
+          at: localIso(st.clock), heading: Math.round(C.headingAt(st.route, km)), left_h: st.remainingH, left_km: Math.max(0, st.route.total - km) });
+      }
+      return;
+    }
+    // go on once no dense fog (under 200 m) is left within 20 km, or after MAX_WAIT_H
+    const dense = st.zones.some((z) => z.band <= 1 && z.endKm > km && z.startKm < km + 20);
+    if (!dense || st.simulator.t - st.parked.since > MAX_WAIT_H * 3600) {
+      st.parked = null;
+      st.wp = null;
+      speak(t("v_thinned"));
+    }
+  }
+  /* Skip to the next fog change (demo only): drives on in 2-minute steps (the forecast for the road
+     ahead is redone each step, as in the ride) until something changes: a warning, a stop, fog
+     ending; parked, until the wait is over. */
+  function skip() {
+    if (!st?.sim || !st.simulator || st.simDone) return;
+    const n0 = st.said, parked0 = !!st.parked;
+    for (let i = 0; i < 600; i++) {
+      const f = st.simulator.tick(120, parkLimit());
+      onFix({ coords: f.coords, timestamp: st.clock0 + f.simT * 1000 });
+      parkCheck();
+      if (!st || f.done || st.said !== n0 || !!st.parked !== parked0) break;
+    }
+  }
+  Kohra.on("copilot:waypoint", (stop) => { if (st) st.wp = stop; });
 
   function onFix(pos) {
     if (!st) return;
@@ -222,11 +291,13 @@ const Ride = (() => {
     st.remainingH = C.etaHours(st.result, st.k0, st.startFrac, elapsedH, st.km, actual);
     st.clock = st.clock0 === null ? Date.now() : now;
     for (const item of st.ann.update(st.km, st.zones)) {
+      if (st.parked && item.kind !== "leave") continue; // parked to wait it out: no "find a place to stop"
+      st.said = (st.said || 0) + 1;
       speak(line(item));
       Kohra.emit("ride:warning", { kind: item.kind, zone: item.zone, km: item.km });
     }
     Kohra.emit("ride:position", {
-      lat, lon, speed: st.speed == null ? null : Math.round(st.speed), km: st.km, sim: st.sim, offRoute: st.ann.offRoute, accuracy,
+      lat, lon, speed: st.speed == null ? null : Math.round(st.speed), km: st.km, sim: st.sim, offRoute: st.ann.offRoute, accuracy, parked: !!st.parked,
       at: localIso(st.clock), heading: Math.round(C.headingAt(st.route, st.km)),
       left_h: st.remainingH, left_km: Math.max(0, st.route.total - st.km), // the ETA line's own numbers
     });
@@ -249,8 +320,13 @@ const Ride = (() => {
 
   /* ride:fogzone fires when the next fog zone changes, or when we enter or leave it. */
   function emitZone() {
-    const zone = st.zones.find((z) => z.endKm > st.km) || null;
+    let zone = st.zones.find((z) => z.endKm > st.km) || null;
     const inside = !!zone && st.km >= zone.startKm;
+    if (zone) { // where the fog really ends: zones that touch run on (dense, then under 50 m, then dense)
+      let end = zone.endKm;
+      for (const z of st.zones) if (z.startKm >= zone.startKm && Math.abs(z.startKm - end) < 0.5) end = z.endKm;
+      zone = { ...zone, fogEndKm: end };
+    }
     const key = zone ? `${zone.id}|${zone.band}|${zone.stop}|${inside}` : "none";
     if (key === st.fogKey) return;
     st.fogKey = key;
@@ -344,6 +420,11 @@ const Ride = (() => {
       $("ride-zone-safe").textContent = zone.stop ? t("ride_stop") : kmh(zone.safe);
       if (inside) safeNow = zone.stop ? null : zone.safe;
     }
+    if (st.parked) { // the demo waiting out the fog: say so in the big card
+      box.className = "ride-zone severe inside";
+      $("ride-zone-label").textContent = st.parked.at ? `${t("ride_parked")} · ${st.parked.at}` : t("ride_parked");
+      $("ride-zone-safe").textContent = `⏩ ${fmt(st.clock)}`;
+    }
     const sp = st.speed == null ? null : Math.round(st.speed);
     $("ride-speed").textContent = sp == null ? "–" : kmh(sp);
     $("ride-speed").className = safeNow != null && sp != null && sp > safeNow + 5 ? "over" : "";
@@ -359,6 +440,7 @@ const Ride = (() => {
       const left = Math.max(0, st.route.total - st.km);
       status = t("ride_eta", { km: left.toFixed(0), time: fmt(new Date(st.clock + st.remainingH * 3.6e6)) });
     }
+    if (st.parked) status = `${t("ride_parked")} · ⏩ ${WAIT_FF}×`;
     if (st.offline) status = `${t("ride_offline_tag")} · ${status}`;
     $("ride-status").textContent = status;
     $("ride-status").className = `ride-status${st.denied || st.gpsLost || st.ann.offRoute ? " bad" : ""}`;
@@ -387,6 +469,7 @@ const Ride = (() => {
       render();
     };
   });
+  $("sim-skip").onclick = skip;
   $("sim-pause").onclick = () => {
     if (!st) return;
     st.paused = !st.paused;

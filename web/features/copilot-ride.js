@@ -170,7 +170,7 @@
   function fogCountdown() {
     const z = s.zone;
     if (!z || !s.inside) { s.lastFogKm = null; return; }
-    const left = z.endKm - s.km;
+    const left = (z.fogEndKm ?? z.endKm) - s.km;
     // every 5 km near the end; on a long stretch every 20 km before that, so it never nags
     const step = left <= 20 ? FOG_EVERY_KM : 20;
     const mark = Math.floor(left / step) * step;
@@ -213,9 +213,17 @@
         offer(z);
       }
     }
-    fogCountdown();
+    if (!p.parked) fogCountdown(); // the demo waiting out the fog: no "fog ends in" countdown
     trackWaypoint();
     coldCheck(p);
+  });
+  // inside fog, the next, worse stretch (under 50 m) is announced by Ride Mode: offer a stop for it too
+  Kohra.on("ride:warning", (w) => {
+    if (!s || w.kind !== "approach" || !w.zone || w.zone.band > 1) return;
+    const key = Math.round(w.zone.startKm / 5);
+    if (w.km > OFFER_FROM_KM || w.km < OFFER_TO_KM - 2 || s.offered.has(key)) return;
+    s.offered.add(key);
+    offer(w.zone);
   });
   Kohra.on("lang", renderWp);
 })();
