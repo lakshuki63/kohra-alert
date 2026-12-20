@@ -71,4 +71,4 @@ We build on this work rather than claim to beat it. Those efforts forecast fog f
 Claude Code (Anthropic) for research, scaffolding, code and documentation. In the app: Amazon Nova Lite on Amazon Bedrock writes Ask Kohra's answers; the fallback is Qwen (`qwen/qwen3.8-27b`) served by Groq.
 
 ## Links
-Repo: https://github.com/lakshuki63/kohra-alert · Live app: https://kohra-alert.amplify.app/ · Demo video: __
+Repo: https://github.com/lakshuki63/kohra-alert · Live app: https://kohra-alert.amplify.app/ · Demo video: https://youtu.be/BkPtSlm5ZFU
