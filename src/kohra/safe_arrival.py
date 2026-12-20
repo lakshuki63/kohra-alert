@@ -214,23 +214,62 @@ def _confirmed(item) -> bool:
     return attrs.get("PendingConfirmation") == "false"
 
 
+MAX_CONTACT_IDS = 20  # contact ids kept in one address's filter policy
+
+
+def _subscribe(email, cid):
+    """The SNS subscription ARN for this address, set to receive messages for cid.
+
+    SNS keeps one subscription per address per topic and refuses a second Subscribe with another
+    filter policy ("already exists"): then cid is added to that subscription's filter if it is
+    confirmed. One still waiting for its Confirm click cannot be changed: ValueError (a 400 that
+    says so, never a 500)."""
+    try:
+        return _sns_client().subscribe(
+            TopicArn=_topic(), Protocol="email", Endpoint=email, ReturnSubscriptionArn=True,
+            Attributes={"FilterPolicy": json.dumps({"contact_id": [cid]})},
+        )["SubscriptionArn"]
+    except Exception as e:
+        if "already exists" not in str(e):
+            raise
+    arn, kwargs = None, {}
+    while True:
+        page = _sns_client().list_subscriptions_by_topic(TopicArn=_topic(), **kwargs)
+        arn = next((x["SubscriptionArn"] for x in page["Subscriptions"] if x["Endpoint"].lower() == email.lower()), None)
+        if arn is not None or not page.get("NextToken"):
+            break
+        kwargs = {"NextToken": page["NextToken"]}
+    if not arn or not arn.startswith("arn:"):
+        raise ValueError("this email is still waiting for its Confirm click: open the Kohra Alert email "
+                         "(from AWS Notifications, check spam) and tap Confirm subscription")
+    attrs = _sns_client().get_subscription_attributes(SubscriptionArn=arn)["Attributes"]
+    ids = json.loads(attrs.get("FilterPolicy") or "{}").get("contact_id", [])
+    ids = ([i for i in ids if i != cid] + [cid])[-MAX_CONTACT_IDS:]
+    _sns_client().set_subscription_attributes(SubscriptionArn=arn, AttributeName="FilterPolicy",
+                                              AttributeValue=json.dumps({"contact_id": ids}))
+    return arn
+
+
 @routes.route("POST", "/safe/contact", feature=FEATURE)
 def add_contact(req):
     email = str(req.body.get("email") or "").strip()
     if len(email) > 254 or not EMAIL_RE.fullmatch(email):
         raise ValueError("valid email required")
-    cid = secrets.token_urlsafe(16)
+    # The same address again (another device, a cleared browser, SOS re-adding it): the same
+    # contact id, so SNS sees the same filter and re-sends the Confirm email if still pending.
+    ekey = f"EMAIL#{_hash(email.lower())}"
+    known = store().get(ekey)
+    cid = known["cid"] if known and known.get("expires", 0) > _now() and store().get(f"CONTACT#{known['cid']}") else secrets.token_urlsafe(16)
     arn = ""
     if _topic():
-        arn = _sns_client().subscribe(
-            TopicArn=_topic(), Protocol="email", Endpoint=email, ReturnSubscriptionArn=True,
-            Attributes={"FilterPolicy": json.dumps({"contact_id": [cid]})},
-        )["SubscriptionArn"]
+        arn = _subscribe(email, cid)
     else:
         print(f"[safe-arrival] local: {email} would get an SNS confirmation email")
-    store().put({"pk": f"CONTACT#{cid}", "email_hint": _hint(email), "sub_arn": arn, "name": _clean(req.body.get("name"), 40),
-                 "lang": _lang(req.body), "created": _now(), "expires": _now() + CONTACT_TTL_S})
-    return {"contact_id": cid, "email_hint": _hint(email), "confirmed": not _topic()}
+    item = {"pk": f"CONTACT#{cid}", "email_hint": _hint(email), "sub_arn": arn, "name": _clean(req.body.get("name"), 40),
+            "lang": _lang(req.body), "created": _now(), "expires": _now() + CONTACT_TTL_S}
+    store().put(item)
+    store().put({"pk": ekey, "cid": cid, "expires": _now() + CONTACT_TTL_S})
+    return {"contact_id": cid, "email_hint": _hint(email), "confirmed": _confirmed(item)}
 
 
 def _hint(email):

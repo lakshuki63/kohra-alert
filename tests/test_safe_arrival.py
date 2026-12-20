@@ -21,16 +21,33 @@ def call(method, path, body=None):
 
 
 class FakeSNS:
+    """One subscription per address, like SNS: a second Subscribe with another filter is refused."""
+
     def __init__(self):
-        self.subs, self.published, self.confirmed = {}, [], set()
+        self.subs, self.published, self.confirmed, self.by_email = {}, [], set(), {}
 
     def subscribe(self, TopicArn, Protocol, Endpoint, ReturnSubscriptionArn, Attributes):
+        policy = json.loads(Attributes["FilterPolicy"])
+        arn = self.by_email.get(Endpoint)
+        if arn:
+            if self.subs[arn] != policy:
+                raise Exception("InvalidParameter: Attributes Reason: Subscription already exists with different attributes")
+            return {"SubscriptionArn": arn}
         arn = f"{TopicArn}:sub{len(self.subs)}"
-        self.subs[arn] = json.loads(Attributes["FilterPolicy"])["contact_id"][0]
+        self.subs[arn], self.by_email[Endpoint] = policy, arn
         return {"SubscriptionArn": arn}
 
+    def list_subscriptions_by_topic(self, TopicArn, **kw):
+        return {"Subscriptions": [{"Endpoint": e, "SubscriptionArn": a if a in self.confirmed else "PendingConfirmation"}
+                                  for e, a in self.by_email.items()]}
+
     def get_subscription_attributes(self, SubscriptionArn):
-        return {"Attributes": {"PendingConfirmation": "false" if SubscriptionArn in self.confirmed else "true"}}
+        return {"Attributes": {"PendingConfirmation": "false" if SubscriptionArn in self.confirmed else "true",
+                               "FilterPolicy": json.dumps(self.subs[SubscriptionArn])}}
+
+    def set_subscription_attributes(self, SubscriptionArn, AttributeName, AttributeValue):
+        assert AttributeName == "FilterPolicy" and SubscriptionArn in self.confirmed
+        self.subs[SubscriptionArn] = json.loads(AttributeValue)
 
     def publish(self, **kw):
         assert kw["Subject"].isascii()
@@ -137,6 +154,26 @@ def test_emergency_button_emails_the_family_at_once(sns):
     msg = sns.published[-1]
     assert msg["Subject"].startswith("EMERGENCY") and "pressed the Emergency button" in msg["Message"] and "112" in msg["Message"]
     assert call("POST", "/safe/alert", sos)[0] == 429  # a double tap sends one
+
+
+def test_same_family_email_added_again_never_fails(sns):
+    first = call("POST", "/safe/contact", {"email": "Mum@example.com"})[1]
+    s, again = call("POST", "/safe/contact", {"email": "mum@example.com"})  # pending: same contact, Confirm re-sent
+    assert s == 200 and again["contact_id"] == first["contact_id"] and again["confirmed"] is False
+    sns.confirmed.update(sns.subs)
+    sa.store().items.pop(f"EMAIL#{sa._hash('mum@example.com')}")  # added before this fix: no email record
+    s, third = call("POST", "/safe/contact", {"email": "mum@example.com"})
+    assert s == 200 and third["confirmed"] is True and third["contact_id"] != first["contact_id"]
+    arn = next(iter(sns.subs))
+    assert sns.subs[arn] == {"contact_id": [first["contact_id"], third["contact_id"]]}  # both ids reach the one address
+    assert call("POST", "/safe/alert", {"contact_id": third["contact_id"], "reason": "sos", **DELHI})[0] == 200
+
+
+def test_pending_email_from_before_the_fix_gets_a_clear_400(sns):
+    call("POST", "/safe/contact", {"email": "dad@example.com"})
+    sa.store().items.pop(f"EMAIL#{sa._hash('dad@example.com')}")
+    s, out = call("POST", "/safe/contact", {"email": "dad@example.com"})
+    assert s == 400 and "Confirm" in out["error"]
 
 
 def test_local_mode_needs_no_aws(mem, capsys):

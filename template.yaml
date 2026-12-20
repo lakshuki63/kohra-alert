@@ -121,11 +121,12 @@ Resources:
         - DynamoDBCrudPolicy: { TableName: !Ref SafeTable }
         - Statement:
             - Effect: Allow
-              Action: [sns:Subscribe, sns:Publish]
+              Action: [sns:Subscribe, sns:Publish, sns:ListSubscriptionsByTopic]
               Resource: !Ref SafeTopic
+            # the same family email added again: add the new contact id to its subscription's filter
             - Effect: Allow
-              Action: sns:GetSubscriptionAttributes
-              Resource: "*"  # SNS has no resource-level permission for this action
+              Action: [sns:GetSubscriptionAttributes, sns:SetSubscriptionAttributes]
+              Resource: "*"  # SNS has no resource-level permission for these actions
         # rider-guard: warm-up stops near the route (Amazon Location SearchNearby)
         - Statement:
             - Effect: Allow
