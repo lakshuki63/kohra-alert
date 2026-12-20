@@ -378,6 +378,47 @@
   }
   let lastFix = null;
 
+  // ---------- Emergency button (Ride Mode): emails the family contact at once ----------
+  const sosBtn = $("ride-sos");
+  if (sosBtn) sosBtn.hidden = false;
+  const here = () => new Promise((resolve) => {
+    const p = ride?.last || lastFix;
+    if (p) return resolve(p);
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition((g) => resolve({ lat: g.coords.latitude, lon: g.coords.longitude }),
+      () => resolve(null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+  });
+  async function sos() {
+    document.querySelector(".sa-overlay.sa-sos")?.remove();
+    const msg = el("p", { class: "sa-sos-msg", role: "status" });
+    const overlay = el("div", { class: "sa-overlay sa-sos", role: "alertdialog", "aria-modal": "true", "aria-labelledby": "sa-sos-h" },
+      el("div", { class: "sa-ask" },
+        el("h2", { id: "sa-sos-h" }, t("sa_sos_title")),
+        msg,
+        el("a", { class: "sa-call", href: "tel:112" }, t("sa_call")),
+        el("button", { type: "button", class: "sa-okbtn", onclick: () => overlay.remove() }, t("sa_close"))));
+    document.body.appendChild(overlay);
+    navigator.vibrate?.(200);
+    const c = contact();
+    if (!c) { msg.textContent = t("sa_sos_none"); return; }
+    msg.textContent = t("sa_sos_sending", { hint: c.hint });
+    try {
+      const p = await here();
+      if (!p) throw new Error(t("sa_sos_nogps"));
+      await Kohra.api("/safe/alert", { contact_id: c.id, reason: "sos", lat: p.lat, lon: p.lon,
+        trip_id: ride?.trip?.trip_id, key: ride?.trip?.key, name: myName(), lang: Kohra.state.lang });
+      msg.textContent = t("sa_sos_sent", { hint: c.hint });
+    } catch (e) {
+      const txt = errText(e);
+      msg.textContent = /not confirmed/i.test(txt) ? t("sa_sos_unconfirmed", { hint: c.hint })
+        : /already alerted/i.test(txt) ? t("sa_sos_recent", { hint: c.hint })
+        : t("sa_sent_fail", { msg: txt });
+    }
+  }
+  if (sosBtn) sosBtn.onclick = sos;
+  Kohra.on("lang", () => { if (sosBtn) sosBtn.textContent = t("sa_sos"); });
+  if (sosBtn) sosBtn.textContent = t("sa_sos");
+
   // ---------- events ----------
   Kohra.on("ride:start", ({ sim }) => {
     if (ride) end();

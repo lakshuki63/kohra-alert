@@ -887,3 +887,40 @@ html[data-theme="dark"] .story-stage { box-shadow: 0 30px 80px -40px rgba(0, 0, 
 .stretches summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--ink-2); }
 .stretches ul { margin: 4px 0 0; padding-left: 18px; line-height: 1.6; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }
+
+/* ---------- Ride Mode: voice switches, SOS, and a phone layout with a big map ---------- */
+.ride-toggles { display: flex; gap: 8px; }
+.ride-pill { flex: 1; min-height: 40px; font: 600 15px var(--sans); border-radius: 999px; background: var(--rcard); color: var(--rmuted); border: 1px solid var(--rline); }
+.ride-pill[aria-pressed="true"] { color: var(--rtext); background: #14261c; border-color: #2f6b4a; }
+.ride-buttons { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.ride-btn.sos { background: #b3261e; border-color: #d9443a; color: #fff; }
+.sa-sos-msg { font-size: 20px; line-height: 1.4; }
+@media (max-width: 640px) {
+  .ride { gap: 6px; padding-left: 10px; padding-right: 10px; }
+  .ride-top { gap: 6px; font-size: 12px; flex-wrap: wrap; }
+  .ride-top b { font-size: 15px; }
+  .ride-top .tag { font-size: 10px; padding: 2px 6px; }
+  .ride-sim-from { font-size: 12px; }
+  #ride-map { flex: 0 0 auto; height: 48vh; min-height: 260px; }
+  .ride-toggles { gap: 6px; }
+  .ride-pill { min-height: 32px; font-size: 13px; }
+  .sim-ctl { grid-template-columns: 1fr auto; gap: 6px; }
+  .sim-speeds { gap: 4px; }
+  .sim-speeds button, .sim-pause { min-height: 32px; font-size: 13px; padding: 2px 4px; border-radius: 6px; }
+  .sim-pause { min-width: 72px; }
+  #sim-skip { grid-column: 1 / -1; }
+  .ride-turn { padding: 6px 10px; font-size: 15px; gap: 8px; }
+  .ride-turn-arrow { font-size: 22px; min-width: 24px; }
+  .ride-zone { padding: 8px 12px; border-left-width: 5px; }
+  .ride-zone-label { font-size: 18px; }
+  #ride-zone-band { font-size: 13px; }
+  .ride-zone-safe { font-size: 24px; }
+  .ride-speeds { gap: 6px; }
+  .ride-speeds div { padding: 4px 10px; }
+  .ride-speeds span { font-size: 12px; }
+  .ride-speeds b { font-size: 20px; }
+  .ride-status { font-size: 13px; }
+  .ride-buttons { gap: 6px; padding-top: 6px; }
+  .ride-btn { min-height: 48px; font-size: 15px; border-radius: 8px; }
+}
+.sa-sos .sa-call { display: flex; align-items: center; justify-content: center; line-height: 1.2; }

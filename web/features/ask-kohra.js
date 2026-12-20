@@ -85,9 +85,24 @@
     return ctx;
   }
 
+  /* While you ask (listening, thinking, the answer playing) Ride Mode's own lines wait in the speech
+     queue (speech.hold) and the demo pauses, so two voices never mix. Released after 60 s at most. */
+  let answering = false, activeTimer = null;
+  function setActive(on) {
+    clearTimeout(activeTimer);
+    if (on) activeTimer = setTimeout(() => { answering = false; setActive(false); }, 60e3);
+    if (!!Kohra.askActive === on) return;
+    Kohra.askActive = on;
+    Kohra.speech.hold(on);
+    Kohra.emit("ask:active", on);
+  }
+  Kohra.speech.onChange(() => {
+    if (answering && !Kohra.speech.current) { answering = false; setActive(false); }
+  });
+
   /* Polly voice if the API has it, else the browser's; both go through the site's one speech queue. */
   function say(text, lang = Kohra.state.lang) {
-    Kohra.speak(text, {
+    return Kohra.speak(text, {
       priority: "answer", lang, tag: "ask",
       audio: async () => {
         const out = await Kohra.api("/speak", { text, lang });
@@ -108,6 +123,7 @@
       return;
     }
     busy = true;
+    setActive(true);
     render();
     status.textContent = t("ak_thinking");
     try {
@@ -135,6 +151,8 @@
       status.textContent = e?.text || t("ak_error");
     } finally {
       busy = false;
+      if (Kohra.speech.current?.tag === "ask") answering = true; // released when the answer ends
+      else setActive(false);
       render();
     }
   }
@@ -156,9 +174,11 @@
       render();
       Kohra.emit("ask:listening", false);
       if (heard) { if (!moving()) input.value = heard; ask(heard, true); }
+      else setActive(false);
     };
     status.textContent = "";
-    rec.start();
+    setActive(true); // a line playing now stops and waits, so the mic hears only you
+    try { rec.start(); } catch (_) { rec = null; setActive(false); return; }
     Kohra.emit("ask:listening", true);
     render();
   }
@@ -188,6 +208,8 @@
   });
   Kohra.on("ride:end", () => {
     rec?.abort();
+    answering = false;
+    setActive(false);
     Kohra.speech.cancel("ask");
   });
   Kohra.on("lang", render);

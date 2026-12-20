@@ -41,7 +41,11 @@
   box.prepend(wpEl);
   const $ = (q) => el.querySelector(q);
 
-  const say = (text) => Kohra.speak(text, { priority: "warning", lang: Kohra.state.lang, tag: "copilot-ride" });
+  // Fog alerts switched off in Ride Mode silences these too
+  const say = (text) => {
+    if (Kohra.rideVoice && !Kohra.rideVoice.fog) return;
+    Kohra.speak(text, { priority: "warning", lang: Kohra.state.lang, tag: "copilot-ride" });
+  };
   const muted = () => Kohra.speech?.muted;
   const lang = () => (Kohra.state.lang === "hi" ? "hi-IN" : "en-IN");
   const ctx = () => ({ trip: Kohra.copilot?.trip(), here: Kohra.copilotHere?.here() });
@@ -87,7 +91,7 @@
   }
 
   function listen() {
-    if (!s?.pending || !Recognition || muted()) return; // the buttons still work
+    if (!s?.pending || !Recognition || muted() || Kohra.rideVoice?.fog === false || Kohra.askActive) return; // the buttons still work
     const rec = new Recognition();
     rec.lang = lang();
     rec.interimResults = false;
